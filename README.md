@@ -1,0 +1,139 @@
+<div align="center">
+
+# Headlink
+
+**Your phone's apps on your car's Chinese head unit. No Android Auto, no CarPlay, no dongle.**
+
+[![CI](https://github.com/headlink-app/headlink/actions/workflows/ci.yml/badge.svg)](https://github.com/headlink-app/headlink/actions/workflows/ci.yml)
+[![Release](https://img.shields.io/github/v/release/headlink-app/headlink?include_prereleases)](https://github.com/headlink-app/headlink/releases)
+[![License](https://img.shields.io/badge/license-Apache%202.0-blue.svg)](LICENSE)
+
+English · [Español](README.es.md) · [Русский](README.ru.md) · [العربية](README.ar.md) · [简体中文](README.zh-CN.md)
+
+<!-- TODO(launch): replace with a 30–60 s recording on the real car -->
+<img src="docs/media/demo.gif" alt="Headlink running YouTube and Google Maps on a Jetour X70 Plus head unit" width="720">
+
+</div>
+
+Many Chinese cars ship head units that only speak **CarbitLink / EasyConn**, a closed projection protocol, instead of
+Android Auto or CarPlay. Headlink is an open-source Android app that speaks that protocol from the phone side, so the
+head unit shows **a dashboard built for the car and the real apps on your phone**: Google Maps, Waze, YouTube,
+Spotify, anything you have installed. It works over **USB or Wi‑Fi**, while your phone's screen stays off.
+
+> **Status:** early, but used daily on a **Jetour X70 Plus (2023)**. Other CarbitLink/EasyConn head units will
+> probably work and need testing. [Help us add yours](#help-support-more-head-units).
+
+## Features
+
+- **Native apps on the car screen** (via [Shizuku](https://shizuku.rikka.app/)): YouTube, Maps, Waze, Spotify… with
+  touch, pinch-to-zoom and an on-screen keyboard.
+- **Split screen**: two apps side by side (navigation + music), ⅓ · ½ · ⅔ divider.
+- **Car dashboard**: now playing with album art and controls, turn-by-turn card from Maps/Waze, app dock, themes.
+- **Voice from the car**: "navigate to…", "open Spotify", "read my messages"; messages read aloud with voice reply.
+- **Phone screen off**: everything is controlled from the head unit; nothing to touch on the phone while driving.
+- **USB or Wi‑Fi**: Wi‑Fi uses a dedicated Wi‑Fi Direct network, so your phone keeps its own internet. H.264 at
+  30 fps with near-zero latency.
+- **Starts by itself** when the phone connects to the car's Bluetooth.
+- **Basic mode without Shizuku**: dashboard, music, navigation card, messages and voice.
+- **Developer friendly**: a `fake-car` simulator lets you develop and test without a car.
+
+## How it works
+
+```
+ Phone                                                       Head unit (CarbitLink / EasyConn)
+┌──────────────────────────────────────────┐                ┌─────────────────────────────┐
+│ Dashboard + native apps                  │                │                             │
+│ (virtual display sized to the car screen)│── H.264 ──────▶│ shows the video stream      │
+│                                          │                │                             │
+│ Headlink: protocol + encoder + Shizuku   │◀─ touch/keys ──│ sends touches and buttons   │
+└──────────────────────────────────────────┘  USB or Wi‑Fi  └─────────────────────────────┘
+```
+
+The head unit already knows how to receive video and send touch events with the CarbitLink protocol. Headlink
+reimplements the phone side of that protocol (documented in [`docs/protocol`](docs/protocol/README.md)) and renders
+its dashboard and your apps on a virtual display the size of the car screen.
+
+## Requirements
+
+- Android phone with **Android 10+** (12+ for auto-start with the car's Bluetooth).
+- A head unit with **CarbitLink / EasyConn** (often shown as "Carbit" or "EasyConnection" on the head unit).
+- **[Shizuku](https://shizuku.rikka.app/)** to open native apps on the car screen (optional: basic mode works without it).
+
+## Install
+
+1. Download the latest APK from [Releases](https://github.com/headlink-app/headlink/releases) and install it.
+2. Open Headlink and accept the permissions. Optionally set up Shizuku with the in-app guide.
+3. **USB:** plug the phone into the car. **Wi‑Fi:** in the head unit's Wi‑Fi settings, join the
+   `DIRECT-hl-Headlink-XXXX` network once (its password is shown in the app's log), then open the Carbit app on the
+   head unit.
+4. Optional: link **Auto start** with your car's Bluetooth so Headlink opens by itself.
+
+> [!TIP]
+> **Wi‑Fi: open Headlink before starting the car.** Head units look for known networks right after booting and then
+> only every few minutes. If the network is already up, the car connects in about 6 seconds. If it takes long, open
+> the head unit's Wi‑Fi settings and stay there until it joins.
+
+> [!NOTE]
+> The phone app's UI is currently in Spanish. English and other languages are on the way
+> ([help wanted](CONTRIBUTING.md)).
+
+## Help support more head units
+
+Head units announce different screen sizes, codecs and features. If yours is not a Jetour X70 Plus:
+
+1. In Headlink, under **Help us with other head units**, turn on **Compatibility report**.
+2. Connect to your car once (USB or Wi‑Fi), even if it doesn't fully work.
+3. Tap **Send report** and review the text. It contains your phone model and the technical lines of your sessions
+   (protocol, network, video). MAC addresses, head-unit IDs, keys, touches, messages and destinations are removed.
+   Nothing is sent automatically.
+4. Paste it into a [head unit report](https://github.com/headlink-app/headlink/issues/new?template=head_unit_report.yml).
+
+See the [compatibility list](docs/compatibility.md).
+
+## Build from source
+
+```bash
+cd app
+./gradlew test                       # JVM tests: protocol, transport, app logic
+./gradlew :app:installDebug          # install on a connected phone
+./gradlew :tools:fake-car:installDist
+# simulated head unit: see app/README.md for all options
+```
+
+| Path | What |
+|---|---|
+| `app/app` | Android app: UI, encoder, Shizuku bridge, car dashboard |
+| `app/core/protocol` | CarbitLink/EasyConn protocol (pure JVM, tested) |
+| `app/core/transport` | USB (AOA + ADB tunnel) and Wi‑Fi transports |
+| `app/tools/fake-car` | Head unit simulator for development |
+| `docs/protocol` | Protocol specification |
+| `docs/adr` | Architecture decision records |
+
+## FAQ
+
+**Is this Android Auto?** No. Android Auto only projects to head units certified by Google. Headlink uses the
+CarbitLink/EasyConn protocol the head unit already has.
+
+**CarPlay / iPhone?** No. CarPlay requires Apple's MFi authentication chip.
+
+**Do I need root?** No. Shizuku uses Android's own developer permissions (wireless debugging or one ADB command).
+
+**Is it affiliated with Carbit, EasyConn or Jetour?** No. It is an independent interoperability project.
+
+## Contributing
+
+Protocol findings, head unit reports, translations and code are all welcome. Read [CONTRIBUTING.md](CONTRIBUTING.md)
+first. For security issues, see [SECURITY.md](SECURITY.md).
+
+## Legal and safety
+
+Headlink is an independent project for **interoperability** with hardware you own. It contains no code or binaries
+from CarbitLink/EasyConn. CarbitLink, EasyConn, Jetour, Android Auto, CarPlay and the app names above are trademarks
+of their respective owners. Don't handle your phone while driving, and follow your local laws. See
+[docs/legal.md](docs/legal.md).
+
+Icons: [Material Symbols](https://github.com/google/material-design-icons) by Google (Apache 2.0).
+
+## License
+
+[Apache License 2.0](LICENSE)

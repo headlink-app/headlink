@@ -1,0 +1,9 @@
+<!-- Cerrar todas las apps: ventanas apiladas con una ✕ calada (dibujo propio). -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="960"
+    android:viewportHeight="960">
+  <path android:fillColor="@android:color/white" android:pathData="M300,160 H740 Q800,160 800,220 V660 Q800,700 760,700 Q720,700 720,660 V240 H300 Q260,240 260,200 Q260,160 300,160 Z"/>
+  <path android:fillColor="@android:color/white" android:fillType="evenOdd" android:pathData="M220,280 H620 Q680,280 680,340 V740 Q680,800 620,800 H220 Q160,800 160,740 V340 Q160,280 220,280 Z M491,427 L533,469 L462,540 L533,611 L491,653 L420,582 L349,653 L307,611 L378,540 L307,469 L349,427 L420,498Z"/>
+</vector>

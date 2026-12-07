@@ -1,0 +1,63 @@
+# ── Binarios y material de terceros (NO versionar) ─────────────
+*.apk
+*.xapk
+*.apks
+*.aab
+*.obb
+*.dex
+*.so
+*.jar
+!**/gradle/wrapper/gradle-wrapper.jar
+research/
+
+# ── Capturas crudas (pueden tener datos personales) ────────────
+*.pcap
+*.pcapng
+*.cap
+*.h264
+*.h265
+*.mp4
+*.raw
+*.pcm
+
+# ── Android / Gradle ───────────────────────────────────────────
+.gradle/
+build/
+*/build/
+/app/**/captures/
+.externalNativeBuild/
+.cxx/
+local.properties
+*.iml
+.idea/
+.navigation/
+*.hprof
+output-metadata.json
+
+# Firmas / secretos
+*.jks
+*.keystore
+keystore.properties
+google-services.json
+.env
+.env.*
+
+# ── Python (scripts de análisis) ───────────────────────────────
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+
+# ── Node (si se usa para mockups/tools) ────────────────────────
+node_modules/
+
+# ── Sistema / editores ─────────────────────────────────────────
+.DS_Store
+Thumbs.db
+.vscode/*
+!.vscode/extensions.json
+*.swp
+
+# ── Claude Code ────────────────────────────────────────────────
+.claude/settings.local.json
+

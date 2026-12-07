@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Accesorio que anuncia el autoradio Jetour (handshake AOA). Sin `version`: el auto envía "1.0" y Android
+  compara el texto exacto, así que filtrar por versión es frágil. Ver docs/protocol/transport-usb.md.
+-->
+<resources>
+    <usb-accessory manufacturer="Carbit" model="CarbitDriverOversea" />
+</resources>

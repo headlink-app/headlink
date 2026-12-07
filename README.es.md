@@ -1,0 +1,145 @@
+<div align="center">
+
+# Headlink
+
+**Las apps de tu teléfono en el radio chino de tu auto. Sin Android Auto, sin CarPlay, sin adaptador.**
+
+[![CI](https://github.com/headlink-app/headlink/actions/workflows/ci.yml/badge.svg)](https://github.com/headlink-app/headlink/actions/workflows/ci.yml)
+[![Release](https://img.shields.io/github/v/release/headlink-app/headlink?include_prereleases)](https://github.com/headlink-app/headlink/releases)
+[![License](https://img.shields.io/badge/license-Apache%202.0-blue.svg)](LICENSE)
+
+[English](README.md) · Español · [Русский](README.ru.md) · [العربية](README.ar.md) · [简体中文](README.zh-CN.md)
+
+<!-- TODO(launch): replace with a 30–60 s recording on the real car -->
+<img src="docs/media/demo.gif" alt="Headlink mostrando YouTube y Google Maps en el radio de una Jetour X70 Plus" width="720">
+
+</div>
+
+Muchos autos chinos traen radios que solo hablan **CarbitLink / EasyConn**, un protocolo de proyección cerrado, en
+lugar de Android Auto o CarPlay. Headlink es una app Android de código abierto que habla ese protocolo desde el lado
+del teléfono, para que el radio muestre **un panel hecho para el auto y las apps reales de tu teléfono**: Google Maps,
+Waze, YouTube, Spotify, lo que tengas instalado. Funciona por **USB o Wi‑Fi**, con la pantalla del teléfono apagada.
+
+> **Estado:** en etapa temprana, pero se usa a diario en una **Jetour X70 Plus (2023)**. Otros radios con
+> CarbitLink/EasyConn probablemente funcionen, pero falta probarlos. [Ayúdanos a sumar el tuyo](#help-support-more-head-units).
+
+## Funciones
+
+- **Apps nativas en la pantalla del auto** (vía [Shizuku](https://shizuku.rikka.app/)): YouTube, Maps, Waze, Spotify…
+  con toque, pellizco para hacer zoom y teclado en pantalla.
+- **Pantalla dividida**: dos apps lado a lado (navegación + música), divisor ⅓ · ½ · ⅔.
+- **Panel del auto**: lo que está sonando con carátula y controles, tarjeta de giro a giro de Maps/Waze, dock de apps,
+  temas.
+- **Voz desde el auto**: «navegar a…», «abre Spotify», «lee mis mensajes»; mensajes leídos en voz alta con respuesta
+  por voz.
+- **Pantalla del teléfono apagada**: todo se controla desde el radio; no hay nada que tocar en el teléfono mientras
+  manejas.
+- **USB o Wi‑Fi**: el Wi‑Fi usa una red Wi‑Fi Direct propia, así tu teléfono conserva su propio internet. H.264 a
+  30 fps con latencia casi nula.
+- **Arranca solo** cuando el teléfono se conecta al Bluetooth del auto.
+- **Modo básico sin Shizuku**: panel, música, tarjeta de navegación, mensajes y voz.
+- **Pensado para desarrolladores**: el simulador `fake-car` permite desarrollar y probar sin auto.
+
+## Cómo funciona
+
+```
+ Teléfono                                                    Radio (CarbitLink / EasyConn)
+┌──────────────────────────────────────────┐                ┌─────────────────────────────┐
+│ Panel + apps nativas                     │                │                             │
+│ (pantalla virtual del tamaño del auto)   │── H.264 ──────▶│ muestra el video            │
+│                                          │                │                             │
+│ Headlink: protocolo + encoder + Shizuku  │◀─ toque/tecla ─│ envía toques y botones      │
+└──────────────────────────────────────────┘  USB o Wi‑Fi   └─────────────────────────────┘
+```
+
+El radio ya sabe recibir video y enviar toques con el protocolo CarbitLink. Headlink reimplementa el lado del
+teléfono de ese protocolo (documentado en [`docs/protocol`](docs/protocol/README.md)) y dibuja su panel y tus apps en
+una pantalla virtual del tamaño de la pantalla del auto.
+
+## Requisitos
+
+- Teléfono con **Android 10+** (12+ para el arranque automático con el Bluetooth del auto).
+- Un radio con **CarbitLink / EasyConn** (en el radio suele aparecer como "Carbit" o "EasyConnection").
+- **[Shizuku](https://shizuku.rikka.app/)** para abrir apps nativas en la pantalla del auto (opcional: el modo básico
+  funciona sin él).
+
+## Instalación
+
+1. Descarga el APK más reciente desde [Releases](https://github.com/headlink-app/headlink/releases) e instálalo.
+2. Abre Headlink y acepta los permisos. Si quieres, configura Shizuku con la guía de la app.
+3. **USB:** conecta el teléfono al auto. **Wi‑Fi:** en los ajustes de Wi‑Fi del radio, únete una vez a la red
+   `DIRECT-hl-Headlink-XXXX` (su contraseña aparece en el registro de la app) y luego abre la app Carbit en el radio.
+4. Opcional: vincula **Arranque automático** con el Bluetooth de tu auto para que Headlink se abra solo.
+
+> [!TIP]
+> **Wi‑Fi: abre Headlink antes de encender el auto.** Los radios buscan redes conocidas justo después de arrancar y
+> luego solo cada pocos minutos. Si la red ya está activa, el auto se conecta en unos 6 segundos. Si tarda, abre los
+> ajustes de Wi‑Fi del radio y quédate ahí hasta que se una.
+
+> [!NOTE]
+> La interfaz de la app del teléfono está por ahora en español. El inglés y otros idiomas están en camino
+> ([se busca ayuda](CONTRIBUTING.md)).
+
+<a id="help-support-more-head-units"></a>
+
+## Ayúdanos a soportar más radios
+
+Cada radio anuncia distintos tamaños de pantalla, códecs y funciones. Si el tuyo no es de una Jetour X70 Plus:
+
+1. En Headlink, en **Ayúdanos con otros radios**, activa **Informe de compatibilidad**.
+2. Conéctate a tu auto una vez (USB o Wi‑Fi), aunque no funcione del todo.
+3. Toca **Enviar informe** y revisa el texto. Contiene el modelo de tu teléfono y las líneas técnicas de tus sesiones
+   (protocolo, red, video). Se quitan las direcciones MAC, los identificadores del radio, las claves, los toques, los
+   mensajes y los destinos. No se envía nada de forma automática.
+4. Pégalo en un [reporte de radio](https://github.com/headlink-app/headlink/issues/new?template=head_unit_report.yml).
+
+Consulta la [lista de compatibilidad](docs/compatibility.md).
+
+## Compilar desde el código fuente
+
+```bash
+cd app
+./gradlew test                       # tests JVM: protocolo, transporte, lógica de la app
+./gradlew :app:installDebug          # instalar en un teléfono conectado
+./gradlew :tools:fake-car:installDist
+# radio simulado: ver app/README.md para todas las opciones
+```
+
+| Ruta | Qué es |
+|---|---|
+| `app/app` | App Android: UI, encoder, puente con Shizuku, panel del auto |
+| `app/core/protocol` | Protocolo CarbitLink/EasyConn (JVM puro, con tests) |
+| `app/core/transport` | Transportes USB (AOA + túnel ADB) y Wi‑Fi |
+| `app/tools/fake-car` | Simulador de radio para desarrollo |
+| `docs/protocol` | Especificación del protocolo |
+| `docs/adr` | Registros de decisiones de arquitectura |
+
+## Preguntas frecuentes
+
+**¿Esto es Android Auto?** No. Android Auto solo proyecta a radios certificados por Google. Headlink usa el protocolo
+CarbitLink/EasyConn que el radio ya tiene.
+
+**¿CarPlay / iPhone?** No. CarPlay requiere el chip de autenticación MFi de Apple.
+
+**¿Necesito root?** No. Shizuku usa los propios permisos de desarrollador de Android (depuración inalámbrica o un
+comando ADB).
+
+**¿Está afiliado a Carbit, EasyConn o Jetour?** No. Es un proyecto independiente de interoperabilidad.
+
+## Contribuir
+
+Hallazgos del protocolo, reportes de radios, traducciones y código: todo es bienvenido. Lee primero
+[CONTRIBUTING.md](CONTRIBUTING.md). Para problemas de seguridad, consulta [SECURITY.md](SECURITY.md).
+
+## Aspectos legales y seguridad
+
+Headlink es un proyecto independiente de **interoperabilidad** con hardware que te pertenece. No contiene código ni
+binarios de CarbitLink/EasyConn. CarbitLink, EasyConn, Jetour, Android Auto, CarPlay y los nombres de apps
+mencionados son marcas registradas de sus respectivos dueños. No manipules el teléfono mientras manejas y respeta las
+leyes de tu país. Consulta [docs/legal.md](docs/legal.md).
+
+Íconos: [Material Symbols](https://github.com/google/material-design-icons) de Google (Apache 2.0).
+
+## Licencia
+
+[Apache License 2.0](LICENSE)

@@ -1,0 +1,121 @@
+<div align="center">
+
+# Headlink
+
+**把手机上的应用投到国产车机上。无需 Android Auto，无需 CarPlay，无需转接盒。**
+
+[![CI](https://github.com/headlink-app/headlink/actions/workflows/ci.yml/badge.svg)](https://github.com/headlink-app/headlink/actions/workflows/ci.yml)
+[![Release](https://img.shields.io/github/v/release/headlink-app/headlink?include_prereleases)](https://github.com/headlink-app/headlink/releases)
+[![License](https://img.shields.io/badge/license-Apache%202.0-blue.svg)](LICENSE)
+
+[English](README.md) · [Español](README.es.md) · [Русский](README.ru.md) · [العربية](README.ar.md) · 简体中文
+
+<!-- TODO(launch): replace with a 30–60 s recording on the real car -->
+<img src="docs/media/demo.gif" alt="Headlink 在 Jetour X70 Plus 车机上运行 YouTube 和 Google Maps" width="720">
+
+</div>
+
+许多中国品牌汽车的车机只支持 **CarbitLink / EasyConn**（一种封闭的投屏协议），而不支持 Android Auto 或 CarPlay。Headlink 是一款开源 Android 应用，它在手机端实现了这一协议，让车机显示**专为汽车设计的仪表盘界面以及手机上真正的应用**：Google Maps、Waze、YouTube、Spotify，以及你安装的任何应用。支持 **USB 或 Wi‑Fi** 连接，手机屏幕全程保持熄灭。
+
+> **状态：** 尚处早期，但已在一辆 **Jetour X70 Plus（2023 款）** 上日常使用。其他搭载 CarbitLink/EasyConn 的车机很可能也能用，但需要测试。[帮我们适配你的车机](#help-support-more-head-units)。
+
+## 功能
+
+- **在车机屏幕上运行原生应用**（通过 [Shizuku](https://shizuku.rikka.app/)）：YouTube、Maps、Waze、Spotify……支持触控、双指缩放和屏幕键盘。
+- **分屏**：两个应用并排显示（导航 + 音乐），分隔比例 ⅓ · ½ · ⅔。
+- **车载仪表盘**：正在播放（含专辑封面和控制按钮）、来自 Maps/Waze 的逐向导航卡片、应用 Dock 栏、主题。
+- **在车内语音控制**：“导航到……”、“打开 Spotify”、“读我的消息”；消息可朗读，并支持语音回复。
+- **手机屏幕保持熄灭**：一切都在车机上操作；驾驶时无需触碰手机。
+- **USB 或 Wi‑Fi**：Wi‑Fi 模式使用独立的 Wi‑Fi Direct 网络，手机可继续使用自己的网络连接。H.264 编码，30 fps，延迟几乎为零。
+- 手机连接到汽车蓝牙时**自动启动**。
+- **无需 Shizuku 的基础模式**：仪表盘、音乐、导航卡片、消息和语音。
+- **对开发者友好**：`fake-car` 模拟器让你无需真车即可开发和测试。
+
+## 工作原理
+
+```
+ Phone                                                       Head unit (CarbitLink / EasyConn)
+┌──────────────────────────────────────────┐                ┌─────────────────────────────┐
+│ Dashboard + native apps                  │                │                             │
+│ (virtual display sized to the car screen)│── H.264 ──────▶│ shows the video stream      │
+│                                          │                │                             │
+│ Headlink: protocol + encoder + Shizuku   │◀─ touch/keys ──│ sends touches and buttons   │
+└──────────────────────────────────────────┘  USB or Wi‑Fi  └─────────────────────────────┘
+```
+
+车机本身就能通过 CarbitLink 协议接收视频并发送触控事件。Headlink 重新实现了该协议的手机端（文档见 [`docs/protocol`](docs/protocol/README.md)），并把自己的仪表盘和你的应用渲染到一块与车机屏幕尺寸相同的虚拟显示屏上。
+
+## 系统要求
+
+- 运行 **Android 10 及以上**的手机（随汽车蓝牙自动启动需要 Android 12 及以上）。
+- 支持 **CarbitLink / EasyConn** 的车机（在车机上通常显示为 “Carbit” 或 “EasyConnection”）。
+- **[Shizuku](https://shizuku.rikka.app/)**，用于在车机屏幕上打开原生应用（可选：基础模式无需 Shizuku）。
+
+## 安装
+
+1. 从 [Releases](https://github.com/headlink-app/headlink/releases) 下载最新的 APK 并安装。
+2. 打开 Headlink 并授予权限。可按应用内指南设置 Shizuku（可选）。
+3. **USB：** 将手机连接到汽车。**Wi‑Fi：** 在车机的 Wi‑Fi 设置中连接一次 `DIRECT-hl-Headlink-XXXX` 网络（密码显示在应用日志中），然后在车机上打开 Carbit 应用。
+4. 可选：将 **自动启动**（*Arranque automático*）与汽车蓝牙关联，让 Headlink 自动打开。
+
+> [!TIP]
+> **Wi‑Fi：请在启动汽车之前打开 Headlink。** 车机在开机后会立即搜索已知网络，之后只会每隔几分钟搜索一次。如果网络已经开启，汽车大约 6 秒即可连接。如果等待时间较长，请打开车机的 Wi‑Fi 设置并停留在该页面，直到连接成功。
+
+> [!NOTE]
+> 手机端应用界面目前为西班牙语。英语和其他语言即将推出（[欢迎协助](CONTRIBUTING.md)）。
+
+<a id="help-support-more-head-units"></a>
+
+## 帮助支持更多车机
+
+不同车机上报的屏幕尺寸、编解码器和功能各不相同。如果你的车不是 Jetour X70 Plus：
+
+1. 在 Headlink 的 **帮助我们适配其他车机**（*Ayúdanos con otros radios*）中，开启 **兼容性报告**（*Informe de compatibilidad*）。
+2. 连接你的汽车一次（USB 或 Wi‑Fi），即使无法完全正常工作也没关系。
+3. 点击 **发送报告**（*Enviar informe*）并检查文本内容。其中包含你的手机型号和会话的技术日志（协议、网络、视频）。MAC 地址、车机 ID、密钥、触控、消息和目的地都会被移除。不会自动发送任何内容。
+4. 将其粘贴到 [车机报告](https://github.com/headlink-app/headlink/issues/new?template=head_unit_report.yml) 中。
+
+查看 [兼容性列表](docs/compatibility.md)。
+
+## 从源码构建
+
+```bash
+cd app
+./gradlew test                       # JVM 测试：协议、传输、应用逻辑
+./gradlew :app:installDebug          # 安装到已连接的手机
+./gradlew :tools:fake-car:installDist
+# 模拟车机：所有选项见 app/README.md
+```
+
+| 路径 | 说明 |
+|---|---|
+| `app/app` | Android 应用：UI、编码器、Shizuku 桥接、车载仪表盘 |
+| `app/core/protocol` | CarbitLink/EasyConn 协议（纯 JVM，有测试） |
+| `app/core/transport` | USB（AOA + ADB 隧道）和 Wi‑Fi 传输 |
+| `app/tools/fake-car` | 用于开发的车机模拟器 |
+| `docs/protocol` | 协议规范 |
+| `docs/adr` | 架构决策记录 |
+
+## 常见问题
+
+**这是 Android Auto 吗？** 不是。Android Auto 只能投屏到经 Google 认证的车机。Headlink 使用车机本身已有的 CarbitLink/EasyConn 协议。
+
+**支持 CarPlay / iPhone 吗？** 不支持。CarPlay 需要 Apple 的 MFi 认证芯片。
+
+**需要 root 吗？** 不需要。Shizuku 使用 Android 自带的开发者权限（无线调试或一条 ADB 命令）。
+
+**本项目与 Carbit、EasyConn 或 Jetour 有关联吗？** 没有。这是一个独立的互操作性项目。
+
+## 参与贡献
+
+欢迎提交协议研究发现、车机报告、翻译和代码。请先阅读 [CONTRIBUTING.md](CONTRIBUTING.md)。安全问题请参阅 [SECURITY.md](SECURITY.md)。
+
+## 法律与安全
+
+Headlink 是一个独立项目，旨在与你拥有的硬件实现**互操作**。它不包含任何来自 CarbitLink/EasyConn 的代码或二进制文件。CarbitLink、EasyConn、Jetour、Android Auto、CarPlay 以及上文提到的应用名称均为其各自所有者的商标。驾驶时请勿操作手机，并遵守当地法律。参见 [docs/legal.md](docs/legal.md)。
+
+图标：Google 的 [Material Symbols](https://github.com/google/material-design-icons)（Apache 2.0）。
+
+## 许可证
+
+[Apache License 2.0](LICENSE)

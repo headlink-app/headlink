@@ -1,0 +1,30 @@
+name: Bug report
+description: Something doesn't work as expected.
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: What you did, what you expected and what happened instead.
+    validations:
+      required: true
+  - type: input
+    id: setup
+    attributes:
+      label: Phone, Android version, car / head unit, USB or Wi‑Fi
+    validations:
+      required: true
+  - type: dropdown
+    id: shizuku
+    attributes:
+      label: Shizuku
+      options: [Running, Not installed / basic mode, Not sure]
+  - type: textarea
+    id: log
+    attributes:
+      label: Log
+      description: |
+        Headlink → Log → Share. The raw log can include app names, notification text and your Wi‑Fi Direct password:
+        remove anything personal before pasting, or use **Send report** (compatibility report), which is cleaned.
+      render: text

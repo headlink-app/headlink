@@ -1,0 +1,62 @@
+name: Head unit report
+description: Tell us how Headlink works (or doesn't) on your car's head unit.
+title: "[Head unit] <car brand and model>"
+labels: [head-unit, compatibility]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for helping Headlink support more cars! Turn on **Compatibility report** in the app, connect to your
+        car once, then tap **Send report** and paste the text below. The report is already cleaned of MAC addresses,
+        head-unit IDs, keys, touches, messages and destinations, but please read it before posting.
+  - type: input
+    id: car
+    attributes:
+      label: Car (brand, model, year, market)
+      placeholder: Jetour X70 Plus 2023, Peru
+    validations:
+      required: true
+  - type: input
+    id: headunit
+    attributes:
+      label: Head unit app and version
+      description: Name and version of the projection app on the head unit (Carbit, EasyConnection, …), if you can find it.
+      placeholder: CarbitLink 6.x
+  - type: dropdown
+    id: transport
+    attributes:
+      label: Connection
+      multiple: true
+      options: [USB, Wi‑Fi]
+    validations:
+      required: true
+  - type: dropdown
+    id: result
+    attributes:
+      label: What happened?
+      options:
+        - Works (video and touch)
+        - Video works, touch doesn't
+        - Connects but black screen
+        - Doesn't connect at all
+        - Other (explain below)
+    validations:
+      required: true
+  - type: textarea
+    id: details
+    attributes:
+      label: Details
+      description: Anything else: what you tried, what the head unit shows, photos of the head unit's "About" screen.
+  - type: textarea
+    id: report
+    attributes:
+      label: Compatibility report
+      description: Paste the text from Headlink → Send report.
+      render: text
+    validations:
+      required: true
+  - type: input
+    id: phone
+    attributes:
+      label: Phone and Android version
+      placeholder: Samsung Galaxy S25 Ultra, Android 16
