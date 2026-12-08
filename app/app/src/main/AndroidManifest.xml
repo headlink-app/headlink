@@ -44,6 +44,8 @@
         <!-- Las dos apps de navegación soportadas (Places.NAV_APPS). -->
         <package android:name="com.google.android.apps.maps" />
         <package android:name="com.waze" />
+        <!-- Shizuku: saber si está instalado para mandar a Google Play o a la guía. -->
+        <package android:name="moe.shizuku.privileged.api" />
         <!-- Voz del sistema para leer mensajes (TextToSpeech). -->
         <intent>
             <action android:name="android.intent.action.TTS_SERVICE" />

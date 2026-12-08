@@ -19,6 +19,7 @@ import android.os.Handler
 import android.os.Looper
 import android.provider.Settings
 import android.view.Gravity
+import android.widget.EditText
 import android.widget.LinearLayout
 import android.widget.TextView
 import headlink.app.MirrorService.Companion.accessoryExtra
@@ -41,6 +42,7 @@ class MainActivity : Activity() {
 
     private lateinit var carPill: TextView
     private lateinit var carDetail: TextView
+    private lateinit var carWifi: PhoneUi.Row
     private lateinit var shizuku: PhoneUi.Row
     private lateinit var bluetooth: PhoneUi.Row
     private lateinit var mic: PhoneUi.Row
@@ -48,6 +50,7 @@ class MainActivity : Activity() {
     private lateinit var places: PhoneUi.Row
     private lateinit var log: PhoneUi.Row
     private lateinit var stats: PhoneUi.Row
+    private lateinit var network: PhoneUi.Row
     private lateinit var messages: PhoneUi.Row
     private lateinit var basic: PhoneUi.Row
     private lateinit var compat: PhoneUi.Row
@@ -63,8 +66,12 @@ class MainActivity : Activity() {
     private val onShizuku: (IAppDisplay?) -> Unit = { runOnUiThread { refresh() } }
     private val onLine: (String) -> Unit = { line -> runOnUiThread { updateLog(line) } }
 
+    /** onCreate ya arrancó el servicio ([handle]); el primer onResume no lo repite. */
+    private var justCreated = false
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        justCreated = true
         SessionLog.init(this)
         setContentView(screen {
             addView(text("Headlink", 30f, bold = true))
@@ -73,12 +80,10 @@ class MainActivity : Activity() {
 
             addView(section("Configuración"))
             addView(card {
-                shizuku = row(R.drawable.ic_extension, "Shizuku") { startActivity(Intent(this@MainActivity, SetupActivity::class.java)) }
+                carWifi = row(R.drawable.ic_wifi, "Red Wi‑Fi para el auto") { showCarWifi() }.also { addView(it.view) }
+                shizuku = row(R.drawable.ic_extension, "Shizuku") { onShizukuRow() }.also { addView(it.view) }
+                basic = row(R.drawable.ic_apps, "Apps del teléfono en el auto", toggle = true) { onAppsToggle() }
                     .also { addView(it.view) }
-                basic = row(R.drawable.ic_science, "Modo básico (sin Shizuku)", toggle = true) {
-                    ShizukuBridge.setForcedBasic(this@MainActivity, !ShizukuBridge.forcedBasic)
-                    refresh()
-                }.also { addView(it.view) }
                 bluetooth = row(R.drawable.ic_bluetooth, "Arranque automático") { onBluetooth() }.also { addView(it.view) }
                 mic = row(R.drawable.ic_mic, "Micrófono") { requestPermissions(arrayOf(Manifest.permission.RECORD_AUDIO), 2) }
                     .also { addView(it.view) }
@@ -90,6 +95,8 @@ class MainActivity : Activity() {
             addView(section("Más"))
             addView(card {
                 places = row(R.drawable.ic_home, "Casa y Trabajo") { startActivity(Intent(this@MainActivity, PlacesActivity::class.java)) }
+                    .also { addView(it.view) }
+                network = row(R.drawable.ic_timer, "Red abierta sin auto") { chooseNetworkMinutes() }
                     .also { addView(it.view) }
                 stats = row(R.drawable.ic_stats, "Estadísticas en el auto", toggle = true) {
                     StatsOverlay.setEnabled(this@MainActivity, !StatsOverlay.enabled(this@MainActivity))
@@ -122,10 +129,11 @@ class MainActivity : Activity() {
             }, PhoneUi.matchWidth())
         })
 
+        // Solo lo imprescindible para conectar con el auto; el micrófono se pide desde su fila.
         val perms = if (Build.VERSION.SDK_INT >= 33) {
-            arrayOf(Manifest.permission.POST_NOTIFICATIONS, Manifest.permission.NEARBY_WIFI_DEVICES, Manifest.permission.RECORD_AUDIO)
+            arrayOf(Manifest.permission.POST_NOTIFICATIONS, Manifest.permission.NEARBY_WIFI_DEVICES)
         } else {
-            arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.RECORD_AUDIO)
+            arrayOf(Manifest.permission.ACCESS_FINE_LOCATION)
         }
         val missing = perms.filter { checkSelfPermission(it) != PackageManager.PERMISSION_GRANTED }
         if (missing.isNotEmpty()) requestPermissions(missing.toTypedArray(), 1)
@@ -147,6 +155,10 @@ class MainActivity : Activity() {
 
     override fun onResume() {
         super.onResume()
+        // La pantalla puede seguir abierta (o en recientes) después de que el servicio se detuvo al apagar el auto:
+        // decía «Esperando el auto» con la red Wi‑Fi apagada y el auto no se conectaba al encender (2026-12-07).
+        if (MirrorService.instance == null && !justCreated) handle(null)
+        justCreated = false
         handler.post(tick)
     }
 
@@ -216,15 +228,18 @@ class MainActivity : Activity() {
             setColor(if (connected) 0x2234A853 else PhoneUi.CARD_HI)
         }
         carDetail.text = when {
-            connected && apps -> "Dashboard y apps del teléfono en la pantalla del auto."
-            connected -> "Dashboard en la pantalla del auto. Para abrir tus apps, configura Shizuku."
+            connected && ShizukuBridge.advanced() -> "Dashboard y apps del teléfono en la pantalla del auto."
+            connected -> "Dashboard en la pantalla del auto (modo básico)."
             else -> "Conecta el teléfono por USB o enciende el auto: se conecta solo por Wi‑Fi."
         }
 
+        val creds = CarWifiNetwork.credentials(this)
+        carWifi.update("${creds.ssid} · clave ${creds.passphrase}", State.OFF, "Ver")
         when {
-            !ShizukuBridge.running() -> shizuku.update("No está activo: las apps no se abrirán en el auto", State.TODO, "Configurar")
+            !ShizukuBridge.isInstalled(this) -> shizuku.update("Para abrir tus apps en el auto. Gratis y de código abierto", State.TODO, "Instalar")
+            !ShizukuBridge.running() -> shizuku.update("Instalado: falta iniciarlo", State.TODO, "Configurar")
             !apps -> shizuku.update("Falta dar permiso a Headlink", State.TODO, "Configurar")
-            else -> shizuku.update("Activo: tus apps se abren en el auto", State.OK)
+            else -> shizuku.update("Listo", State.OK)
         }
         val car = CarBluetooth.associated(this)
         when {
@@ -240,19 +255,144 @@ class MainActivity : Activity() {
         if (MediaControl.hasAccess(this)) music.update("Canción actual y controles", State.OK)
         else music.update("Ver y controlar lo que suena", State.TODO, "Permitir")
         places.update(placesDetail(), State.OFF, "Editar")
+        network.update("Máximo ${MirrorService.networkMinutes(this)} min esperando al auto; después se cierra todo", State.OFF, "Cambiar")
         if (StatsOverlay.enabled(this)) stats.toggle(
             "Video, red y toques arriba a la izquierda" + (StreamStats.transport.takeIf { connected && it != "—" }?.let { " · $it" } ?: ""),
             true,
         )
         else stats.toggle("Para diagnosticar retrasos", false)
-        if (ShizukuBridge.forcedBasic) basic.toggle("Activo: el auto funciona como si Shizuku no estuviera (sin apps, espejo ni dividida)", true)
-        else basic.toggle("Apagado: se usa Shizuku. Actívalo para probar qué hay sin él (música, mensajes, navegación y voz)", false)
+        when {
+            !ShizukuBridge.forcedBasic && apps -> basic.toggle("Maps, YouTube y tus apps en la pantalla del auto, con pantalla dividida y espejo", true)
+            !ShizukuBridge.forcedBasic -> basic.toggle("Activadas, pero Shizuku no está listo: el auto usa el modo básico", true)
+            apps -> basic.toggle("Modo básico: dashboard, música, navegación, mensajes y voz", false)
+            else -> basic.toggle("Modo básico. Para activarlas, configura Shizuku primero", false, locked = true)
+        }
         if (CompatReport.enabled(this)) compat.toggle("Guarda lo que tu radio cuenta de sí mismo, sin datos personales", true)
         else compat.toggle("Apagado. Actívalo si tu radio no es una Jetour X70 Plus y quieres ayudar a soportarlo", false)
         compatSend.update("Revisas el texto y lo compartes tú; no se envía nada solo", State.OFF, "Enviar")
         if (CarMessages.autoRead(this)) messages.toggle("En voz alta en el auto; también se apaga desde el auto", true)
         else messages.toggle("Solo al decir «lee mis mensajes» o tocar el altavoz del mensaje", false)
         updateLog(SessionLog.snapshot().lastOrNull())
+    }
+
+    /**
+     * Configuración inicial de la red: el teléfono crea una red propia (ADR 0004) y en el radio se elige una vez en
+     * Ajustes → Wi‑Fi con este nombre y esta clave. Desde aquí se ven, se copia la clave o se cambian.
+     */
+    private fun showCarWifi() {
+        val creds = CarWifiNetwork.credentials(this)
+        val builder = AlertDialog.Builder(this)
+        val ctx = builder.context
+        val body = LinearLayout(ctx).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(24), dp(8), dp(24), 0)
+            addView(dialogText(ctx, "En el radio del auto, abre Ajustes → Wi‑Fi y conéctate a esta red una sola vez. " +
+                "Después se une sola cada vez que Headlink está abierto.", 15f, secondary = true))
+            for ((label, value) in listOf("Nombre" to creds.ssid, "Clave" to creds.passphrase)) {
+                addView(dialogText(ctx, label, 13f, secondary = true).apply { setPadding(0, dp(16), 0, 0) })
+                addView(dialogText(ctx, value, 18f, bold = true).apply { setTextIsSelectable(true) })
+            }
+        }
+        builder
+            .setTitle("Red Wi‑Fi para el auto")
+            .setView(body)
+            .setPositiveButton("Copiar clave") { _, _ ->
+                getSystemService(android.content.ClipboardManager::class.java)
+                    .setPrimaryClip(android.content.ClipData.newPlainText("Clave", creds.passphrase))
+                android.widget.Toast.makeText(this, "Clave copiada", android.widget.Toast.LENGTH_SHORT).show()
+            }
+            .setNeutralButton("Cambiar") { _, _ -> editCarWifi() }
+            .setNegativeButton("Cerrar", null)
+            .show()
+    }
+
+    /** Texto con los colores del tema del diálogo (el del sistema, claro u oscuro), no los de la pantalla. */
+    private fun dialogText(ctx: Context, value: CharSequence, sizeSp: Float, secondary: Boolean = false, bold: Boolean = false) =
+        TextView(ctx).apply {
+            text = value
+            textSize = sizeSp
+            val attr = if (secondary) android.R.attr.textColorSecondary else android.R.attr.textColorPrimary
+            ctx.obtainStyledAttributes(intArrayOf(attr)).use { setTextColor(it.getColorStateList(0)) }
+            if (bold) typeface = android.graphics.Typeface.DEFAULT_BOLD
+        }
+
+    private fun editCarWifi() {
+        val creds = CarWifiNetwork.credentials(this)
+        val builder = AlertDialog.Builder(this)
+        val ctx = builder.context
+        val name = EditText(ctx).apply {
+            setText(CarWifiNetwork.nameOf(creds.ssid))
+            hint = "Nombre"
+            isSingleLine = true
+        }
+        val pass = EditText(ctx).apply {
+            setText(creds.passphrase)
+            hint = "Clave (mínimo ${CarWifiNetwork.PASS_LENGTH.first})"
+            isSingleLine = true
+        }
+        val form = LinearLayout(ctx).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(24), dp(8), dp(24), 0)
+            addView(dialogText(ctx, "El nombre siempre empieza con ${CarWifiNetwork.SSID_PREFIX} (lo exige Wi‑Fi Direct). " +
+                "Si lo cambias, en el radio hay que volver a elegir la red.", 13f, secondary = true))
+            addView(name, PhoneUi.matchWidth())
+            addView(pass, PhoneUi.matchWidth())
+        }
+        val dialog = builder
+            .setTitle("Cambiar red Wi‑Fi")
+            .setView(form)
+            .setPositiveButton("Guardar", null)
+            .setNegativeButton("Cancelar", null)
+            .show()
+        // Se valida antes de cerrar: con un error el diálogo queda abierto.
+        dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
+            val n = name.text.toString().trim()
+            val p = pass.text.toString()
+            val error = CarWifiNetwork.validate(n, p)
+            if (error != null) {
+                android.widget.Toast.makeText(this, error, android.widget.Toast.LENGTH_SHORT).show()
+                return@setOnClickListener
+            }
+            CarWifiNetwork.setCredentials(this, n, p)
+            SessionLog.log("[p2p] Nombre o clave de la red cambiados desde el teléfono")
+            MirrorService.instance?.restartCarNetwork()
+            dialog.dismiss()
+            refresh()
+        }
+    }
+
+    /**
+     * Cuánto sigue la red Wi‑Fi abierta esperando al auto (al apagarlo o si nunca llega). Más tiempo reconecta solo
+     * tras paradas más largas; menos ahorra batería.
+     */
+    private fun chooseNetworkMinutes() {
+        val options = MirrorService.NETWORK_MINUTES
+        AlertDialog.Builder(this)
+            .setTitle("Red abierta sin auto")
+            .setSingleChoiceItems(options.map { "$it min" }.toTypedArray(), options.indexOf(MirrorService.networkMinutes(this))) { d, i ->
+                MirrorService.setNetworkMinutes(this, options[i])
+                refresh()
+                d.dismiss()
+            }
+            .setNegativeButton("Cancelar", null)
+            .show()
+    }
+
+    /** Fila de Shizuku: sin instalar → Google Play; instalado → guía de configuración. */
+    private fun onShizukuRow() {
+        if (ShizukuBridge.isInstalled(this)) startActivity(Intent(this, SetupActivity::class.java))
+        else ShizukuBridge.openStore(this)
+    }
+
+    /** Apps del teléfono en el auto: se activan solo con Shizuku listo; apagarlas siempre se puede. */
+    private fun onAppsToggle() {
+        val turningOn = ShizukuBridge.forcedBasic
+        if (turningOn && !ShizukuBridge.granted()) {
+            android.widget.Toast.makeText(this, "Primero configura Shizuku", android.widget.Toast.LENGTH_SHORT).show()
+            return onShizukuRow()
+        }
+        ShizukuBridge.setForcedBasic(this, !turningOn)
+        refresh()
     }
 
     /** Casa y Trabajo: qué está guardado. */

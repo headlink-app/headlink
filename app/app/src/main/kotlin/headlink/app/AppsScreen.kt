@@ -199,10 +199,11 @@ class AppsScreen(
 
         /** Primero lo útil en el auto (si está instalado). */
         val FAVORITES = listOf(
-                        "com.google.android.apps.maps",
+            HomeView.YOUTUBE,
+            "com.google.android.apps.maps",
             "com.waze",
             "com.spotify.music",
-                        "com.google.android.apps.youtube.music",
+            AppCatalog.YT_MUSIC.first(),
             HomeView.CHATGPT,
         )
     }

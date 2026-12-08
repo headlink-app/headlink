@@ -74,6 +74,6 @@ object UiDump {
         .replace("&gt;", ">").replace("&#10;", "\n").replace("&amp;", "&")
 
     const val SPOTIFY = "com.spotify.music"
-    val YOUTUBE = setOf("com.google.android.youtube")
+    val YOUTUBE = AppCatalog.YOUTUBE.toSet()
     private const val TOP_BAR = 60
 }

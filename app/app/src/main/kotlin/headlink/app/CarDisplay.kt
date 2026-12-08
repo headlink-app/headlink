@@ -84,6 +84,7 @@ class CarDisplay(private val context: Context, private val encoder: VideoEncoder
             if (closed) return
             updateStats()
             watchEncoder()
+            watchEmpty()
             main.postDelayed(this, STATS_MS)
         }
     }
@@ -843,6 +844,7 @@ class CarDisplay(private val context: Context, private val encoder: VideoEncoder
             releaseDashboard() // el encoder solo admite un productor a la vez
             appMode = true
             appSession++
+            lastLaunchAt = SystemClock.uptimeMillis()
             currentApp = component
             binderThread.execute {
                 try {
@@ -928,6 +930,7 @@ class CarDisplay(private val context: Context, private val encoder: VideoEncoder
             ensureAwake()
             leaveMirror()
             splitMode = true
+            lastLaunchAt = SystemClock.uptimeMillis()
             splitApps[SplitScreen.LEFT] = left
             splitApps[SplitScreen.RIGHT] = right
             presentation.showSplit(SplitScreen(
@@ -1048,6 +1051,7 @@ class CarDisplay(private val context: Context, private val encoder: VideoEncoder
     private fun launchSplit(slot: Int) {
         val component = splitApps[slot] ?: return
         splitEmpty -= slot
+        lastLaunchAt = SystemClock.uptimeMillis()
         appCall { svc ->
             svc.setSlotDpi(slot, dpiFor(component))
             val out = launchIn(svc, slot, component)
@@ -1364,6 +1368,47 @@ class CarDisplay(private val context: Context, private val encoder: VideoEncoder
 
     private val emptyChecks = HashMap<Int, Runnable>()
 
+    /** Última vez que se abrió una app (pantalla completa o un lado): hasta [EMPTY_GRACE_MS] después no se vigila. */
+    private var lastLaunchAt = 0L
+    /** Seguidos sin tarea visible, por slot ([watchEmpty]). */
+    private val emptyTicks = HashMap<Int, Int>()
+
+    /**
+     * Vigilancia continua (cada [STATS_MS]) de que el display de apps no quede vacío. [checkEmpty] solo mira
+     * [EMPTY_WATCH_MS] después de un «atrás», pero la app también puede irse por su cuenta o tarde: abierta desde una
+     * notificación, WhatsApp abre el chat en una tarea propia y al salir de él se va (o abre su inicio en la pantalla
+     * del teléfono) después de ese margen; el auto quedaba en negro (2026-12-07). Con [EMPTY_TICKS] consultas seguidas
+     * sin tarea visible se hace lo mismo que tras «atrás»: dashboard a pantalla completa, selector en la dividida.
+     */
+    private fun watchEmpty() {
+        val slots = when {
+            appMode && appDisplayId >= 0 -> listOf(0)
+            splitMode -> splitApps.keys.filter { it !in splitEmpty }
+            else -> emptyList()
+        }.filter { it !in emptyChecks }
+        if (slots.isEmpty() || SystemClock.uptimeMillis() - lastLaunchAt < EMPTY_GRACE_MS) {
+            emptyTicks.clear()
+            return
+        }
+        val launchedAt = lastLaunchAt
+        appCall { svc ->
+            val empty = slots.filter { !svc.hasVisibleTask(it) }
+            main.post {
+                if (launchedAt != lastLaunchAt) return@post // se abrió otra cosa mientras tanto
+                for (slot in slots) {
+                    val n = if (slot in empty) (emptyTicks[slot] ?: 0) + 1 else 0
+                    emptyTicks[slot] = n
+                    val stillShown = if (slot == 0) appMode else splitMode && slot !in splitEmpty
+                    if (n >= EMPTY_TICKS && stillShown && slot !in emptyChecks) {
+                        emptyTicks.remove(slot)
+                        SessionLog.log("Display de apps vacío sin «atrás» (slot $slot)")
+                        onEmpty(slot)
+                    }
+                }
+            }
+        }
+    }
+
     private fun appCall(block: (IAppDisplay) -> Unit) {
         val svc = ShizukuBridge.service ?: return
         if (closed) return
@@ -1461,14 +1506,14 @@ class CarDisplay(private val context: Context, private val encoder: VideoEncoder
 
         /** Apps que no rearman su diseño al pasar de la pantalla del teléfono a la del auto ([launchIn]). */
         val RELAYOUT_APPS = YOUTUBE_APPS
-        val YT_MUSIC_APPS = setOf("com.google.android.apps.youtube.music")
-        val MUSIC_APPS = listOf("com.spotify.music", "com.google.android.apps.youtube.music")
+        val YT_MUSIC_APPS = AppCatalog.YT_MUSIC.toSet()
+        val MUSIC_APPS = listOf("com.spotify.music") + AppCatalog.YT_MUSIC
 
         /** Nombre dicho (normalizado) → paquetes, en orden de preferencia. */
         val KNOWN_APPS = mapOf(
-            "youtube" to listOf("com.google.android.youtube"),
-            "youtube music" to listOf("com.google.android.apps.youtube.music"),
-            "yt music" to listOf("com.google.android.apps.youtube.music"),
+            "youtube" to AppCatalog.YOUTUBE,
+            "youtube music" to AppCatalog.YT_MUSIC,
+            "yt music" to AppCatalog.YT_MUSIC,
             "spotify" to listOf("com.spotify.music"),
             "maps" to listOf("com.google.android.apps.maps"),
             "waze" to listOf("com.waze"),
@@ -1484,25 +1529,22 @@ class CarDisplay(private val context: Context, private val encoder: VideoEncoder
         /** Tras "atrás"/toque: cada cuánto y durante cuánto se mira si la app se cerró. */
         const val EMPTY_POLL_MS = 100L
         const val EMPTY_WATCH_MS = 1_500L
+        /** Margen tras abrir una app antes de vigilar si su display quedó vacío ([watchEmpty]). */
+        const val EMPTY_GRACE_MS = 6_000L
+        const val EMPTY_TICKS = 2
 
         /** Apps a las que se les quita la imagen en imagen mientras el auto está conectado ([applyCarAppOps]). */
-        private val PIP_APPS = listOf(Places.MAPS, Places.WAZE, HomeView.YOUTUBE)
+        private val PIP_APPS = listOf(Places.MAPS, Places.WAZE) + AppCatalog.YOUTUBE
 
         /** Ancho mínimo (dp) con el que las apps usan su diseño de tableta. */
         const val TABLET_DP = 600
 
         /** Apps que se ven mejor con diseño de tableta en la pantalla del auto. */
-        val TABLET_APPS = setOf(
-            "com.google.android.youtube", "com.spotify.music",
-            "com.google.android.apps.youtube.music",
-        )
+        val TABLET_APPS = (AppCatalog.YOUTUBE + "com.spotify.music" + AppCatalog.YT_MUSIC).toSet()
 
         /** Pareja inicial de la pantalla dividida: navegación a la izquierda, video o música a la derecha. */
         val SPLIT_LEFT_DEFAULTS = listOf("com.google.android.apps.maps", "com.waze")
-        val SPLIT_RIGHT_DEFAULTS = listOf(
-            "com.google.android.youtube", "com.spotify.music",
-            "com.google.android.apps.youtube.music",
-        )
+        val SPLIT_RIGHT_DEFAULTS = AppCatalog.YOUTUBE + "com.spotify.music" + AppCatalog.YT_MUSIC
     }
 }
 

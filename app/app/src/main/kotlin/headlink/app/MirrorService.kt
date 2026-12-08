@@ -57,10 +57,36 @@ class MirrorService : Service() {
     @Volatile private var carDisplay: CarDisplay? = null
     private val mainHandler = android.os.Handler(android.os.Looper.getMainLooper())
 
-    /** Parada diferida al perder el Bluetooth del auto (ADR 0008). */
+    /**
+     * Al perder el Bluetooth del auto (ADR 0008), pasado [BT_GRACE_MS] se suelta la pantalla del auto; la red Wi‑Fi
+     * sigue arriba hasta [idleClose]. El radio solo se une rápido si la red ya existe cuando arranca (después espacia
+     * sus búsquedas, ver nota 2026-12-06-demora-wifi-auto): con la red arriba, una parada corta reconecta sola.
+     */
     private val stopForBluetooth = Runnable {
-        SessionLog.log("Bluetooth del auto sigue desconectado: deteniendo")
-        stopSelf()
+        SessionLog.log("Bluetooth del auto sigue desconectado: se suelta la pantalla del auto; " +
+            "la red sigue hasta ${networkMinutes(this)} min sin auto")
+        onMain {
+            carDisplay?.close()
+            carDisplay = null
+        }
+        encoder?.close()
+        encoder = null
+    }
+
+    /**
+     * Tiempo máximo con la red abierta sin auto ([networkMinutes], ajustable en el teléfono): se cuenta desde que el
+     * servicio espera al auto o el auto se va (control cerrado, Bluetooth desconectado). Al cumplirse se cierra todo,
+     * igual que «Cerrar» de la notificación. Por USB no corre.
+     */
+    private val idleClose = Runnable {
+        if (carConnected || accessoryFd != null) return@Runnable
+        SessionLog.log("${networkMinutes(this)} min sin auto: se cierra todo")
+        closeAll()
+    }
+
+    private fun armIdleClose() = mainHandler.post {
+        mainHandler.removeCallbacks(idleClose)
+        mainHandler.postDelayed(idleClose, networkMinutes(this) * 60_000L)
     }
 
     private val detachReceiver = object : BroadcastReceiver() {
@@ -127,6 +153,7 @@ class MirrorService : Service() {
             carConnected = false
             updateNotification()
             SessionLog.log("Canal de control cerrado")
+            armIdleClose()
             onMain { carDisplay?.onCarGone() }
         }
     }
@@ -196,20 +223,26 @@ class MirrorService : Service() {
             // batería, cierra las apps abiertas en el auto y quita nuestro servicio de Shizuku (Shizuku sigue activo).
             // Quedan el arranque con el Bluetooth del auto (CarPresenceService) y el lector de notificaciones.
             SessionLog.log("Cerrado desde la notificación")
-            closeEverything = true
-            sendBroadcast(Intent(ACTION_CLOSED).setPackage(packageName))
-            stopSelf()
+            closeAll()
             return START_NOT_STICKY
         }
         mainHandler.removeCallbacks(stopForBluetooth)
         val accessory = intent?.accessoryExtra()
         if (accessory != null && accessoryFd == null) openAccessory(accessory)
         if (accessory == null) startWifiMode()
+        if (!carConnected) armIdleClose()
         return START_NOT_STICKY
     }
 
     /** «Cerrar» de la notificación: además de detener el servicio, [closeAppsAndShizuku] al terminar. */
     private var closeEverything = false
+
+    /** Lo mismo que «Cerrar» de la notificación: apps del auto, servicio de Shizuku, red y pantalla del teléfono. */
+    private fun closeAll() {
+        closeEverything = true
+        sendBroadcast(Intent(ACTION_CLOSED).setPackage(packageName))
+        stopSelf()
+    }
 
     /**
      * Cierra (force-stop) las apps que se abrieron en el auto, igual que «Cerrar apps» del dock, y desenlaza el
@@ -231,6 +264,11 @@ class MirrorService : Service() {
             }
             mainHandler.post { ShizukuBridge.disconnect() }
         }, "close-all").start()
+    }
+
+    /** Vuelve a crear la red con el nombre y la clave actuales (tras cambiarlos en el teléfono). */
+    fun restartCarNetwork() {
+        carNetwork?.let { mainHandler.post { it.start() } }
     }
 
     private fun startWifiMode() {
@@ -296,6 +334,7 @@ class MirrorService : Service() {
     fun onCarBluetooth(connected: Boolean) {
         mainHandler.post {
             mainHandler.removeCallbacks(stopForBluetooth)
+            if (!carConnected) armIdleClose()
             if (!connected && accessoryFd == null) mainHandler.postDelayed(stopForBluetooth, BT_GRACE_MS)
         }
     }
@@ -305,6 +344,7 @@ class MirrorService : Service() {
         StreamStats.stop()
         if (instance === this) instance = null
         mainHandler.removeCallbacks(stopForBluetooth)
+        mainHandler.removeCallbacks(idleClose)
         mainHandler.removeCallbacks(stopIfNoWifiCar)
         quietly { unregisterReceiver(detachReceiver) }
         wifi?.close()
@@ -389,6 +429,19 @@ class MirrorService : Service() {
         private const val USB_READ_BUFFER = 256 * 1024
         private const val PREFS = "headlink"
         private const val BT_GRACE_MS = 60_000L
+
+        /** Opciones del tiempo máximo con la red abierta sin auto ([idleClose]), en minutos. */
+        val NETWORK_MINUTES = listOf(5, 15, 30, 60)
+        private const val DEFAULT_NETWORK_MINUTES = 15
+
+        fun networkMinutes(context: Context): Int = context.getSharedPreferences(PREFS, MODE_PRIVATE)
+            .getInt("networkMinutes", DEFAULT_NETWORK_MINUTES).takeIf { it in NETWORK_MINUTES } ?: DEFAULT_NETWORK_MINUTES
+
+        fun setNetworkMinutes(context: Context, minutes: Int) {
+            context.getSharedPreferences(PREFS, MODE_PRIVATE).edit().putInt("networkMinutes", minutes).apply()
+            SessionLog.log("Red abierta sin auto: máximo $minutes min")
+            instance?.let { if (!it.carConnected) it.armIdleClose() }
+        }
         private const val WIFI_AFTER_USB_MS = 3 * 60_000L
 
         /** Servicio en marcha (mismo proceso), para que [CarPresenceService] le avise sin reiniciarlo. */

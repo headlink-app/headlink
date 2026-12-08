@@ -106,9 +106,10 @@ object PhoneUi {
      */
     class Row(val view: LinearLayout, private val detail: TextView, private val status: TextView, private val switch: ToggleSwitch? = null) {
         /** Fila con interruptor ([row] con `toggle = true`): detalle y posición del interruptor. */
-        fun toggle(detailText: CharSequence, on: Boolean) {
+        fun toggle(detailText: CharSequence, on: Boolean, locked: Boolean = false) {
             detail.text = detailText
             switch?.setOn(on)
+            switch?.alpha = if (locked) LOCKED_ALPHA else 1f
         }
 
         fun update(detailText: CharSequence, state: State, action: String? = null) {
@@ -126,6 +127,8 @@ object PhoneUi {
             }
         }
     }
+
+    private const val LOCKED_ALPHA = 0.35f
 
     /** [icon] = ícono de `res/drawable` (Material Symbols); nunca emojis en la interfaz (AGENTS.md). */
     fun Activity.row(icon: Int, title: String, divider: Boolean = true, toggle: Boolean = false, onClick: (() -> Unit)?): Row {

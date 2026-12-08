@@ -31,11 +31,12 @@ object ShizukuBridge {
     val service: IAppDisplay? get() = if (forcedBasic) null else connected
 
     /**
-     * **Modo básico** forzado (ajuste del teléfono, para probar): toda la app se comporta como si Shizuku no estuviera
-     * (ADR 0009). Shizuku puede seguir conectado por debajo; al apagarlo vuelve el modo avanzado al instante.
+     * **Modo básico** (por defecto, ADR 0009): toda la app se comporta como si Shizuku no estuviera. Las apps del
+     * teléfono en el auto se activan a mano en el teléfono («Apps del teléfono en el auto»), y solo con Shizuku listo
+     * ([granted]). Shizuku puede seguir conectado por debajo; al activarlas vuelve el modo avanzado al instante.
      */
     @Volatile
-    var forcedBasic = false
+    var forcedBasic = true
         private set
 
     /** Modo avanzado: Shizuku activo y permitido, y el modo básico no está forzado. */
@@ -69,6 +70,16 @@ object ShizukuBridge {
     fun granted(): Boolean = running() && !Shizuku.isPreV11() && Shizuku.checkSelfPermission() == PackageManager.PERMISSION_GRANTED
 
     const val SHIZUKU_PACKAGE = "moe.shizuku.privileged.api"
+
+    fun isInstalled(context: android.content.Context): Boolean =
+        runCatching { context.packageManager.getPackageInfo(SHIZUKU_PACKAGE, 0) }.isSuccess
+
+    /** Ficha de Shizuku en Google Play (o la web de Play si no hay tienda). */
+    fun openStore(context: android.content.Context) {
+        val market = android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse("market://details?id=$SHIZUKU_PACKAGE"))
+        val web = android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse("https://play.google.com/store/apps/details?id=$SHIZUKU_PACKAGE"))
+        try { context.startActivity(market) } catch (_: Exception) { quietly { context.startActivity(web) } }
+    }
 
     /** Intent para abrir la app de Shizuku (para iniciarlo por depuración inalámbrica, sin la Mac). */
     fun openAppIntent(context: android.content.Context): android.content.Intent? =
@@ -109,7 +120,7 @@ object ShizukuBridge {
 
     /** Engancha los oyentes de Shizuku una sola vez por proceso (llamar desde la actividad y el servicio). */
     fun install(context: android.content.Context) {
-        forcedBasic = context.getSharedPreferences(PREFS, android.content.Context.MODE_PRIVATE).getBoolean(KEY_BASIC, false)
+        forcedBasic = context.getSharedPreferences(PREFS, android.content.Context.MODE_PRIVATE).getBoolean(KEY_BASIC, true)
         if (installed) return
         synchronized(this) {
             if (installed) return
@@ -130,8 +141,9 @@ object ShizukuBridge {
             SessionLog.log("Shizuku disponible: conectando el servicio de apps")
             bind()
         } else {
-            SessionLog.log("Shizuku activo: acepta el permiso para abrir apps en el auto")
-            requestPermission()
+            // El permiso se pide en la guía (SetupActivity), no al abrir la app: con el modo básico por defecto, un
+            // diálogo de Shizuku apenas se instala Headlink confunde (instalación limpia, 2026-12-07).
+            SessionLog.log("Shizuku activo: falta el permiso para Headlink (guía de configuración)")
         }
     }
 
@@ -144,7 +156,7 @@ object ShizukuBridge {
         if (code == REQUEST_CODE && result == PackageManager.PERMISSION_GRANTED) bind()
     }
 
-    private val args = Shizuku.UserServiceArgs(ComponentName(BuildInfo.PACKAGE, AppDisplayService::class.java.name))
+    private val args = Shizuku.UserServiceArgs(ComponentName(BuildConfig.APPLICATION_ID, AppDisplayService::class.java.name))
         .daemon(false)
         .processNameSuffix("apps")
         .version(27) // subir al cambiar IAppDisplay/AppDisplayService: Shizuku reinicia el proceso con el código nuevo
@@ -243,6 +255,3 @@ object ShizukuBridge {
     private const val BIND_TIMEOUT_MS = 10_000L
 }
 
-private object BuildInfo {
-    const val PACKAGE = "headlink.app"
-}

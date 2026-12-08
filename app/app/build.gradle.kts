@@ -1,7 +1,15 @@
+import java.util.Properties
+
 // :app — la app Android: protocolo con el autoradio, encoder, dashboard del auto y puente con Shizuku.
 plugins {
     alias(libs.plugins.android.application)
 }
+
+// Preferencias locales que no se versionan (ver AppCatalog): `app/local.properties`.
+val localProps = Properties().apply {
+    rootProject.file("local.properties").takeIf { it.exists() }?.inputStream()?.use { load(it) }
+}
+fun localProp(key: String) = (localProps.getProperty(key) ?: "").replace("\\", "").replace("\"", "")
 
 android {
     namespace = "headlink.app"
@@ -14,6 +22,8 @@ android {
         // En CI la versión sale del tag (`v0.2.0` → 0.2.0) y del número de ejecución.
         versionCode = System.getenv("VERSION_CODE")?.toIntOrNull() ?: 1
         versionName = System.getenv("VERSION_NAME") ?: "0.1.0-dev"
+        buildConfigField("String", "EXTRA_YOUTUBE", "\"${localProp("headlink.youtube")}\"")
+        buildConfigField("String", "EXTRA_YT_MUSIC", "\"${localProp("headlink.ytMusic")}\"")
     }
 
     // Firma de releases solo en CI, con secretos del repositorio (ver .github/workflows/release.yml).
@@ -36,6 +46,7 @@ android {
 
     buildFeatures {
         aidl = true
+        buildConfig = true
     }
 
     // Solo en el perfil principal: `adb install` instala en todos los perfiles y en el Samsung aparecía una segunda

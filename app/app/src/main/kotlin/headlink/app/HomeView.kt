@@ -999,11 +999,11 @@ class HomeView(
         // Tarjetas del mismo ancho a ambos lados (simetría); la derecha muestra más texto de las notificaciones.
         const val MEDIA_DP = 370
         const val NAV_DP = 370
-        const val YOUTUBE = "com.google.android.youtube"
+        val YOUTUBE = AppCatalog.YOUTUBE.first()
         const val MAPS = "com.google.android.apps.maps"
         const val WAZE = "com.waze"
         const val CHATGPT = "com.openai.chatgpt"
-        val DOCK_APPS = listOf(YOUTUBE, MAPS, WAZE, "com.spotify.music", "com.google.android.apps.youtube.music", CHATGPT)
+        val DOCK_APPS = listOf(YOUTUBE, MAPS, WAZE, "com.spotify.music", AppCatalog.YT_MUSIC.first(), CHATGPT)
 
     }
 }

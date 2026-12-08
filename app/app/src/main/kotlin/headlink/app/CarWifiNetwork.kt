@@ -26,17 +26,8 @@ class CarWifiNetwork(private val context: Context) : AutoCloseable {
     private var failures = 0
     private val retry = Runnable { if (!closed) start() }
 
-    /** Nombre y clave persistentes (generados la primera vez). `DIRECT-xy-` es obligatorio en Wi‑Fi Direct. */
-    val credentials: Credentials by lazy {
-        val prefs = context.getSharedPreferences("headlink", Context.MODE_PRIVATE)
-        val ssid = prefs.getString("p2pSsid", null) ?: ("DIRECT-hl-Headlink-" + randomString(4, UPPER)).also {
-            prefs.edit().putString("p2pSsid", it).apply()
-        }
-        val pass = prefs.getString("p2pPass", null) ?: randomString(12, UPPER + LOWER + DIGITS).also {
-            prefs.edit().putString("p2pPass", it).apply()
-        }
-        Credentials(ssid, pass)
-    }
+    /** Nombre y clave persistentes (ver [credentials]). Se leen en cada [start] para que un cambio rija al reiniciar. */
+    val credentials: Credentials get() = credentials(context)
 
     @SuppressLint("MissingPermission") // se verifica en MainActivity antes de iniciar el servicio
     fun start() {
@@ -97,13 +88,51 @@ class CarWifiNetwork(private val context: Context) : AutoCloseable {
         if (Build.VERSION.SDK_INT >= 27) c.close()
     }
 
-    private companion object {
-        const val RETRY_MS = 10_000L
-        const val LOG_EVERY_FAILURES = 6
-        const val UPPER = "ABCDEFGHJKLMNPQRSTUVWXYZ"
-        const val LOWER = "abcdefghijkmnpqrstuvwxyz"
-        const val DIGITS = "23456789"
-        val random = SecureRandom()
-        fun randomString(n: Int, alphabet: String) = String(CharArray(n) { alphabet[random.nextInt(alphabet.length)] })
+    companion object {
+        /** Prefijo obligatorio en Wi‑Fi Direct (`DIRECT-xy-`); el resto del nombre lo elige el usuario. */
+        const val SSID_PREFIX = "DIRECT-hl-"
+        /** WPA2: la clave va de 8 a 63 caracteres ASCII imprimibles. */
+        val PASS_LENGTH = 8..63
+        /** Largo máximo de un SSID (32 bytes) menos el prefijo. */
+        const val MAX_NAME = 32 - 10
+
+        /** Nombre y clave de la red, generados la primera vez y guardados. */
+        fun credentials(context: Context): Credentials {
+            val prefs = context.getSharedPreferences("headlink", Context.MODE_PRIVATE)
+            val ssid = prefs.getString("p2pSsid", null) ?: (SSID_PREFIX + "Headlink-" + randomString(4, UPPER)).also {
+                prefs.edit().putString("p2pSsid", it).apply()
+            }
+            val pass = prefs.getString("p2pPass", null) ?: randomString(12, UPPER + LOWER + DIGITS).also {
+                prefs.edit().putString("p2pPass", it).apply()
+            }
+            return Credentials(ssid, pass)
+        }
+
+        /** Parte del nombre que elige el usuario (sin [SSID_PREFIX]). */
+        fun nameOf(ssid: String) = ssid.removePrefix(SSID_PREFIX)
+
+        /** Motivo por el que no sirve, o `null` si se puede usar. */
+        fun validate(name: String, pass: String): String? = when {
+            name.isBlank() -> "Escribe un nombre"
+            name.toByteArray().size > MAX_NAME -> "El nombre admite hasta $MAX_NAME caracteres"
+            pass.length !in PASS_LENGTH -> "La clave debe tener entre ${PASS_LENGTH.first} y ${PASS_LENGTH.last} caracteres"
+            pass.any { it.code !in 0x20..0x7e } -> "La clave solo admite letras sin acentos, números y símbolos comunes"
+            else -> null
+        }
+
+        fun setCredentials(context: Context, name: String, pass: String) {
+            context.getSharedPreferences("headlink", Context.MODE_PRIVATE).edit()
+                .putString("p2pSsid", SSID_PREFIX + name.trim())
+                .putString("p2pPass", pass)
+                .apply()
+        }
+
+        private const val RETRY_MS = 10_000L
+        private const val LOG_EVERY_FAILURES = 6
+        private const val UPPER = "ABCDEFGHJKLMNPQRSTUVWXYZ"
+        private const val LOWER = "abcdefghijkmnpqrstuvwxyz"
+        private const val DIGITS = "23456789"
+        private val random = SecureRandom()
+        private fun randomString(n: Int, alphabet: String) = String(CharArray(n) { alphabet[random.nextInt(alphabet.length)] })
     }
 }
