@@ -1,11 +1,6 @@
 <div align="center">
 
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/media/logo-dark.svg">
-  <img src="docs/media/logo-light.svg" alt="Headlink mascot" height="200">
-</picture>
-
-# Headlink
+<h1><img src="docs/media/logo.png" alt="Headlink" width="520"></h1>
 
 **Your phone's apps on your car's Chinese head unit. No Android Auto, no CarPlay, no dongle.**
 

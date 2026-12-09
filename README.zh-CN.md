@@ -1,11 +1,6 @@
 <div align="center">
 
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/media/logo-dark.svg">
-  <img src="docs/media/logo-light.svg" alt="Headlink mascot" height="200">
-</picture>
-
-# Headlink
+<h1><img src="docs/media/logo.png" alt="Headlink" width="520"></h1>
 
 **把手机上的应用投到国产车机上。无需 Android Auto，无需 CarPlay，无需转接盒。**
 

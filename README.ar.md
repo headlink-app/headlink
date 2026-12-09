@@ -1,11 +1,6 @@
 <div align="center">
 
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/media/logo-dark.svg">
-  <img src="docs/media/logo-light.svg" alt="Headlink mascot" height="200">
-</picture>
-
-# Headlink
+<h1><img src="docs/media/logo.png" alt="Headlink" width="520"></h1>
 
 **تطبيقات هاتفك على شاشة سيارتك الصينية. بدون Android Auto، وبدون CarPlay، وبدون أي محوّل.**
 
