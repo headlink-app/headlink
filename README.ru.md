@@ -15,8 +15,8 @@
 
 [English](README.md) · [Español](README.es.md) · Русский · [العربية](README.ar.md) · [简体中文](README.zh-CN.md)
 
-<!-- TODO(launch): replace with a 30–60 s recording on the real car -->
-<img src="docs/media/demo.gif" alt="Headlink с YouTube и Google Maps на магнитоле Jetour X70 Plus" width="720">
+<!-- TODO(launch): interim GIF recorded with fake-car (demo data, debug build); replace with a recording on the real car showing native apps -->
+<img src="docs/media/demo.gif" alt="Панель Headlink в автомобиле: смена темы и панель пошаговой навигации, записано из видео, которое телефон отправляет в машину" width="720">
 
 </div>
 

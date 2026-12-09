@@ -12,5 +12,14 @@
                 <action android:name="headlink.app.DEBUG_CLOSE" />
             </intent-filter>
         </receiver>
+        <!-- Datos de ejemplo para capturas y GIF del README (ver DebugDemoReceiver). -->
+        <receiver
+            android:name=".DebugDemoReceiver"
+            android:exported="true"
+            android:permission="android.permission.DUMP">
+            <intent-filter>
+                <action android:name="headlink.app.DEBUG_DEMO" />
+            </intent-filter>
+        </receiver>
     </application>
 </manifest>

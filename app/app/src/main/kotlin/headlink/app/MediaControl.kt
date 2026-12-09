@@ -43,7 +43,11 @@ object MediaControl {
         return sessions.firstOrNull { it.playbackState?.state == PlaybackState.STATE_PLAYING } ?: sessions.firstOrNull()
     }
 
+    /** Solo para capturas de la versión debug (`DebugDemoReceiver`): reemplaza la canción real. */
+    @Volatile var demo: NowPlaying? = null
+
     fun current(context: Context): NowPlaying? {
+        demo?.let { return it }
         val c = controller(context) ?: return null
         val meta = c.metadata
         val title = meta?.getString(MediaMetadata.METADATA_KEY_TITLE) ?: return null

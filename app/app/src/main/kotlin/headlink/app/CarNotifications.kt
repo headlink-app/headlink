@@ -22,14 +22,18 @@ object CarNotifications {
         val keys: List<String> = listOf(key), val intent: PendingIntent? = null,
     )
 
-    @Volatile var items: List<Item> = emptyList()
-        private set
+    @Volatile private var real: List<Item> = emptyList()
+
+    /** Solo para capturas de la versión debug (`DebugDemoReceiver`): reemplaza las notificaciones reales. */
+    @Volatile var demo: List<Item>? = null
+
+    val items: List<Item> get() = demo ?: real
 
     /** Recalcula la lista desde las notificaciones activas del teléfono. */
     fun update(active: Array<StatusBarNotification>?, ownPackage: String) {
         val shown = active.orEmpty().filter { useful(it, ownPackage) }
         val keysByPkg = shown.groupBy({ it.packageName }, { it.key })
-        items = shown
+        real = shown
             .mapNotNull { sbn ->
                 val extras = sbn.notification.extras
                 val title = extras.getCharSequence(Notification.EXTRA_TITLE)?.toString()?.trim().orEmpty()
@@ -52,7 +56,8 @@ object CarNotifications {
     fun find(key: String): Item? = items.firstOrNull { it.key == key }
 
     fun dismiss(item: Item) {
-        items = items.filterNot { it.pkg == item.pkg }
+        real = real.filterNot { it.pkg == item.pkg }
+        demo = demo?.filterNot { it.pkg == item.pkg }
         val service = MediaListenerService.instance ?: return
         try {
             service.cancelNotifications(item.keys.toTypedArray())

@@ -15,8 +15,8 @@
 
 [English](README.md) · [Español](README.es.md) · [Русский](README.ru.md) · [العربية](README.ar.md) · 简体中文
 
-<!-- TODO(launch): replace with a 30–60 s recording on the real car -->
-<img src="docs/media/demo.gif" alt="Headlink 在 Jetour X70 Plus 车机上运行 YouTube 和 Google Maps" width="720">
+<!-- TODO(launch): interim GIF recorded with fake-car (demo data, debug build); replace with a recording on the real car showing native apps -->
+<img src="docs/media/demo.gif" alt="Headlink 车机仪表盘：切换主题和逐向导航栏，录自手机发送到车机的视频流" width="720">
 
 </div>
 

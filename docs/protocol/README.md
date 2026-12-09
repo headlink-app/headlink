@@ -2,6 +2,8 @@
 
 > Living specification. Every fact carries a certainty level and a source: `✅ confirmed` (seen in a capture or at runtime) · `🔎 inferred` (static analysis only) · `❓ hypothesis`.
 
+![Phone and head unit: the car opens three TCP connections to the phone (10922 PXC, 10921 control, 10920 video), over USB or Wi‑Fi](../media/protocol-diagram.png)
+
 ## Index
 
 - [transport-wifi.md](transport-wifi.md) — discovery, ports, sockets
