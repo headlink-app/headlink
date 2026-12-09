@@ -356,6 +356,11 @@ class AppDisplayService : IAppDisplay.Stub() {
         return ids.toList().mapNotNull { get.invoke(null, it) as android.os.IBinder? }
     }
 
+    /**
+     * `DisplayControl` y su librería nativa, como scrcpy. Lint marca `loadLibrary0` como bloqueada para apps con
+     * targetSdk 36, pero este código no corre en la app: corre en el proceso `app_process` de Shizuku con uid
+     * `shell` (ver la clase), que no tiene las restricciones de API ocultas de una app. Probado en Android 16.
+     */
     private val displayControl: Class<*> by lazy {
         @SuppressLint("PrivateApi")
         val factory = Class.forName("com.android.internal.os.ClassLoaderFactory")
@@ -365,9 +370,9 @@ class AppDisplayService : IAppDisplay.Stub() {
         )
         val loader = create.invoke(null, "/system/framework/services.jar", null, null, ClassLoader.getSystemClassLoader(), 0, true, null) as ClassLoader
         val cls = loader.loadClass("com.android.server.display.DisplayControl")
-        Runtime::class.java.getDeclaredMethod("loadLibrary0", Class::class.java, String::class.java)
-            .apply { isAccessible = true }
-            .invoke(Runtime.getRuntime(), cls, "android_servers")
+        @SuppressLint("BlockedPrivateApi", "DiscouragedPrivateApi") // proceso de Shizuku, no la app: ver arriba
+        val loadLibrary = Runtime::class.java.getDeclaredMethod("loadLibrary0", Class::class.java, String::class.java)
+        loadLibrary.apply { isAccessible = true }.invoke(Runtime.getRuntime(), cls, "android_servers")
         cls
     }
 

@@ -4,7 +4,7 @@
 
 **Приложения вашего телефона на китайской магнитоле вашего автомобиля. Без Android Auto, без CarPlay, без адаптеров.**
 
-[![CI](https://github.com/headlink-app/headlink/actions/workflows/ci.yml/badge.svg)](https://github.com/headlink-app/headlink/actions/workflows/ci.yml)
+[![CI](https://img.shields.io/github/actions/workflow/status/headlink-app/headlink/ci.yml?branch=main&label=CI)](https://github.com/headlink-app/headlink/actions/workflows/ci.yml)
 [![Release](https://img.shields.io/github/v/release/headlink-app/headlink?include_prereleases)](https://github.com/headlink-app/headlink/releases)
 [![License](https://img.shields.io/badge/license-Apache%202.0-blue.svg)](LICENSE)
 
