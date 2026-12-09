@@ -40,6 +40,8 @@ import headlink.app.PhoneUi.text
  */
 class MainActivity : Activity() {
 
+    override fun attachBaseContext(base: android.content.Context) = super.attachBaseContext(AppLocale.wrap(base))
+
     private lateinit var carPill: TextView
     private lateinit var carDetail: TextView
     private lateinit var carWifi: PhoneUi.Row
@@ -51,6 +53,9 @@ class MainActivity : Activity() {
     private lateinit var log: PhoneUi.Row
     private lateinit var stats: PhoneUi.Row
     private lateinit var network: PhoneUi.Row
+    private lateinit var calendar: PhoneUi.Row
+    private lateinit var dock: PhoneUi.Row
+    private lateinit var language: PhoneUi.Row
     private lateinit var messages: PhoneUi.Row
     private lateinit var basic: PhoneUi.Row
     private lateinit var compat: PhoneUi.Row
@@ -78,50 +83,56 @@ class MainActivity : Activity() {
             addView(text("Jetour X70 Plus", 15f, PhoneUi.MUTED).apply { setPadding(0, dp(2), 0, dp(16)) })
             addView(statusCard(), PhoneUi.matchWidth())
 
-            addView(section("Configuración"))
+            addView(section(tr(R.string.phone_section_settings)))
             addView(card {
-                carWifi = row(R.drawable.ic_wifi, "Red Wi‑Fi para el auto") { showCarWifi() }.also { addView(it.view) }
+                carWifi = row(R.drawable.ic_wifi, tr(R.string.phone_row_car_wifi)) { showCarWifi() }.also { addView(it.view) }
                 shizuku = row(R.drawable.ic_extension, "Shizuku") { onShizukuRow() }.also { addView(it.view) }
-                basic = row(R.drawable.ic_apps, "Apps del teléfono en el auto", toggle = true) { onAppsToggle() }
+                basic = row(R.drawable.ic_apps, tr(R.string.phone_row_apps), toggle = true) { onAppsToggle() }
                     .also { addView(it.view) }
-                bluetooth = row(R.drawable.ic_bluetooth, "Arranque automático") { onBluetooth() }.also { addView(it.view) }
-                mic = row(R.drawable.ic_mic, "Micrófono") { requestPermissions(arrayOf(Manifest.permission.RECORD_AUDIO), 2) }
+                bluetooth = row(R.drawable.ic_bluetooth, tr(R.string.phone_row_autostart)) { onBluetooth() }.also { addView(it.view) }
+                mic = row(R.drawable.ic_mic, tr(R.string.phone_row_mic)) { requestPermissions(arrayOf(Manifest.permission.RECORD_AUDIO), 2) }
                     .also { addView(it.view) }
-                music = row(R.drawable.ic_music, "Música en el dashboard", divider = false) {
+                music = row(R.drawable.ic_music, tr(R.string.phone_row_music), divider = false) {
                     startActivity(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS))
                 }.also { addView(it.view) }
             }, PhoneUi.matchWidth())
 
-            addView(section("Más"))
+            addView(section(tr(R.string.phone_section_more)))
             addView(card {
-                places = row(R.drawable.ic_home, "Casa y Trabajo") { startActivity(Intent(this@MainActivity, PlacesActivity::class.java)) }
+                places = row(R.drawable.ic_home, tr(R.string.phone_places_title)) { startActivity(Intent(this@MainActivity, PlacesActivity::class.java)) }
                     .also { addView(it.view) }
-                network = row(R.drawable.ic_timer, "Red abierta sin auto") { chooseNetworkMinutes() }
+                dock = row(R.drawable.ic_keep, tr(R.string.phone_dock_title)) { startActivity(Intent(this@MainActivity, DockActivity::class.java)) }
                     .also { addView(it.view) }
-                stats = row(R.drawable.ic_stats, "Estadísticas en el auto", toggle = true) {
+                calendar = row(R.drawable.ic_calendar, tr(R.string.phone_row_calendar)) { chooseCalendar() }
+                    .also { addView(it.view) }
+                language = row(R.drawable.ic_language, tr(R.string.phone_row_language)) { chooseLanguage() }
+                    .also { addView(it.view) }
+                network = row(R.drawable.ic_timer, tr(R.string.phone_row_network)) { chooseNetworkMinutes() }
+                    .also { addView(it.view) }
+                stats = row(R.drawable.ic_stats, tr(R.string.phone_row_stats), toggle = true) {
                     StatsOverlay.setEnabled(this@MainActivity, !StatsOverlay.enabled(this@MainActivity))
                     refresh()
                 }.also { addView(it.view) }
-                messages = row(R.drawable.ic_chat, "Leer mensajes al llegar", toggle = true) {
+                messages = row(R.drawable.ic_chat, tr(R.string.phone_row_messages), toggle = true) {
                     CarMessages.setAutoRead(this@MainActivity, !CarMessages.autoRead(this@MainActivity))
                     refresh()
                 }.also { addView(it.view) }
-                log = row(R.drawable.ic_log, "Registro", divider = false) { startActivity(Intent(this@MainActivity, LogActivity::class.java)) }
+                log = row(R.drawable.ic_log, tr(R.string.phone_log_title), divider = false) { startActivity(Intent(this@MainActivity, LogActivity::class.java)) }
                     .also { addView(it.view) }
             }, PhoneUi.matchWidth())
 
-            addView(section("Ayúdanos con otros radios"))
+            addView(section(tr(R.string.phone_section_help)))
             addView(card {
-                compat = row(R.drawable.ic_bug, "Informe de compatibilidad", toggle = true) {
+                compat = row(R.drawable.ic_bug, tr(R.string.phone_row_compat), toggle = true) {
                     CompatReport.setEnabled(this@MainActivity, !CompatReport.enabled(this@MainActivity))
                     refresh()
                 }.also { addView(it.view) }
-                compatSend = row(R.drawable.ic_go, "Enviar informe", divider = false) { CompatReport.share(this@MainActivity) }
+                compatSend = row(R.drawable.ic_go, tr(R.string.phone_row_compat_send), divider = false) { CompatReport.share(this@MainActivity) }
                     .also { addView(it.view) }
             }, PhoneUi.matchWidth())
 
             addView(text(
-                "Configúralo con el auto detenido. Manejando, todo se controla desde la pantalla del auto.",
+                tr(R.string.phone_footer),
                 12f, PhoneUi.MUTED,
             ).apply {
                 gravity = Gravity.CENTER
@@ -215,7 +226,7 @@ class MainActivity : Activity() {
     private fun refresh() {
         val connected = MirrorService.instance?.isCarConnected == true
         val apps = ShizukuBridge.granted()
-        carPill.text = if (connected) "Conectado al auto" else "Esperando el auto"
+        carPill.text = tr(if (connected) R.string.phone_status_connected else R.string.phone_status_waiting)
         carPill.setCompoundDrawablesRelative(GradientDrawable().apply {
             shape = GradientDrawable.OVAL
             if (connected) setColor(PhoneUi.GREEN) else { setColor(Color.TRANSPARENT); setStroke(dp(2), PhoneUi.MUTED) }
@@ -228,50 +239,67 @@ class MainActivity : Activity() {
             setColor(if (connected) 0x2234A853 else PhoneUi.CARD_HI)
         }
         carDetail.text = when {
-            connected && ShizukuBridge.advanced() -> "Dashboard y apps del teléfono en la pantalla del auto."
-            connected -> "Dashboard en la pantalla del auto (modo básico)."
-            else -> "Conecta el teléfono por USB o enciende el auto: se conecta solo por Wi‑Fi."
+            connected && ShizukuBridge.advanced() -> tr(R.string.phone_status_detail_apps)
+            connected -> tr(R.string.phone_status_detail_basic)
+            else -> tr(R.string.phone_status_detail_waiting)
         }
 
         val creds = CarWifiNetwork.credentials(this)
-        carWifi.update("${creds.ssid} · clave ${creds.passphrase}", State.OFF, "Ver")
+        carWifi.update(tr(R.string.phone_car_wifi_detail, creds.ssid, creds.passphrase), State.OFF, tr(R.string.phone_action_view))
         when {
-            !ShizukuBridge.isInstalled(this) -> shizuku.update("Para abrir tus apps en el auto. Gratis y de código abierto", State.TODO, "Instalar")
-            !ShizukuBridge.running() -> shizuku.update("Instalado: falta iniciarlo", State.TODO, "Configurar")
-            !apps -> shizuku.update("Falta dar permiso a Headlink", State.TODO, "Configurar")
-            else -> shizuku.update("Listo", State.OK)
+            !ShizukuBridge.isInstalled(this) -> shizuku.update(tr(R.string.phone_shizuku_install_detail), State.TODO, tr(R.string.phone_action_install))
+            !ShizukuBridge.running() -> shizuku.update(tr(R.string.phone_shizuku_not_running), State.TODO, tr(R.string.phone_action_configure))
+            !apps -> shizuku.update(tr(R.string.phone_shizuku_no_permission), State.TODO, tr(R.string.phone_action_configure))
+            else -> shizuku.update(tr(R.string.phone_ready), State.OK)
         }
         val car = CarBluetooth.associated(this)
         when {
-            !CarBluetooth.supported -> bluetooth.update("Requiere Android 12 o superior", State.OFF)
-            car == null -> bluetooth.update("Abrir sola al conectarse el Bluetooth del auto", State.TODO, "Vincular")
-            else -> bluetooth.update("Se abre sola con $car", State.OK)
+            !CarBluetooth.supported -> bluetooth.update(tr(R.string.phone_bt_unsupported), State.OFF)
+            car == null -> bluetooth.update(tr(R.string.phone_bt_todo), State.TODO, tr(R.string.phone_action_link))
+            else -> bluetooth.update(tr(R.string.phone_bt_ok, car), State.OK)
         }
         if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) {
-            mic.update("Órdenes por voz desde el auto", State.OK)
+            mic.update(tr(R.string.phone_mic_ok), State.OK)
         } else {
-            mic.update("Para las órdenes por voz", State.TODO, "Permitir")
+            mic.update(tr(R.string.phone_mic_todo), State.TODO, tr(R.string.phone_action_allow))
         }
-        if (MediaControl.hasAccess(this)) music.update("Canción actual y controles", State.OK)
-        else music.update("Ver y controlar lo que suena", State.TODO, "Permitir")
-        places.update(placesDetail(), State.OFF, "Editar")
-        network.update("Máximo ${MirrorService.networkMinutes(this)} min esperando al auto; después se cierra todo", State.OFF, "Cambiar")
+        if (MediaControl.hasAccess(this)) music.update(tr(R.string.phone_music_ok), State.OK)
+        else music.update(tr(R.string.phone_music_todo), State.TODO, tr(R.string.phone_action_allow))
+        places.update(placesDetail(), State.OFF, tr(R.string.phone_action_edit))
+        val docked = DockApps.pinned(this)
+        dock.update(
+            if (docked.isEmpty()) tr(R.string.phone_dock_none_detail)
+            else docked.joinToString(" · ") { pkg -> runCatching { packageManager.getApplicationLabel(packageManager.getApplicationInfo(pkg, 0)) }.getOrDefault(pkg) },
+            State.OFF, tr(R.string.phone_action_edit),
+        )
+        language.update(AppLocale.chosen(this)?.let { t -> AppLocale.LANGUAGES.first { it.tag == t }.name }
+            ?: tr(R.string.phone_language_auto), State.OFF, tr(R.string.phone_action_change))
+        val calendars = CarCalendar.apps(this)
+        val calendarApp = CarCalendar.preferred(this)
+        when {
+            calendars.isEmpty() -> calendar.update(tr(R.string.phone_calendar_none), State.OFF)
+            calendarApp != null -> calendar.update(tr(R.string.phone_calendar_opens, CarCalendar.labels(this, calendars)[calendars.indexOf(calendarApp)]),
+                State.OFF, tr(R.string.phone_action_change).takeIf { calendars.size > 1 })
+            else -> calendar.update(tr(R.string.phone_calendar_ask), State.OFF, tr(R.string.phone_action_choose))
+        }
+        network.update(tr(R.string.phone_network_detail, MirrorService.networkMinutes(this)), State.OFF, tr(R.string.phone_action_change))
         if (StatsOverlay.enabled(this)) stats.toggle(
-            "Video, red y toques arriba a la izquierda" + (StreamStats.transport.takeIf { connected && it != "—" }?.let { " · $it" } ?: ""),
+            tr(R.string.phone_stats_on) + (StreamStats.transport.takeIf { connected && it != "—" }?.let { " · $it" } ?: ""),
             true,
         )
-        else stats.toggle("Para diagnosticar retrasos", false)
+        else stats.toggle(tr(R.string.phone_stats_off), false)
         when {
-            !ShizukuBridge.forcedBasic && apps -> basic.toggle("Maps, YouTube y tus apps en la pantalla del auto, con pantalla dividida y espejo", true)
-            !ShizukuBridge.forcedBasic -> basic.toggle("Activadas, pero Shizuku no está listo: el auto usa el modo básico", true)
-            apps -> basic.toggle("Modo básico: dashboard, música, navegación, mensajes y voz", false)
-            else -> basic.toggle("Modo básico. Para activarlas, configura Shizuku primero", false, locked = true)
+            !ShizukuBridge.forcedBasic && apps -> basic.toggle(tr(R.string.phone_apps_on), true)
+            !ShizukuBridge.forcedBasic -> basic.toggle(tr(R.string.phone_apps_on_not_ready), true)
+            apps -> basic.toggle(tr(R.string.phone_apps_off), false)
+            else -> basic.toggle(tr(R.string.phone_apps_locked), false, locked = true)
         }
-        if (CompatReport.enabled(this)) compat.toggle("Guarda lo que tu radio cuenta de sí mismo, sin datos personales", true)
-        else compat.toggle("Apagado. Actívalo si tu radio no es una Jetour X70 Plus y quieres ayudar a soportarlo", false)
-        compatSend.update("Revisas el texto y lo compartes tú; no se envía nada solo", State.OFF, "Enviar")
-        if (CarMessages.autoRead(this)) messages.toggle("En voz alta en el auto; también se apaga desde el auto", true)
-        else messages.toggle("Solo al decir «lee mis mensajes» o tocar el altavoz del mensaje", false)
+        if (CompatReport.enabled(this)) compat.toggle(tr(R.string.phone_compat_on), true)
+        else compat.toggle(tr(R.string.phone_compat_off), false)
+        compatSend.update(tr(R.string.phone_compat_send_detail), State.OFF, tr(R.string.phone_action_send))
+        if (CarMessages.autoRead(this)) messages.toggle(tr(R.string.phone_messages_on), true)
+        else // La orden citada («lee mis mensajes») es de voz: queda en español en todos los idiomas.
+        messages.toggle(tr(R.string.phone_messages_off), false)
         updateLog(SessionLog.snapshot().lastOrNull())
     }
 
@@ -286,23 +314,22 @@ class MainActivity : Activity() {
         val body = LinearLayout(ctx).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(24), dp(8), dp(24), 0)
-            addView(dialogText(ctx, "En el radio del auto, abre Ajustes → Wi‑Fi y conéctate a esta red una sola vez. " +
-                "Después se une sola cada vez que Headlink está abierto.", 15f, secondary = true))
-            for ((label, value) in listOf("Nombre" to creds.ssid, "Clave" to creds.passphrase)) {
+            addView(dialogText(ctx, tr(R.string.phone_wifi_dialog_body), 15f, secondary = true))
+            for ((label, value) in listOf(tr(R.string.phone_wifi_name) to creds.ssid, tr(R.string.phone_wifi_password) to creds.passphrase)) {
                 addView(dialogText(ctx, label, 13f, secondary = true).apply { setPadding(0, dp(16), 0, 0) })
                 addView(dialogText(ctx, value, 18f, bold = true).apply { setTextIsSelectable(true) })
             }
         }
         builder
-            .setTitle("Red Wi‑Fi para el auto")
+            .setTitle(tr(R.string.phone_row_car_wifi))
             .setView(body)
-            .setPositiveButton("Copiar clave") { _, _ ->
+            .setPositiveButton(tr(R.string.phone_wifi_copy)) { _, _ ->
                 getSystemService(android.content.ClipboardManager::class.java)
-                    .setPrimaryClip(android.content.ClipData.newPlainText("Clave", creds.passphrase))
-                android.widget.Toast.makeText(this, "Clave copiada", android.widget.Toast.LENGTH_SHORT).show()
+                    .setPrimaryClip(android.content.ClipData.newPlainText(tr(R.string.phone_wifi_password), creds.passphrase))
+                android.widget.Toast.makeText(this, tr(R.string.phone_wifi_copied), android.widget.Toast.LENGTH_SHORT).show()
             }
-            .setNeutralButton("Cambiar") { _, _ -> editCarWifi() }
-            .setNegativeButton("Cerrar", null)
+            .setNeutralButton(tr(R.string.phone_action_change)) { _, _ -> editCarWifi() }
+            .setNegativeButton(tr(R.string.phone_action_close), null)
             .show()
     }
 
@@ -322,33 +349,32 @@ class MainActivity : Activity() {
         val ctx = builder.context
         val name = EditText(ctx).apply {
             setText(CarWifiNetwork.nameOf(creds.ssid))
-            hint = "Nombre"
+            hint = tr(R.string.phone_wifi_name)
             isSingleLine = true
         }
         val pass = EditText(ctx).apply {
             setText(creds.passphrase)
-            hint = "Clave (mínimo ${CarWifiNetwork.PASS_LENGTH.first})"
+            hint = tr(R.string.phone_wifi_password_hint, CarWifiNetwork.PASS_LENGTH.first)
             isSingleLine = true
         }
         val form = LinearLayout(ctx).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(24), dp(8), dp(24), 0)
-            addView(dialogText(ctx, "El nombre siempre empieza con ${CarWifiNetwork.SSID_PREFIX} (lo exige Wi‑Fi Direct). " +
-                "Si lo cambias, en el radio hay que volver a elegir la red.", 13f, secondary = true))
+            addView(dialogText(ctx, tr(R.string.phone_wifi_edit_note, CarWifiNetwork.SSID_PREFIX), 13f, secondary = true))
             addView(name, PhoneUi.matchWidth())
             addView(pass, PhoneUi.matchWidth())
         }
         val dialog = builder
-            .setTitle("Cambiar red Wi‑Fi")
+            .setTitle(tr(R.string.phone_wifi_edit_title))
             .setView(form)
-            .setPositiveButton("Guardar", null)
-            .setNegativeButton("Cancelar", null)
+            .setPositiveButton(tr(R.string.phone_action_save), null)
+            .setNegativeButton(tr(R.string.phone_action_cancel), null)
             .show()
         // Se valida antes de cerrar: con un error el diálogo queda abierto.
         dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
             val n = name.text.toString().trim()
             val p = pass.text.toString()
-            val error = CarWifiNetwork.validate(n, p)
+            val error = CarWifiNetwork.validate(this, n, p)
             if (error != null) {
                 android.widget.Toast.makeText(this, error, android.widget.Toast.LENGTH_SHORT).show()
                 return@setOnClickListener
@@ -362,19 +388,55 @@ class MainActivity : Activity() {
     }
 
     /**
+     * Idioma de la interfaz (teléfono y auto): el del sistema o uno de los del README. Cada idioma va con su nombre
+     * propio. Al elegir, esta pantalla se rehace; el auto lo toma solo al refrescar el inicio.
+     */
+    private fun chooseLanguage() {
+        val tags = listOf<String?>(null) + AppLocale.LANGUAGES.map { it.tag }
+        val names = listOf(tr(R.string.phone_language_auto)) + AppLocale.LANGUAGES.map { it.name }
+        AlertDialog.Builder(this)
+            .setTitle(tr(R.string.phone_row_language))
+            .setSingleChoiceItems(names.toTypedArray(), tags.indexOf(AppLocale.chosen(this))) { d, i ->
+                d.dismiss()
+                if (tags[i] == AppLocale.chosen(this)) return@setSingleChoiceItems
+                AppLocale.setChosen(this, tags[i])
+                SessionLog.log("Idioma: ${tags[i] ?: "sistema"}")
+                recreate()
+            }
+            .setNegativeButton(tr(R.string.phone_action_cancel), null)
+            .show()
+    }
+
+    /** Calendario que abre la hora del dashboard; «Preguntar en el auto» borra la elección. */
+    private fun chooseCalendar() {
+        val apps = CarCalendar.apps(this)
+        if (apps.size < 2) return
+        AlertDialog.Builder(this)
+            .setTitle(tr(R.string.phone_row_calendar))
+            .setSingleChoiceItems(CarCalendar.labels(this, apps).toTypedArray(), apps.indexOf(CarCalendar.chosen(this))) { d, i ->
+                CarCalendar.setPreferred(this, apps[i])
+                refresh()
+                d.dismiss()
+            }
+            .setNeutralButton(tr(R.string.phone_calendar_ask_in_car)) { _, _ -> CarCalendar.setPreferred(this, null); refresh() }
+            .setNegativeButton(tr(R.string.phone_action_cancel), null)
+            .show()
+    }
+
+    /**
      * Cuánto sigue la red Wi‑Fi abierta esperando al auto (al apagarlo o si nunca llega). Más tiempo reconecta solo
      * tras paradas más largas; menos ahorra batería.
      */
     private fun chooseNetworkMinutes() {
         val options = MirrorService.NETWORK_MINUTES
         AlertDialog.Builder(this)
-            .setTitle("Red abierta sin auto")
-            .setSingleChoiceItems(options.map { "$it min" }.toTypedArray(), options.indexOf(MirrorService.networkMinutes(this))) { d, i ->
+            .setTitle(tr(R.string.phone_row_network))
+            .setSingleChoiceItems(options.map { tr(R.string.phone_minutes_short, it) }.toTypedArray(), options.indexOf(MirrorService.networkMinutes(this))) { d, i ->
                 MirrorService.setNetworkMinutes(this, options[i])
                 refresh()
                 d.dismiss()
             }
-            .setNegativeButton("Cancelar", null)
+            .setNegativeButton(tr(R.string.phone_action_cancel), null)
             .show()
     }
 
@@ -388,7 +450,7 @@ class MainActivity : Activity() {
     private fun onAppsToggle() {
         val turningOn = ShizukuBridge.forcedBasic
         if (turningOn && !ShizukuBridge.granted()) {
-            android.widget.Toast.makeText(this, "Primero configura Shizuku", android.widget.Toast.LENGTH_SHORT).show()
+            android.widget.Toast.makeText(this, tr(R.string.phone_toast_setup_shizuku_first), android.widget.Toast.LENGTH_SHORT).show()
             return onShizukuRow()
         }
         ShizukuBridge.setForcedBasic(this, !turningOn)
@@ -397,26 +459,27 @@ class MainActivity : Activity() {
 
     /** Casa y Trabajo: qué está guardado. */
     private fun placesDetail(): String {
-        val saved = listOf(Places.HOME to "Casa", Places.WORK to "Trabajo").filter { Places.get(this, it.first).isNotBlank() }.map { it.second }
+        val saved = listOf(Places.HOME to tr(R.string.phone_place_home), Places.WORK to tr(R.string.phone_place_work)).filter { Places.get(this, it.first).isNotBlank() }.map { it.second }
         val app = Places.preferredApp(this)?.let { pkg ->
             runCatching { packageManager.getApplicationLabel(packageManager.getApplicationInfo(pkg, 0)).toString() }.getOrNull()
         }
-        val places = if (saved.isEmpty()) "Destinos para «llévame a casa»" else saved.joinToString(" · ") + " guardados"
-        return places + (app?.let { " · con $it" } ?: "")
+        // La orden citada («llévame a casa») es de voz: queda en español en todos los idiomas.
+        val places = if (saved.isEmpty()) tr(R.string.phone_places_none) else tr(R.string.phone_places_saved, saved.joinToString(" · "))
+        return app?.let { tr(R.string.phone_places_with_app, places, it) } ?: places
     }
 
     /** El registro muestra su última línea (sin la hora). */
     private fun updateLog(line: String?) =
-        log.update(line?.substringAfter(' ')?.take(LOG_PREVIEW) ?: "Sin mensajes todavía", State.OFF, "Ver")
+        log.update(line?.substringAfter(' ')?.take(LOG_PREVIEW) ?: tr(R.string.phone_log_empty), State.OFF, tr(R.string.phone_action_view))
 
     private fun onBluetooth() {
         if (!CarBluetooth.supported) return
         val car = CarBluetooth.associated(this) ?: return chooseCar()
         AlertDialog.Builder(this)
-            .setTitle("Arranque automático")
-            .setMessage("La app se abre sola al conectarse el Bluetooth de «$car».")
-            .setPositiveButton("Listo", null)
-            .setNegativeButton("Quitar vínculo") { _, _ ->
+            .setTitle(tr(R.string.phone_row_autostart))
+            .setMessage(tr(R.string.phone_bt_dialog_message, car))
+            .setPositiveButton(tr(R.string.phone_action_done), null)
+            .setNegativeButton(tr(R.string.phone_bt_unlink)) { _, _ ->
                 CarBluetooth.forget(this)
                 refresh()
             }
@@ -431,19 +494,19 @@ class MainActivity : Activity() {
         val devices = CarBluetooth.paired(this)
         if (devices.isEmpty()) {
             AlertDialog.Builder(this)
-                .setTitle("Sin dispositivos")
-                .setMessage("Empareja primero el teléfono con el Bluetooth del auto (Ajustes → Bluetooth) y vuelve a intentarlo.")
-                .setPositiveButton("Entendido", null)
+                .setTitle(tr(R.string.phone_bt_no_devices_title))
+                .setMessage(tr(R.string.phone_bt_no_devices_message))
+                .setPositiveButton(tr(R.string.phone_action_got_it), null)
                 .show()
             return
         }
         AlertDialog.Builder(this)
-            .setTitle("¿Cuál es el Bluetooth del auto?")
+            .setTitle(tr(R.string.phone_bt_choose_title))
             .setItems(devices.map { it.label }.toTypedArray()) { _, i ->
                 SessionLog.log("Vincular con «${devices[i].label}»")
                 CarBluetooth.associate(this, devices[i].address)
             }
-            .setNegativeButton("Cancelar", null)
+            .setNegativeButton(tr(R.string.phone_action_cancel), null)
             .show()
     }
 

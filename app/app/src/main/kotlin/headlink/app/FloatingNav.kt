@@ -71,11 +71,11 @@ class FloatingNav(
 
     /** Inicio y Voz | Cerrar | Atrás y Dividir. */
     private val menu = style.menu(listOf(listOf(
-        BallStyle.Item(R.drawable.ic_home, "Inicio") { onHome() },
-        BallStyle.Item(R.drawable.ic_mic, "Voz", accent = true) { onVoice() },
-        BallStyle.Item(R.drawable.ic_close, "Cerrar") {},
-        BallStyle.Item(R.drawable.ic_back, "Atrás", keepOpen = true) { onBack() },
-        BallStyle.Item(R.drawable.ic_split, "Dividir") { onSplit() },
+        BallStyle.Item(R.drawable.ic_home, context.tr(R.string.car_home)) { onHome() },
+        BallStyle.Item(R.drawable.ic_mic, context.tr(R.string.car_voice), accent = true) { onVoice() },
+        BallStyle.Item(R.drawable.ic_close, context.tr(R.string.car_close)) {},
+        BallStyle.Item(R.drawable.ic_back, context.tr(R.string.car_back), keepOpen = true) { onBack() },
+        BallStyle.Item(R.drawable.ic_split, context.tr(R.string.car_split)) { onSplit() },
     ))) { item ->
         if (!item.keepOpen) collapse()
         item.action()

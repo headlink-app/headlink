@@ -6,7 +6,7 @@ Thanks for helping! Headlink is young, so there is room for every kind of contri
 
 - **Test your head unit** and send a [head unit report](https://github.com/headlink-app/headlink/issues/new?template=head_unit_report.yml)
   (see [Help support more head units](README.md#help-support-more-head-units)).
-- **Translate** the app UI (currently Spanish) and the READMEs.
+- **Translate**: review or improve the app UI translations (`res/values-*`) and the READMEs.
 - **Protocol findings**: document them in [`docs/protocol`](docs/protocol/README.md).
 - **Code**: pick an issue labeled `good first issue` or `help wanted`, or open one to discuss your idea first.
 
@@ -37,6 +37,10 @@ your phone through `adb forward`. Android Studio works too (open the `app/` fold
    No emojis in the UI.
 6. **Architecture decisions** go in a new ADR under [`docs/adr`](docs/adr/README.md).
 7. Identifiers in English. Code comments may be in English or Spanish; new docs in English.
+8. **Every new UI string in every supported language** (English, Spanish, Russian, Arabic, Simplified Chinese):
+   add it to `res/values*/strings_<group>.xml` with the same key in all five folders and read it with
+   `context.tr(R.string.x)`. A PR with a string missing in any language is not ready. See rule 9 in
+   [AGENTS.md](AGENTS.md).
 
 ## Pull requests
 

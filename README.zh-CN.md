@@ -1,5 +1,10 @@
 <div align="center">
 
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/media/logo-dark.svg">
+  <img src="docs/media/logo-light.svg" alt="Headlink mascot" height="200">
+</picture>
+
 # Headlink
 
 **把手机上的应用投到国产车机上。无需 Android Auto，无需 CarPlay，无需转接盒。**
@@ -62,7 +67,7 @@
 > **Wi‑Fi：请在启动汽车之前打开 Headlink。** 车机在开机后会立即搜索已知网络，之后只会每隔几分钟搜索一次。如果网络已经开启，汽车大约 6 秒即可连接。如果等待时间较长，请打开车机的 Wi‑Fi 设置并停留在该页面，直到连接成功。
 
 > [!NOTE]
-> 手机端应用界面目前为西班牙语。英语和其他语言即将推出（[欢迎协助](CONTRIBUTING.md)）。
+> 应用（手机和车机屏幕）支持英语、西班牙语、俄语、阿拉伯语和简体中文：跟随手机语言，也可在 **语言** 中选择。语音命令目前仅支持西班牙语（[欢迎协助](CONTRIBUTING.md)）。
 
 <a id="help-support-more-head-units"></a>
 
@@ -114,7 +119,7 @@ cd app
 
 Headlink 是一个独立项目，旨在与你拥有的硬件实现**互操作**。它不包含任何来自 CarbitLink/EasyConn 的代码或二进制文件。CarbitLink、EasyConn、Jetour、Android Auto、CarPlay 以及上文提到的应用名称均为其各自所有者的商标。驾驶时请勿操作手机，并遵守当地法律。参见 [docs/legal.md](docs/legal.md)。
 
-图标：Google 的 [Material Symbols](https://github.com/google/material-design-icons)（Apache 2.0）。
+图标：Google 的 [Material Symbols](https://github.com/google/material-design-icons)（Apache 2.0）。Headlink 主题字体：Astigmatic 的 [Audiowide](https://fonts.google.com/specimen/Audiowide)（SIL OFL 1.1）。
 
 ## 许可证
 

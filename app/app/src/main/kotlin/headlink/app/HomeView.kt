@@ -40,6 +40,7 @@ class HomeView(
 
     private val clock = text(if (theme.thinFont) 30f else 26f, theme.fg, bold = !theme.thinFont).apply {
         if (theme.thinFont) typeface = Typeface.create("sans-serif-light", Typeface.NORMAL)
+        theme.typeface(context)?.let { typeface = it }
         theme.clockGlow?.let { setShadowLayer(dp(10).toFloat(), 0f, 0f, it) }
     }
     /** Hora en 7 segmentos (tema Tablero 80) en lugar de [clock]. */
@@ -73,12 +74,20 @@ class HomeView(
     private lateinit var stripButtons: View
     private lateinit var backToRoute: View
 
+    // Declaradas antes del init que arma el dock.
+    /** Apps de la barra ([DockApps]): fijadas y, en los lugares libres, las recientes (más tenues). */
+    private val dockApps = LinearLayout(context).apply {
+        orientation = LinearLayout.HORIZONTAL
+        gravity = Gravity.CENTER_VERTICAL
+    }
+    private var shownDockApps: List<DockApps.Item>? = null
+
     private val shortcutsRow = LinearLayout(context).apply {
         orientation = LinearLayout.HORIZONTAL
         listOf(
-            Triple(R.drawable.ic_home, "Casa") { onMode("nav:${Places.HOME}") },
-            Triple(R.drawable.ic_work, "Trabajo") { onMode("nav:${Places.WORK}") },
-            Triple(R.drawable.ic_go, "Ir a…") { onMode("voice:dest") },
+            Triple(R.drawable.ic_home, context.tr(R.string.car_place_home)) { onMode("nav:${Places.HOME}") },
+            Triple(R.drawable.ic_work, context.tr(R.string.car_place_work)) { onMode("nav:${Places.WORK}") },
+            Triple(R.drawable.ic_go, context.tr(R.string.car_go_to)) { onMode("voice:dest") },
         ).forEachIndexed { i, (icon, label, action) ->
             val accent = i == 2
             val fg = if (accent) theme.onAccent else theme.fg
@@ -103,8 +112,8 @@ class HomeView(
         orientation = LinearLayout.HORIZONTAL
         gravity = Gravity.CENTER_VERTICAL
         setPadding(dp(10), 0, dp(4), 0)
-        contentDescription = "Leer mensajes al llegar"
-        addView(text(14f, theme.muted, bold = true).apply { text = "Leer al llegar" }, LinearLayout.LayoutParams(
+        contentDescription = context.tr(R.string.car_auto_read_desc)
+        addView(text(14f, theme.muted, bold = true).apply { text = context.tr(R.string.car_auto_read) }, LinearLayout.LayoutParams(
             LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { marginEnd = dp(10) })
         addView(autoReadSwitch, LinearLayout.LayoutParams(dp(52), dp(30)))
         setOnClickListener { onMode("autoread"); updateAutoReadToggle() }
@@ -138,9 +147,14 @@ class HomeView(
         setOnClickListener { MediaControl.playPause(context) }
     }
 
-    private val toast = text(20f, Color.WHITE).apply {
-        background = rounded(theme.dock, 24f)
+    private val toast = text(20f, theme.dockIcon).apply {
+        background = rounded(theme.dock or 0xFF000000.toInt(), 24f)
         setPadding(dp(24), dp(10), dp(24), dp(10))
+        gravity = Gravity.CENTER
+        maxWidth = dp(TOAST_MAX_DP)
+        // Las tarjetas tienen sombra (elevación): sin esto el aviso quedaba detrás de ellas y cortado (2026-12-09).
+        // Por debajo del panel de voz (24 dp), que lo cubre todo mientras se escucha.
+        elevation = dp(16).toFloat()
         visibility = GONE
     }
 
@@ -185,12 +199,15 @@ class HomeView(
     /** Selector de temas (botón ◐): panel desde la derecha con miniaturas. */
     private val themeDrawer = ThemeDrawer(context) { choice ->
         HomeTheme.setChoice(context, choice)
-        SessionLog.log("Tema: ${choice.label}")
+        SessionLog.log("Tema: ${choice.name}")
         onThemeChange()
     }
 
-    private val clockFormat = SimpleDateFormat("HH:mm", Locale.getDefault())
-    private val dateFormat = SimpleDateFormat("EEE d MMM", Locale.getDefault())
+    /** Idioma de la interfaz ([AppLocale]): si cambia en el teléfono, el inicio se rehace como con el tema. */
+    private val language = AppLocale.chosen(context)
+    private val uiLocale = AppLocale.resources(context).configuration.locales[0]
+    private val clockFormat = SimpleDateFormat("HH:mm", uiLocale)
+    private val dateFormat = SimpleDateFormat(android.text.format.DateFormat.getBestDateTimePattern(uiLocale, "EEEdMMM"), uiLocale)
 
     private val tick = object : Runnable {
         override fun run() {
@@ -250,6 +267,10 @@ class HomeView(
         addView(LinearLayout(context).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER
+            setPadding(dp(14), 0, dp(14), 0)
+            // Hora y fecha: tocarlas abre el calendario del teléfono (CarCalendar).
+            contentDescription = context.tr(R.string.car_open_calendar)
+            setOnClickListener { onMode("calendar") }
             faceClock?.let { addView(it, LinearLayout.LayoutParams(dp(124), dp(38))) } ?: addView(clock)
             addView(dateLabel, LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { marginStart = dp(14) })
         }, LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.MATCH_PARENT))
@@ -258,7 +279,7 @@ class HomeView(
             gravity = Gravity.END or Gravity.CENTER_VERTICAL
             addView(View(context).apply {
                 with(Icons) { setIcon(R.drawable.ic_palette, dp(26), theme.muted) }
-                contentDescription = "Elegir tema"
+                contentDescription = context.tr(R.string.car_choose_theme)
                 setOnClickListener { themeDrawer.open(animate = true) }
             }, LinearLayout.LayoutParams(dp(48), dp(48)))
         }, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.MATCH_PARENT, 1f))
@@ -316,9 +337,9 @@ class HomeView(
             orientation = LinearLayout.HORIZONTAL
             visibility = GONE
             addView(voiceButton(label = true), LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.MATCH_PARENT, 1f))
-            addView(pill(R.drawable.ic_go, "Ir a…", accent = true) { onMode("voice:dest") },
+            addView(pill(R.drawable.ic_go, context.tr(R.string.car_go_to), accent = true) { onMode("voice:dest") },
                 LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.MATCH_PARENT, 1f).apply { marginStart = dp(10) })
-            navExit = pill(R.drawable.ic_close, "Salir", accent = false) { onMode("navexit") }
+            navExit = pill(R.drawable.ic_close, context.tr(R.string.car_exit), accent = false) { onMode("navexit") }
             addView(navExit, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.MATCH_PARENT, 1f).apply { marginStart = dp(10) })
         }
 
@@ -330,7 +351,7 @@ class HomeView(
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER
             background = rounded(theme.cardDim, 14f)
-            contentDescription = "Guía de voz"
+            contentDescription = context.tr(R.string.car_voice_guidance)
             setOnClickListener { onMode("navvoice"); refreshVoice() }
             addView(icon, LinearLayout.LayoutParams(dp(26), dp(26)))
             if (label) addView(text, LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT)
@@ -348,7 +369,7 @@ class HomeView(
         voiceButtons.forEach { (button, label) ->
             val iconView = (button as android.view.ViewGroup).getChildAt(0)
             with(Icons) { iconView.setIcon(if (muted) R.drawable.ic_volume_off else R.drawable.ic_volume, dp(26), theme.fg) }
-            label.text = if (muted) "Sin voz" else "Voz"
+            label.text = if (muted) context.tr(R.string.car_voice_muted) else context.tr(R.string.car_voice)
             // Sin Shizuku no se puede silenciar a Maps: el botón queda atenuado (al tocarlo lo explica).
             button.alpha = if (available) 1f else 0.45f
         }
@@ -390,8 +411,9 @@ class HomeView(
         navIcon.setImageDrawable(runCatching { pm.getApplicationIcon(turn.pkg) }.getOrNull())
         navIcon.visibility = if (navIcon.drawable != null) VISIBLE else GONE
         navDistance.visibility = GONE
-        navManeuver.text = "Navegando con $label" + if (turn.destination.isNotEmpty()) "\na ${turn.destination}" else ""
-        navSub.text = "$label no publica las indicaciones"
+        navManeuver.text = if (turn.destination.isNotEmpty()) context.tr(R.string.car_navigating_with_to, label, turn.destination)
+            else context.tr(R.string.car_navigating_with, label)
+        navSub.text = context.tr(R.string.car_no_turn_info, label)
         navSub.visibility = VISIBLE
         navProgress.progress = null
         navExit.visibility = if (turn.exit != null) VISIBLE else GONE
@@ -406,7 +428,7 @@ class HomeView(
     /** Abre en el auto la app que está sonando (YouTube va por su modo propio, como en el dock). */
     private fun openPlayingApp() {
         val pkg = mediaPackage ?: return
-        val component = launchable(pkg) ?: return showToast("No se puede abrir esa app")
+        val component = launchable(pkg) ?: return showToast(context.tr(R.string.car_cannot_open_app))
         onMode(if (pkg == YOUTUBE) "YouTube" else "app:$component")
     }
 
@@ -419,9 +441,11 @@ class HomeView(
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
             setPadding(0, 0, 0, dp(6))
-            addView(text(14f, theme.muted, bold = true).apply {
-                text = "NOTIFICACIONES"
-                letterSpacing = 0.08f
+            addView(text(if (theme.font != null) 13f else 14f, theme.muted, bold = true).apply {
+                text = context.tr(R.string.car_notifications)
+                // Audiowide (Headlink) ya es ancha: con espaciado quedaba pegada a «Leer al llegar».
+                letterSpacing = if (theme.font != null) 0f else 0.08f
+                maxLines = 1
                 setPadding(dp(2), 0, 0, 0)
             }, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
             addView(autoReadToggle, LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, dp(40)))
@@ -448,7 +472,7 @@ class HomeView(
         notifList.removeAllViews()
         if (items.isEmpty()) {
             notifList.addView(text(16f, theme.muted).apply {
-                text = if (MediaControl.hasAccess(context)) "Sin notificaciones nuevas" else "Teléfono: permite el acceso a notificaciones"
+                text = if (MediaControl.hasAccess(context)) context.tr(R.string.car_no_new_notifications) else context.tr(R.string.car_allow_notification_access)
                 gravity = Gravity.CENTER
             }, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.MATCH_PARENT))
             return
@@ -467,13 +491,13 @@ class HomeView(
                 // Mensajes: leerlo en voz alta (y responder por voz) sin abrir la app.
                 if (CarMessages.isMessage(n.key)) addView(View(context).apply {
                     with(Icons) { setIcon(R.drawable.ic_volume, dp(26), theme.accent) }
-                    contentDescription = "Leer en voz alta"
+                    contentDescription = context.tr(R.string.car_read_aloud)
                     setOnClickListener { onMode("read:${n.key}") }
                 }, LinearLayout.LayoutParams(dp(48), dp(48)).apply { marginStart = dp(4) })
                 setOnClickListener {
                     when {
                         n.intent != null -> onMode("notif:${n.key}") // abre lo mismo que en el teléfono (p. ej. el chat)
-                        else -> launchable(n.pkg)?.let { onMode("app:$it") } ?: showToast("No se puede abrir esa app")
+                        else -> launchable(n.pkg)?.let { onMode("app:$it") } ?: showToast(context.tr(R.string.car_cannot_open_app))
                     }
                 }
                 swipeToDismiss(this) { CarNotifications.dismiss(n); refreshNotifications() }
@@ -539,22 +563,23 @@ class HomeView(
     private fun ago(time: Long): String {
         val min = (System.currentTimeMillis() - time) / 60_000
         return when {
-            min < 1 -> "ahora"
-            min < 60 -> "$min min"
-            min < 24 * 60 -> "${min / 60} h"
+            min < 1 -> context.tr(R.string.car_time_now)
+            min < 60 -> context.tr(R.string.car_minutes_short, min)
+            min < 24 * 60 -> context.tr(R.string.car_hours_short, min / 60)
             else -> clockFormat.format(Date(time))
         }
     }
 
     /**
      * Dock centrado (mismo margen a cada lado): primero las acciones (Apps, Dividir, Espejo, Cerrar apps), un separador y luego las
-     * apps favoritas; la última, ChatGPT, abre directo su chat de voz.
+     * apps de [DockApps] (fijadas y recientes); mantener presionada una la fija o desfija ([DockMenu]).
      */
     private fun dock() = FrameLayout(context).apply {
         setBackgroundColor(theme.dock)
         dockItems = dockItems()
         addView(dockItems, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT))
-        basicDock = text(17f, theme.fg).apply {
+        // Color de los íconos del dock: con theme.fg (oscuro en temas claros) no se veía sobre el dock oscuro.
+        basicDock = text(17f, theme.dockIcon).apply {
             gravity = Gravity.CENTER
             visibility = GONE
             setPadding(dp(24), 0, dp(24), 0)
@@ -563,7 +588,7 @@ class HomeView(
         navStrip = navStrip()
         addView(navStrip, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT))
         // Guiando con el dock a la vista: al final, volver a la barra de navegación.
-        backToRoute = pill(R.drawable.ic_directions, "Ruta", accent = true) { showNavDock(false) }.apply {
+        backToRoute = pill(R.drawable.ic_directions, context.tr(R.string.car_route), accent = true) { showNavDock(false) }.apply {
             visibility = GONE
             setPadding(dp(16), 0, dp(18), 0)
         }
@@ -586,7 +611,7 @@ class HomeView(
             addView(LinearLayout(context).apply {
                 orientation = LinearLayout.HORIZONTAL
                 gravity = Gravity.CENTER_VERTICAL
-                contentDescription = "Repetir indicación"
+                contentDescription = context.tr(R.string.car_repeat_instruction)
                 setOnClickListener { onMode("navsay") }
                 addView(navIcon, LinearLayout.LayoutParams(dp(60), dp(60)).apply { marginEnd = dp(14) })
                 addView(navDistance, LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT)
@@ -598,10 +623,10 @@ class HomeView(
             stripButtons = LinearLayout(context).apply {
                 orientation = LinearLayout.HORIZONTAL
                 gravity = Gravity.CENTER_VERTICAL
-                addView(pill(R.drawable.ic_map, "Mapa", accent = false) {
+                addView(pill(R.drawable.ic_map, context.tr(R.string.car_map), accent = false) {
                     shownTurn?.let { t -> launchable(t.pkg)?.let { onMode("app:$it") } }
                 }.apply { setPadding(dp(16), 0, dp(18), 0) }, LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, dp(60)))
-                addView(pill(R.drawable.ic_apps, "Apps", accent = false) { showNavDock(true) }.apply { setPadding(dp(16), 0, dp(18), 0) },
+                addView(pill(R.drawable.ic_apps, context.tr(R.string.car_apps), accent = false) { showNavDock(true) }.apply { setPadding(dp(16), 0, dp(18), 0) },
                     LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, dp(60)).apply { marginStart = dp(10) })
             }
             addView(stripButtons, LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT)
@@ -650,46 +675,85 @@ class HomeView(
     }
 
     private fun basicText() = when {
-        ShizukuBridge.forcedBasic -> "Modo básico · música, mensajes, navegación y voz · las apps en el auto usan Shizuku"
-        !ShizukuBridge.granted() -> "Shizuku no está activo · apps en el auto no disponibles · música, mensajes y voz sí"
+        ShizukuBridge.forcedBasic -> context.tr(R.string.car_basic_mode_notice)
+        !ShizukuBridge.granted() -> context.tr(R.string.car_shizuku_inactive_notice)
         else -> ""
     }
 
     private fun dockItems() = LinearLayout(context).apply {
         orientation = LinearLayout.HORIZONTAL
         gravity = Gravity.CENTER
-        addView(dockButton(R.drawable.ic_apps, "Apps") { onMode("Apps") }, dockParams())
+        addView(dockButton(R.drawable.ic_apps, context.tr(R.string.car_apps)) { onMode("Apps") }, dockParams())
         // Pantalla dividida: abre la última pareja usada; cada lado se cambia desde ◧/◨.
-        addView(dockButton(R.drawable.ic_split, "Dividir") { onMode("split") }, dockParams())
-        addView(dockButton(R.drawable.ic_mirror, "Espejo") { onMode("mirror") }, dockParams())
+        addView(dockButton(R.drawable.ic_split, context.tr(R.string.car_split)) { onMode("split") }, dockParams())
+        addView(dockButton(R.drawable.ic_mirror, context.tr(R.string.car_mirror)) { onMode("mirror") }, dockParams())
         // Cierra YouTube, Spotify, Maps… abiertas en el auto, para cuando el teléfono empieza a ir lento.
-        addView(dockButton(R.drawable.ic_close_all, "Cerrar apps") { confirmCloseApps() }, dockParams())
+        addView(dockButton(R.drawable.ic_close_all, context.tr(R.string.car_close_apps)) { confirmCloseApps() }, dockParams())
+        addView(dockSeparator(), dockSeparatorParams())
+        // Ancho fijo para todas las apps posibles (y el separador entre fijadas y recientes): fijar, desfijar o una reciente nueva no corren los botones de la
+        // izquierda (Apps, Dividir…), que se tocan de memoria.
+        addView(dockApps, LinearLayout.LayoutParams(DockApps.SLOTS * dp(60 + 2 * 14) + dp(2 + 2 * 18), LinearLayout.LayoutParams.MATCH_PARENT))
+        refreshDockApps()
+    }
+
+    /** Rehace las apps de la barra si cambiaron (se mira cada segundo: fijar en «Apps» o en el teléfono). */
+    private fun refreshDockApps() {
+        val items = DockApps.items(context)
+        if (items == shownDockApps) return
+        shownDockApps = items
+        dockApps.removeAllViews()
+        val views = items.mapNotNull { item -> dockApp(item)?.let { item to it } }
+        views.forEachIndexed { i, (item, view) ->
+            // Separador entre las fijadas y las recientes; sin fijadas (o sin recientes) no hace falta.
+            if (i > 0 && !item.pinned && views[i - 1].first.pinned) dockApps.addView(dockSeparator(), dockSeparatorParams())
+            dockApps.addView(view, dockParams())
+        }
+    }
+
+    /** Raya vertical del dock: entre los botones de acción y las apps, y entre las fijadas y las recientes. */
+    private fun dockSeparator() = View(context).apply {
         val lightDock = Color.luminance(theme.dock) > 0.5f
-        addView(View(context).apply { setBackgroundColor(if (lightDock) Color.argb(0x30, 0, 0, 0) else Color.argb(0x40, 0xFF, 0xFF, 0xFF)) },
-            LinearLayout.LayoutParams(dp(2), dp(44)).apply { marginStart = dp(18); marginEnd = dp(18) })
-        DOCK_APPS.forEach { pkg ->
-            val component = launchable(pkg) ?: return@forEach
-            if (pkg == CHATGPT) {
-                // ChatGPT abre directo en el chat de voz: el ícono lleva un 🎤 chico para que se entienda.
-                addView(FrameLayout(context).apply {
-                    contentDescription = "Chat de voz de ChatGPT"
-                    setOnClickListener { onMode("chatgpt:voice") }
-                    addView(icon(pkg, 52), LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT))
-                    addView(View(context).apply {
-                        background = GradientDrawable().apply {
-                            shape = GradientDrawable.OVAL
-                            setColor(theme.accent)
-                            setStroke(dp(2), theme.dock or 0xFF000000.toInt())
-                        }
-                        with(Icons) { setIcon(R.drawable.ic_mic, dp(14), theme.onAccent) }
-                    }, LayoutParams(dp(24), dp(24), Gravity.BOTTOM or Gravity.END).apply { setMargins(0, 0, -dp(4), -dp(4)) })
-                    clipChildren = false
-                }, dockParams())
-                return@forEach
+        setBackgroundColor(if (lightDock) Color.argb(0x30, 0, 0, 0) else Color.argb(0x40, 0xFF, 0xFF, 0xFF))
+    }
+
+    private fun dockSeparatorParams() = LinearLayout.LayoutParams(dp(2), dp(44)).apply { marginStart = dp(18); marginEnd = dp(18) }
+
+    private fun dockApp(item: DockApps.Item): View? {
+        val pkg = item.pkg
+        val component = launchable(pkg) ?: return null
+        val chatgpt = pkg == CHATGPT
+        val view = if (chatgpt) {
+            // ChatGPT abre directo en el chat de voz: el ícono lleva un micrófono chico para que se entienda.
+            FrameLayout(context).apply {
+                contentDescription = context.tr(R.string.car_chatgpt_voice)
+                addView(icon(pkg, 52), LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT))
+                addView(View(context).apply {
+                    background = GradientDrawable().apply {
+                        shape = GradientDrawable.OVAL
+                        setColor(theme.accent)
+                        setStroke(dp(2), theme.dock or 0xFF000000.toInt())
+                    }
+                    with(Icons) { setIcon(R.drawable.ic_mic, dp(14), theme.onAccent) }
+                }, LayoutParams(dp(24), dp(24), Gravity.BOTTOM or Gravity.END).apply { setMargins(0, 0, -dp(4), -dp(4)) })
+                clipChildren = false
             }
-            addView(icon(pkg, 52).apply {
-                setOnClickListener { onMode(if (pkg == YOUTUBE) "YouTube" else "app:$component") }
-            }, dockParams())
+        } else {
+            icon(pkg, 52)
+        }
+        return view.apply {
+            // Recientes: más tenues, para que se note que su lugar puede cambiar.
+            alpha = if (item.pinned) 1f else RECENT_ALPHA
+            setOnClickListener {
+                onMode(when {
+                    chatgpt -> "chatgpt:voice"
+                    pkg == YOUTUBE -> "YouTube"
+                    else -> "app:$component"
+                })
+            }
+            setOnLongClickListener {
+                DockMenu.show(this@HomeView, pkg) { refreshDockApps() }
+                true
+            }
         }
     }
 
@@ -701,7 +765,7 @@ class HomeView(
         orientation = LinearLayout.VERTICAL
         gravity = Gravity.CENTER
         isClickable = true
-        contentDescription = "Dar una orden por voz"
+        contentDescription = context.tr(R.string.car_voice_command)
         setOnClickListener { onMode("voice") }
         val ring = FrameLayout(context).apply {
             val glow = theme.glow
@@ -732,15 +796,25 @@ class HomeView(
             }, LayoutParams(dp(BIG_MIC_DP), dp(BIG_MIC_DP), Gravity.CENTER))
         }
         addView(ring, LinearLayout.LayoutParams(dp(BIG_MIC_DP + 36), dp(BIG_MIC_DP + 36)))
-        addView(text(22f, theme.fg, bold = true).apply {
-            text = "Toca y habla"
-            gravity = Gravity.CENTER
-            setPadding(0, dp(14), 0, 0)
-        })
-        addView(text(15f, theme.muted).apply {
-            text = "«Llévame a casa» · «Pon Soda Stereo» · «Abre Waze»"
-            gravity = Gravity.CENTER
-            setPadding(dp(8), dp(6), dp(8), 0)
+        // Con la cuadrícula de fondo (Synthwave, Headlink) las líneas cruzaban el texto: va sobre una placa oscura.
+        val plate = if (theme.backdrop == HomeTheme.Backdrop.GRID || theme.backdrop == HomeTheme.Backdrop.NEON_GRID)
+            Color.argb(0xB8, Color.red(theme.bgBottom), Color.green(theme.bgBottom), Color.blue(theme.bgBottom)) else null
+        addView(LinearLayout(context).apply {
+            orientation = LinearLayout.VERTICAL
+            gravity = Gravity.CENTER_HORIZONTAL
+            plate?.let { background = rounded(it, 14f); setPadding(dp(14), 0, dp(14), dp(8)) }
+            addView(text(22f, theme.fg, bold = true).apply {
+                text = context.tr(R.string.car_tap_and_speak)
+                gravity = Gravity.CENTER
+                setPadding(0, if (plate != null) dp(6) else dp(14), 0, 0)
+            })
+            addView(text(15f, theme.muted).apply {
+                text = "«Llévame a casa» · «Pon Soda Stereo» · «Abre Waze»" // voz: queda en español (ejemplos de órdenes)
+                gravity = Gravity.CENTER
+                setPadding(dp(8), dp(6), dp(8), 0)
+            })
+        }, LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply {
+            if (plate != null) topMargin = dp(8)
         })
     }
 
@@ -787,11 +861,12 @@ class HomeView(
     private var lastArt: android.graphics.Bitmap? = null
 
     private fun refresh() {
-        if (HomeTheme.current(context) != theme) return onThemeChange()
+        if (HomeTheme.current(context) != theme || AppLocale.chosen(context) != language) return onThemeChange()
         val now = Date()
         clock.text = clockFormat.format(now)
         (faceClock as? ClockFace)?.text = clockFormat.format(now)
         dateLabel.text = dateFormat.format(now)
+        refreshDockApps()
         val level = context.registerReceiver(null, IntentFilter(Intent.ACTION_BATTERY_CHANGED))
             ?.getIntExtra(BatteryManager.EXTRA_LEVEL, -1) ?: -1
         battery.text = if (level >= 0) "$level%" else ""
@@ -806,11 +881,11 @@ class HomeView(
         val media = MediaControl.current(context)
         when {
             media == null && !MediaControl.hasAccess(context) -> {
-                mediaTitle.text = "Sin acceso a multimedia"
-                mediaArtist.text = "Teléfono: Headlink → acceso a notificaciones"
+                mediaTitle.text = context.tr(R.string.car_no_media_access)
+                mediaArtist.text = context.tr(R.string.car_media_access_hint)
             }
             media == null -> {
-                mediaTitle.text = "Nada en reproducción"
+                mediaTitle.text = context.tr(R.string.car_nothing_playing)
                 mediaArtist.text = ""
             }
             else -> {
@@ -846,7 +921,8 @@ class HomeView(
         toast.text = message
         toast.visibility = VISIBLE
         handler.removeCallbacks(hideToast)
-        handler.postDelayed(hideToast, 1_500)
+        // Avisos largos (p. ej. el del modo básico) duran más: que alcance a leerse.
+        handler.postDelayed(hideToast, (TOAST_MIN_MS + message.length * TOAST_MS_PER_CHAR).coerceAtMost(TOAST_MAX_MS))
     }
 
     private val hideToast = Runnable { toast.visibility = GONE }
@@ -862,21 +938,21 @@ class HomeView(
         closeConfirm()
         val style = BallStyle(context, resources.displayMetrics.density)
         val panel = style.menu(listOf(listOf(
-            BallStyle.Item(R.drawable.ic_close, "Cancelar") {},
+            BallStyle.Item(R.drawable.ic_close, context.tr(R.string.car_cancel)) {},
             null, // hueco entre los dos botones: que un toque desviado no confirme
-            BallStyle.Item(R.drawable.ic_close_all, "Cerrar", accent = true) { onMode("closeall") },
+            BallStyle.Item(R.drawable.ic_close_all, context.tr(R.string.car_close), accent = true) { onMode("closeall") },
         ))) { item ->
             closeConfirm()
             item.action()
         }
         panel.addView(text(20f, theme.dockIcon, bold = true).apply {
-            text = "¿Cerrar todas las apps?"
+            text = context.tr(R.string.car_close_all_apps_question)
             gravity = Gravity.CENTER
         }, 0, LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply {
             bottomMargin = dp(4)
         })
         panel.addView(text(14f, theme.dockIcon).apply {
-            text = "YouTube, Spotify, Maps… abiertas en el auto"
+            text = context.tr(R.string.car_close_all_apps_detail)
             alpha = 0.75f
             gravity = Gravity.CENTER
         }, 1, LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply {
@@ -966,7 +1042,9 @@ class HomeView(
     private fun text(sizeSp: Float, color: Int, bold: Boolean = false) = TextView(context).apply {
         textSize = sizeSp
         setTextColor(color)
-        if (theme.mono) typeface = Typeface.create(Typeface.MONOSPACE, if (bold) Typeface.BOLD else Typeface.NORMAL)
+        val font = theme.typeface(context)
+        if (font != null) typeface = font // Audiowide (Headlink): una sola variante, sin negrita
+        else if (theme.mono) typeface = Typeface.create(Typeface.MONOSPACE, if (bold) Typeface.BOLD else Typeface.NORMAL)
         else if (bold) typeface = if (theme.thinFont) Typeface.create("sans-serif-medium", Typeface.NORMAL) else Typeface.DEFAULT_BOLD
     }
 
@@ -988,6 +1066,7 @@ class HomeView(
         const val SWIPE_FRACTION = 0.35f
         const val SWIPE_FLING_PX_MS = 1.2f // dp por ms
         const val SWIPE_ANIM_MS = 180L
+        // voz: quedan en español (ejemplos de órdenes por voz)
         const val COMMAND_HINT = "«Llévame a casa» · «Abre Spotify» · «Pon Soda Stereo» · «Lee mis mensajes» · «Siguiente»"
         const val DEST_HINT = "«El aeropuerto» · «Miraflores» · «Jockey Plaza» · «Casa»"
         const val PLACES_DP = 64
@@ -1003,7 +1082,11 @@ class HomeView(
         const val MAPS = "com.google.android.apps.maps"
         const val WAZE = "com.waze"
         const val CHATGPT = "com.openai.chatgpt"
-        val DOCK_APPS = listOf(YOUTUBE, MAPS, WAZE, "com.spotify.music", AppCatalog.YT_MUSIC.first(), CHATGPT)
+        const val RECENT_ALPHA = 0.55f
+        const val TOAST_MAX_DP = 900
+        const val TOAST_MIN_MS = 1_500L
+        const val TOAST_MS_PER_CHAR = 40L
+        const val TOAST_MAX_MS = 4_000L
 
     }
 }

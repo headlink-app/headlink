@@ -2,12 +2,18 @@ package headlink.app
 
 import android.content.Context
 import android.graphics.Color
+import android.graphics.Typeface
 import java.util.Calendar
 
 /**
  * Tema de la pantalla de inicio: colores y estilo. Se elige desde el botón ◐ del dashboard ([Choice]).
  *
- * - **Base** (claro / oscuro / automático): el tema de siempre; en automático, oscuro de noche para no deslumbrar.
+ * - **Moderno** (claro / oscuro / automático): el tema de todos los días (antes «Base»), con líneas finas que se
+ *   dibujan de lado a lado en el fondo y dejan una estela que se difumina ([LinesBackground]); en automático, oscuro
+ *   de noche para no deslumbrar.
+ * - **Headlink**: el de la marca: negro con letra Audiowide (Google Fonts, OFL) y todo en verde fósforo con brillo de
+ *   neón, como el logo; de fondo, la cuadrícula que avanza del Synthwave pero en verde cian, sin sol
+ *   ([SynthwaveBackground.Palette.HEADLINK]).
  * - **Onda**: homenaje a los menús de consola de los 2000: fondo degradado que cambia de color según la hora del día,
  *   cintas de luz ondulando lento ([WaveBackground]), tarjetas de vidrio translúcido y tipografía fina. Diseño
  *   propio: no usa logos, sonidos ni gráficos de ninguna consola.
@@ -26,7 +32,7 @@ import java.util.Calendar
  *   altura del micrófono ([ScannerBackground]) y el 🎤 latiendo en rojo. Diseño propio.
  * - **Aero**: estética «Frutiger Aero» (2006–2010): cielo azul con sol y destello, colinas verdes y burbujas de vidrio
  *   ([AeroBackground]); tarjetas blancas de vidrio brillante y micrófono como una esfera de gel. El único tema claro
- *   además de Base · claro. Diseño propio.
+ *   además de Moderno · claro. Diseño propio.
  * - **Gel**: estética «Aqua» (2001): fondo gris a rayas finas ([PinstripeBackground]), tarjetas blancas con sombra,
  *   botones de gel azul translúcido ([GelDrawable]) y el micrófono latiendo despacio como el botón por defecto de
  *   entonces; dock de vidrio claro. Diseño propio.
@@ -80,30 +86,44 @@ data class HomeTheme(
     val dockIcon: Int = Color.WHITE,
     /** Pasa carátulas e íconos de apps a la paleta: (oscuro, claro), o null para dejarlos en color. */
     val monochrome: Pair<Int, Int>? = null,
+    /** Letra propia del tema (`res/font`), o null para la del sistema. */
+    val font: Int? = null,
 ) {
+    /** La letra de [font] (se carga una vez), o null si el tema usa la del sistema. */
+    fun typeface(context: Context): Typeface? = font?.let { id -> FONTS.getOrPut(id) { context.resources.getFont(id) } }
+
     /** Fondo animado de este tema para un dashboard o una miniatura (null = solo el degradado). */
     fun backdropView(context: Context): android.view.View? = when (backdrop) {
         Backdrop.RIBBONS -> WaveBackground(context, bgTop, bgBottom, WaveBackground.Style.RIBBONS)
         Backdrop.BAND -> WaveBackground(context, bgTop, bgBottom, WaveBackground.Style.BAND)
         Backdrop.BLADES -> BladeBackground(context, bgTop, bgBottom, glow ?: accent)
         Backdrop.GRID -> SynthwaveBackground(context)
+        Backdrop.NEON_GRID -> SynthwaveBackground(context, SynthwaveBackground.Palette.HEADLINK)
         Backdrop.DOTS -> DotMatrixBackground(context, fg)
         Backdrop.SCANNER -> ScannerBackground(context, glow ?: accent)
         Backdrop.AERO -> AeroBackground(context)
         Backdrop.PINSTRIPES -> PinstripeBackground(context)
         Backdrop.LCD -> LcdBackground(context, bgTop, fg)
+        // Un tono apenas distinto al fondo: más oscuro en el claro, más claro en el oscuro.
+        Backdrop.LINES -> LinesBackground(context, bgTop, bgBottom,
+            if (dark) Color.argb(0x38, 0xC8, 0xD0, 0xDC) else Color.argb(0x40, 0x5A, 0x60, 0x6A))
         null -> null
     }
 
-    enum class Backdrop { RIBBONS, BAND, BLADES, GRID, DOTS, SCANNER, AERO, PINSTRIPES, LCD }
+    enum class Backdrop { RIBBONS, BAND, BLADES, GRID, NEON_GRID, DOTS, SCANNER, AERO, PINSTRIPES, LCD, LINES }
 
     enum class ClockStyle { TEXT, SEGMENT, PIXEL }
 
-    enum class Choice(val label: String) {
-        AUTO("Base · automático"), LIGHT("Base · claro"), DARK("Base · oscuro"), WAVE("Onda"), POCKET("Portátil"), ELECTRIC("Eléctrico"), SYNTHWAVE("Synthwave"), VFD("Tablero 80"), SCANNER("Escáner rojo"), AERO("Aero"), GEL("Gel"), LCD("LCD de bolsillo"),
+    /** Temas elegibles; [labelRes] es su nombre en la interfaz (se pide con `context.tr`). */
+    enum class Choice(val labelRes: Int) {
+        AUTO(R.string.car_theme_auto), LIGHT(R.string.car_theme_light), DARK(R.string.car_theme_dark), HEADLINK(R.string.car_theme_headlink),
+        WAVE(R.string.car_theme_wave), POCKET(R.string.car_theme_pocket), ELECTRIC(R.string.car_theme_electric), SYNTHWAVE(R.string.car_theme_synthwave),
+        VFD(R.string.car_theme_vfd), SCANNER(R.string.car_theme_scanner), AERO(R.string.car_theme_aero), GEL(R.string.car_theme_gel), LCD(R.string.car_theme_lcd),
     }
 
     companion object {
+        private val FONTS = HashMap<Int, Typeface>()
+
         val BLUE = Color.rgb(0x1A, 0x73, 0xE8)
 
         val LIGHT = HomeTheme(
@@ -112,6 +132,7 @@ data class HomeTheme(
             card = Color.rgb(0xFB, 0xFB, 0xFC), cardDim = Color.rgb(0xEC, 0xEE, 0xF1),
             fg = Color.rgb(0x1C, 0x1E, 0x22), muted = Color.rgb(0x6B, 0x70, 0x78),
             dock = Color.rgb(0x1C, 0x1D, 0x21), dockButton = Color.rgb(0x2E, 0x30, 0x35),
+            backdrop = Backdrop.LINES,
         )
         val DARK = HomeTheme(
             dark = true,
@@ -119,6 +140,7 @@ data class HomeTheme(
             card = Color.rgb(0x22, 0x25, 0x2B), cardDim = Color.rgb(0x2E, 0x32, 0x39),
             fg = Color.rgb(0xEC, 0xEE, 0xF1), muted = Color.rgb(0x95, 0x9B, 0xA5),
             dock = Color.rgb(0x07, 0x08, 0x09), dockButton = Color.rgb(0x22, 0x25, 0x2A),
+            backdrop = Backdrop.LINES,
         )
 
         /** Onda con el degradado de la hora: amanecer, día, atardecer, noche. */
@@ -151,6 +173,21 @@ data class HomeTheme(
             dock = Color.argb(0xCC, 0x03, 0x04, 0x04), dockButton = Color.argb(0x22, 0xFF, 0xFF, 0xFF),
             accent = Color.rgb(0x3E, 0x8E, 0x1C), backdrop = Backdrop.BLADES, glass = true, gloss = true,
             glow = LIME, cardStroke = Color.argb(0x80, Color.red(LIME), Color.green(LIME), Color.blue(LIME)),
+        )
+
+        /** Verde fósforo de la marca. */
+        private val HL_GREEN = Color.rgb(0x3C, 0xFF, 0x7A)
+        val HEADLINK = HomeTheme(
+            dark = true,
+            // bgTop/bgBottom para la muestra del selector: el fondo lo dibuja SynthwaveBackground (Palette.HEADLINK).
+            bgTop = Color.rgb(0x04, 0x1C, 0x12), bgBottom = Color.rgb(0x00, 0x02, 0x01),
+            card = Color.argb(0xC0, 0x01, 0x08, 0x04), cardDim = Color.argb(0x24, 0x3C, 0xFF, 0x7A),
+            fg = Color.rgb(0xC4, 0xFF, 0xD2), muted = Color.rgb(0x4C, 0xC8, 0x78),
+            dock = Color.argb(0xE6, 0x00, 0x04, 0x02), dockButton = Color.argb(0x22, 0x3C, 0xFF, 0x7A), dockIcon = HL_GREEN,
+            accent = Color.rgb(0x0B, 0x6E, 0x34), onAccent = Color.rgb(0xD8, 0xFF, 0xE2),
+            backdrop = Backdrop.NEON_GRID, glass = true, glow = HL_GREEN,
+            cardStroke = Color.argb(0x90, 0x3C, 0xFF, 0x7A), clockGlow = HL_GREEN, micStroke = HL_GREEN,
+            font = R.font.audiowide,
         )
 
         private val NEON_PINK = Color.rgb(0xFF, 0x2E, 0x88)
@@ -272,6 +309,7 @@ data class HomeTheme(
             return when (choice) {
                 Choice.LIGHT -> LIGHT
                 Choice.DARK -> DARK
+                Choice.HEADLINK -> HEADLINK
                 Choice.WAVE -> waveFor(minutes)
                 Choice.POCKET -> MONTHS[c.get(Calendar.MONTH)]
                 Choice.ELECTRIC -> ELECTRIC

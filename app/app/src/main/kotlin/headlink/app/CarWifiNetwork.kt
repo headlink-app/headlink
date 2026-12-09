@@ -112,11 +112,11 @@ class CarWifiNetwork(private val context: Context) : AutoCloseable {
         fun nameOf(ssid: String) = ssid.removePrefix(SSID_PREFIX)
 
         /** Motivo por el que no sirve, o `null` si se puede usar. */
-        fun validate(name: String, pass: String): String? = when {
-            name.isBlank() -> "Escribe un nombre"
-            name.toByteArray().size > MAX_NAME -> "El nombre admite hasta $MAX_NAME caracteres"
-            pass.length !in PASS_LENGTH -> "La clave debe tener entre ${PASS_LENGTH.first} y ${PASS_LENGTH.last} caracteres"
-            pass.any { it.code !in 0x20..0x7e } -> "La clave solo admite letras sin acentos, números y símbolos comunes"
+        fun validate(context: Context, name: String, pass: String): String? = when {
+            name.isBlank() -> context.tr(R.string.phone_wifi_err_name_empty)
+            name.toByteArray().size > MAX_NAME -> context.tr(R.string.phone_wifi_err_name_long, MAX_NAME)
+            pass.length !in PASS_LENGTH -> context.tr(R.string.phone_wifi_err_pass_length, PASS_LENGTH.first, PASS_LENGTH.last)
+            pass.any { it.code !in 0x20..0x7e } -> context.tr(R.string.phone_wifi_err_pass_chars)
             else -> null
         }
 

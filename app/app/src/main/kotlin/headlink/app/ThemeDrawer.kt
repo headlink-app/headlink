@@ -106,13 +106,13 @@ class ThemeDrawer(context: Context, private val onPick: (HomeTheme.Choice) -> Un
         setPadding(dp(PAD_DP + 2), dp(8), dp(12), 0)
         addView(LinearLayout(context).apply {
             orientation = LinearLayout.VERTICAL
-            addView(label("Temas", 24f, Color.WHITE, bold = true))
-            addView(label("Toca uno para probarlo", 14f, Color.argb(0x99, 0xFF, 0xFF, 0xFF)))
+            addView(label(context.tr(R.string.car_themes), 24f, Color.WHITE, bold = true))
+            addView(label(context.tr(R.string.car_themes_hint), 14f, Color.argb(0x99, 0xFF, 0xFF, 0xFF)))
         }, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
         addView(View(context).apply {
             background = GradientDrawable().apply { shape = GradientDrawable.OVAL; setColor(Color.argb(0x22, 0xFF, 0xFF, 0xFF)) }
             with(Icons) { setIcon(R.drawable.ic_close, dp(24)) }
-            contentDescription = "Cerrar"
+            contentDescription = context.tr(R.string.car_close)
             setOnClickListener { close() }
         }, LinearLayout.LayoutParams(dp(48), dp(48)))
     }
@@ -142,7 +142,7 @@ class ThemeDrawer(context: Context, private val onPick: (HomeTheme.Choice) -> Un
         val h = w * 480 / 1280
         return LinearLayout(context).apply {
             orientation = LinearLayout.VERTICAL
-            contentDescription = choice.label
+            contentDescription = context.tr(choice.labelRes)
             setOnClickListener {
                 lastScroll = scroll.scrollY
                 if (selected) return@setOnClickListener
@@ -154,7 +154,7 @@ class ThemeDrawer(context: Context, private val onPick: (HomeTheme.Choice) -> Un
                 orientation = LinearLayout.HORIZONTAL
                 gravity = Gravity.CENTER_VERTICAL
                 setPadding(dp(4), dp(8), dp(4), 0)
-                addView(label(choice.label, 15f, if (selected) Color.WHITE else Color.argb(0xCC, 0xFF, 0xFF, 0xFF), bold = selected).apply {
+                addView(label(context.tr(choice.labelRes), 15f, if (selected) Color.WHITE else Color.argb(0xCC, 0xFF, 0xFF, 0xFF), bold = selected).apply {
                     maxLines = 1
                     ellipsize = android.text.TextUtils.TruncateAt.END
                 }, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
@@ -165,7 +165,7 @@ class ThemeDrawer(context: Context, private val onPick: (HomeTheme.Choice) -> Un
     }
 
     /**
-     * Miniatura con esquinas redondeadas y borde (el elegido, del color del tema). «Base · automático» muestra el
+     * Miniatura con esquinas redondeadas y borde (el elegido, del color del tema). «Moderno · automático» muestra el
      * claro y el oscuro partidos por una diagonal: son dos temas en uno, según la hora.
      */
     private fun thumbnail(choice: HomeTheme.Choice, theme: HomeTheme, w: Int, h: Int, selected: Boolean) = FrameLayout(context).apply {

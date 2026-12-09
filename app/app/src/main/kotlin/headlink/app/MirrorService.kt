@@ -379,7 +379,7 @@ class MirrorService : Service() {
 
     private fun startAsForeground() {
         val nm = getSystemService(NotificationManager::class.java)
-        nm.createNotificationChannel(NotificationChannel(CHANNEL, "Conexión con el autoradio", NotificationManager.IMPORTANCE_LOW))
+        nm.createNotificationChannel(NotificationChannel(CHANNEL, tr(R.string.phone_notif_channel), NotificationManager.IMPORTANCE_LOW))
         val notification = buildNotification()
         if (Build.VERSION.SDK_INT >= 29) {
             startForeground(NOTIFICATION_ID, notification, ServiceInfo.FOREGROUND_SERVICE_TYPE_CONNECTED_DEVICE)
@@ -400,9 +400,9 @@ class MirrorService : Service() {
         )
         return Notification.Builder(this, CHANNEL)
             .setContentTitle("Headlink")
-            .setContentText(if (carConnected) "Conectado al autoradio" else "Esperando el auto · se abre solo con su Bluetooth")
+            .setContentText(tr(if (carConnected) R.string.phone_notif_connected else R.string.phone_notif_waiting))
             .setSmallIcon(R.drawable.ic_go)
-            .addAction(Notification.Action.Builder(android.graphics.drawable.Icon.createWithResource(this, R.drawable.ic_close), "Cerrar", close).build())
+            .addAction(Notification.Action.Builder(android.graphics.drawable.Icon.createWithResource(this, R.drawable.ic_close), tr(R.string.phone_action_close), close).build())
             .setOngoing(true)
             // Tocar la notificación abre la app (antes no hacía nada).
             .setContentIntent(

@@ -14,6 +14,8 @@ import android.os.Bundle
  */
 class VoiceActivity : Activity() {
 
+    override fun attachBaseContext(base: android.content.Context) = super.attachBaseContext(AppLocale.wrap(base))
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         if (android.os.Build.VERSION.SDK_INT >= 27) setShowWhenLocked(true)

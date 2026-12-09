@@ -1,5 +1,10 @@
 <div align="center">
 
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/media/logo-dark.svg">
+  <img src="docs/media/logo-light.svg" alt="Headlink mascot" height="200">
+</picture>
+
 # Headlink
 
 **Приложения вашего телефона на китайской магнитоле вашего автомобиля. Без Android Auto, без CarPlay, без адаптеров.**
@@ -79,8 +84,9 @@ Spotify — всё, что у вас установлено. Работает п
 > подключение затягивается, откройте настройки Wi‑Fi магнитолы и оставайтесь на этом экране, пока она не подключится.
 
 > [!NOTE]
-> Интерфейс приложения на телефоне пока на испанском. Английский и другие языки на подходе
-> ([нужна помощь](CONTRIBUTING.md)).
+> Приложение (телефон и экран автомобиля) доступно на английском, испанском, русском, арабском и упрощённом
+> китайском: язык берётся из настроек телефона или выбирается в пункте **Язык**. Голосовые команды пока только
+> на испанском ([нужна помощь](CONTRIBUTING.md)).
 
 <a id="help-support-more-head-units"></a>
 
@@ -141,7 +147,7 @@ Headlink — независимый проект для **совместимос
 упомянутые выше названия приложений являются товарными знаками соответствующих владельцев. Не пользуйтесь телефоном
 за рулём и соблюдайте местное законодательство. См. [docs/legal.md](docs/legal.md).
 
-Иконки: [Material Symbols](https://github.com/google/material-design-icons) от Google (Apache 2.0).
+Иконки: [Material Symbols](https://github.com/google/material-design-icons) от Google (Apache 2.0). Шрифт темы Headlink: [Audiowide](https://fonts.google.com/specimen/Audiowide) от Astigmatic (SIL OFL 1.1).
 
 ## Лицензия
 

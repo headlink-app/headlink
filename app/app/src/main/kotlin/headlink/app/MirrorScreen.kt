@@ -88,13 +88,13 @@ class MirrorScreen(
         theme.backdropView(context)?.let { addView(it, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT)) }
         addView(image, LayoutParams(1, 1, Gravity.CENTER))
         addView(column(
-            BallStyle.Item(R.drawable.ic_home, "Inicio") { onHome() },
-            BallStyle.Item(R.drawable.ic_mic, "Voz", accent = true) { onVoice() },
-            BallStyle.Item(R.drawable.ic_back, "Atrás") { onBack() },
+            BallStyle.Item(R.drawable.ic_home, context.tr(R.string.car_home)) { onHome() },
+            BallStyle.Item(R.drawable.ic_mic, context.tr(R.string.car_voice), accent = true) { onVoice() },
+            BallStyle.Item(R.drawable.ic_back, context.tr(R.string.car_back)) { onBack() },
         ), LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT, Gravity.START or Gravity.CENTER_VERTICAL))
         addView(column(
-            BallStyle.Item(R.drawable.ic_mirror, "Teléfono") { onPhoneHome() },
-            BallStyle.Item(R.drawable.ic_apps, "Recientes") { onRecents() },
+            BallStyle.Item(R.drawable.ic_mirror, context.tr(R.string.car_phone)) { onPhoneHome() },
+            BallStyle.Item(R.drawable.ic_apps, context.tr(R.string.car_recents)) { onRecents() },
         ), LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT, Gravity.END or Gravity.CENTER_VERTICAL))
         addView(voicePanel.also { it.visibility = GONE }, LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT, Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL)
             .apply { bottomMargin = dp(24) })

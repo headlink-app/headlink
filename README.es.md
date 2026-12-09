@@ -1,5 +1,10 @@
 <div align="center">
 
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/media/logo-dark.svg">
+  <img src="docs/media/logo-light.svg" alt="Headlink mascot" height="200">
+</picture>
+
 # Headlink
 
 **Las apps de tu teléfono en el radio chino de tu auto. Sin Android Auto, sin CarPlay, sin adaptador.**
@@ -77,7 +82,8 @@ una pantalla virtual del tamaño de la pantalla del auto.
 > ajustes de Wi‑Fi del radio y quédate ahí hasta que se una.
 
 > [!NOTE]
-> La interfaz de la app del teléfono está por ahora en español. El inglés y otros idiomas están en camino
+> La app (teléfono y pantalla del auto) está en inglés, español, ruso, árabe y chino simplificado: sigue el idioma
+> del teléfono o el que elijas en **Idioma**. Las órdenes por voz por ahora son solo en español
 > ([se busca ayuda](CONTRIBUTING.md)).
 
 <a id="help-support-more-head-units"></a>
@@ -138,7 +144,7 @@ binarios de CarbitLink/EasyConn. CarbitLink, EasyConn, Jetour, Android Auto, Car
 mencionados son marcas registradas de sus respectivos dueños. No manipules el teléfono mientras manejas y respeta las
 leyes de tu país. Consulta [docs/legal.md](docs/legal.md).
 
-Íconos: [Material Symbols](https://github.com/google/material-design-icons) de Google (Apache 2.0).
+Íconos: [Material Symbols](https://github.com/google/material-design-icons) de Google (Apache 2.0). Letra del tema Headlink: [Audiowide](https://fonts.google.com/specimen/Audiowide) de Astigmatic (SIL OFL 1.1).
 
 ## Licencia
 

@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Sesión con el auto (CarDisplay, Places, CarCalendar): avisos en la pantalla del auto. La voz queda en español. -->
+<resources>
+    <string name="session_chatgpt_not_installed">ChatGPT no está instalado</string>
+    <string name="session_split_no_apps">Pantalla dividida: no hay apps para los dos lados</string>
+    <string name="session_no_calendar_app">No hay una app de calendario instalada</string>
+    <string name="session_closing_apps">Cerrando apps…</string>
+    <string name="session_no_apps_were_open">No había apps abiertas</string>
+    <string name="session_closed_apps">Cerradas: %1$s</string>
+    <string name="session_voice_mic_permission">Voz: permite el micrófono en la app del teléfono (con el auto detenido)</string>
+    <string name="session_voice_unavailable">Voz: este teléfono no tiene reconocimiento de voz</string>
+    <string name="session_listening">Escuchando…</string>
+    <string name="session_not_understood">No te entendí, toca el micrófono y vuelve a intentarlo</string>
+    <string name="session_install_nav_app">Instala Google Maps o Waze en el teléfono</string>
+    <string name="session_app_not_found">No encontré la app «%1$s»</string>
+    <string name="session_no_message_to_reply">No hay un mensaje para responder: di «%1$s»</string>
+    <string name="session_not_understood_text">No entendí «%1$s»</string>
+    <string name="session_end_nav_in_app">Termina la navegación en %1$s</string>
+    <string name="session_nav_ended_waze">Navegación terminada: Waze se cerró</string>
+    <string name="session_nav_ended">Navegación terminada</string>
+    <string name="session_nav_end_failed">No se pudo terminar la navegación</string>
+    <string name="session_nav_voice_needs_shizuku">Silenciar la guía de voz necesita Shizuku (modo avanzado)</string>
+    <string name="session_nav_voice_muted">Guía de voz silenciada</string>
+    <string name="session_nav_voice_on">Guía de voz activada</string>
+    <string name="session_autoread_on">Mensajes: se leerán al llegar</string>
+    <string name="session_autoread_off">Mensajes: ya no se leen al llegar · di «%1$s»</string>
+    <string name="session_no_music_app">No hay app de música para «%1$s»</string>
+    <string name="session_place_needs_address">%1$s: escribe la dirección en la app del teléfono</string>
+    <string name="session_nav_on_phone">Navegando en el teléfono: indicaciones en la tarjeta</string>
+    <string name="session_nav_open_failed">No se pudo abrir la navegación</string>
+    <string name="session_basic_mode_notice">Modo básico: en el auto, música, mensajes, navegación y voz</string>
+    <string name="session_apps_unavailable">Apps no disponibles: Shizuku no está activo</string>
+    <string name="session_cannot_open_app">No se puede abrir esa app</string>
+    <string name="session_mirror_failed">No se pudo abrir el espejo</string>
+    <string name="session_basic_mode_apps_off">Modo básico: apps del auto desactivadas</string>
+    <string name="session_shizuku_stopped">Shizuku se detuvo: apps no disponibles</string>
+    <string name="session_advanced_mode">Modo avanzado: apps disponibles</string>
+    <string name="session_tap_to_stop">Toca para callar</string>
+    <string name="session_default_calendar">Calendario por defecto</string>
+    <string name="session_place_home">Casa</string>
+    <string name="session_place_work">Trabajo</string>
+    <string name="session_calendar_with_brand">%1$s (%2$s)</string>
+</resources>

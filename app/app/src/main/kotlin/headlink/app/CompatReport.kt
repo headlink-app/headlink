@@ -45,27 +45,26 @@ object CompatReport {
     fun share(activity: Activity) {
         val report = build(activity)
         AlertDialog.Builder(activity)
-            .setTitle("Informe de compatibilidad")
+            .setTitle(activity.tr(R.string.phone_row_compat))
             .setMessage(
-                "Incluye el modelo del teléfono, la versión de Android y las líneas técnicas de tus últimas sesiones " +
-                    "(protocolo, red y video), sin direcciones MAC, identificadores del radio, claves, toques, " +
-                    "mensajes ni destinos. Revísalo antes de enviarlo.\n\n${report.lines().size} líneas.",
+                activity.tr(R.string.phone_compat_dialog_message) + "\n\n" +
+                    activity.trPlural(R.plurals.phone_compat_lines, report.lines().size, report.lines().size),
             )
-            .setPositiveButton("Abrir GitHub") { _, _ ->
+            .setPositiveButton(activity.tr(R.string.phone_compat_open_github)) { _, _ ->
                 activity.getSystemService(ClipboardManager::class.java)
-                    .setPrimaryClip(ClipData.newPlainText("Informe Headlink", report))
-                Toast.makeText(activity, "Informe copiado: pégalo en el formulario", Toast.LENGTH_LONG).show()
+                    .setPrimaryClip(ClipData.newPlainText(activity.tr(R.string.phone_compat_clip_label), report))
+                Toast.makeText(activity, activity.tr(R.string.phone_compat_copied), Toast.LENGTH_LONG).show()
                 activity.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(ISSUE_URL)))
             }
-            .setNeutralButton("Compartir…") { _, _ ->
+            .setNeutralButton(activity.tr(R.string.phone_action_share_ellipsis)) { _, _ ->
                 activity.startActivity(Intent.createChooser(
                     Intent(Intent.ACTION_SEND).setType("text/plain")
-                        .putExtra(Intent.EXTRA_SUBJECT, "Headlink: informe de compatibilidad")
+                        .putExtra(Intent.EXTRA_SUBJECT, activity.tr(R.string.phone_compat_subject))
                         .putExtra(Intent.EXTRA_TEXT, report),
-                    "Compartir informe",
+                    activity.tr(R.string.phone_compat_share_chooser),
                 ))
             }
-            .setNegativeButton("Cancelar", null)
+            .setNegativeButton(activity.tr(R.string.phone_action_cancel), null)
             .show()
     }
 

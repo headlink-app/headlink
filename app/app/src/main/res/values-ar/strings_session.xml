@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Sesión con el auto (CarDisplay, Places, CarCalendar): avisos en la pantalla del auto. La voz queda en español. -->
+<resources>
+    <string name="session_chatgpt_not_installed">ChatGPT غير مثبّت</string>
+    <string name="session_split_no_apps">تقسيم الشاشة: لا توجد تطبيقات للجانبين</string>
+    <string name="session_no_calendar_app">لا يوجد تطبيق تقويم مثبّت</string>
+    <string name="session_closing_apps">جارٍ إغلاق التطبيقات…</string>
+    <string name="session_no_apps_were_open">لم تكن هناك تطبيقات مفتوحة</string>
+    <string name="session_closed_apps">أُغلقت: %1$s</string>
+    <string name="session_voice_mic_permission">الصوت: اسمح بالميكروفون في تطبيق الهاتف (والسيارة متوقفة)</string>
+    <string name="session_voice_unavailable">الصوت: هذا الهاتف لا يدعم التعرّف على الكلام</string>
+    <string name="session_listening">جارٍ الاستماع…</string>
+    <string name="session_not_understood">لم أفهم، المس الميكروفون وحاول مجددًا</string>
+    <string name="session_install_nav_app">ثبّت Google Maps أو Waze على الهاتف</string>
+    <string name="session_app_not_found">لم أجد التطبيق «%1$s»</string>
+    <string name="session_no_message_to_reply">لا توجد رسالة للرد عليها: قل «%1$s»</string>
+    <string name="session_not_understood_text">لم أفهم «%1$s»</string>
+    <string name="session_end_nav_in_app">أنهِ الملاحة في %1$s</string>
+    <string name="session_nav_ended_waze">انتهت الملاحة: أُغلق Waze</string>
+    <string name="session_nav_ended">انتهت الملاحة</string>
+    <string name="session_nav_end_failed">تعذّر إنهاء الملاحة</string>
+    <string name="session_nav_voice_needs_shizuku">كتم الإرشاد الصوتي يتطلب Shizuku (الوضع المتقدم)</string>
+    <string name="session_nav_voice_muted">تم كتم الإرشاد الصوتي</string>
+    <string name="session_nav_voice_on">تم تشغيل الإرشاد الصوتي</string>
+    <string name="session_autoread_on">الرسائل: ستُقرأ عند وصولها</string>
+    <string name="session_autoread_off">الرسائل: لن تُقرأ عند وصولها · قل «%1$s»</string>
+    <string name="session_no_music_app">لا يوجد تطبيق موسيقى لـ«%1$s»</string>
+    <string name="session_place_needs_address">%1$s: اكتب العنوان في تطبيق الهاتف</string>
+    <string name="session_nav_on_phone">الملاحة على الهاتف: الإرشادات في البطاقة</string>
+    <string name="session_nav_open_failed">تعذّر فتح الملاحة</string>
+    <string name="session_basic_mode_notice">الوضع الأساسي: في السيارة، الموسيقى والرسائل والملاحة والصوت</string>
+    <string name="session_apps_unavailable">التطبيقات غير متاحة: Shizuku لا يعمل</string>
+    <string name="session_cannot_open_app">لا يمكن فتح هذا التطبيق</string>
+    <string name="session_mirror_failed">تعذّر فتح نسخ الشاشة</string>
+    <string name="session_basic_mode_apps_off">الوضع الأساسي: تطبيقات السيارة معطّلة</string>
+    <string name="session_shizuku_stopped">توقف Shizuku: التطبيقات غير متاحة</string>
+    <string name="session_advanced_mode">الوضع المتقدم: التطبيقات متاحة</string>
+    <string name="session_tap_to_stop">المس للإيقاف</string>
+    <string name="session_default_calendar">التقويم الافتراضي</string>
+    <string name="session_place_home">المنزل</string>
+    <string name="session_place_work">العمل</string>
+    <string name="session_calendar_with_brand">%1$s (%2$s)</string>
+</resources>

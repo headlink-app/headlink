@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Sesión con el auto (CarDisplay, Places, CarCalendar): avisos en la pantalla del auto. La voz queda en español. -->
+<resources>
+    <string name="session_chatgpt_not_installed">ChatGPT is not installed</string>
+    <string name="session_split_no_apps">Split screen: no apps for both sides</string>
+    <string name="session_no_calendar_app">No calendar app installed</string>
+    <string name="session_closing_apps">Closing apps…</string>
+    <string name="session_no_apps_were_open">No apps were open</string>
+    <string name="session_closed_apps">Closed: %1$s</string>
+    <string name="session_voice_mic_permission">Voice: allow the microphone in the phone app (with the car stopped)</string>
+    <string name="session_voice_unavailable">Voice: this phone has no speech recognition</string>
+    <string name="session_listening">Listening…</string>
+    <string name="session_not_understood">Didn\'t catch that. Tap the microphone and try again</string>
+    <string name="session_install_nav_app">Install Google Maps or Waze on the phone</string>
+    <string name="session_app_not_found">Couldn\'t find the app “%1$s”</string>
+    <string name="session_no_message_to_reply">No message to reply to: say “%1$s”</string>
+    <string name="session_not_understood_text">Didn\'t understand “%1$s”</string>
+    <string name="session_end_nav_in_app">End navigation in %1$s</string>
+    <string name="session_nav_ended_waze">Navigation ended: Waze was closed</string>
+    <string name="session_nav_ended">Navigation ended</string>
+    <string name="session_nav_end_failed">Couldn\'t end navigation</string>
+    <string name="session_nav_voice_needs_shizuku">Muting voice guidance needs Shizuku (advanced mode)</string>
+    <string name="session_nav_voice_muted">Voice guidance muted</string>
+    <string name="session_nav_voice_on">Voice guidance on</string>
+    <string name="session_autoread_on">Messages: will be read aloud when they arrive</string>
+    <string name="session_autoread_off">Messages: no longer read on arrival · say “%1$s”</string>
+    <string name="session_no_music_app">No music app for “%1$s”</string>
+    <string name="session_place_needs_address">%1$s: enter the address in the phone app</string>
+    <string name="session_nav_on_phone">Navigating on the phone: directions on the card</string>
+    <string name="session_nav_open_failed">Couldn\'t open navigation</string>
+    <string name="session_basic_mode_notice">Basic mode: in the car, music, messages, navigation and voice</string>
+    <string name="session_apps_unavailable">Apps unavailable: Shizuku is not running</string>
+    <string name="session_cannot_open_app">Can\'t open that app</string>
+    <string name="session_mirror_failed">Couldn\'t open the mirror</string>
+    <string name="session_basic_mode_apps_off">Basic mode: car apps disabled</string>
+    <string name="session_shizuku_stopped">Shizuku stopped: apps unavailable</string>
+    <string name="session_advanced_mode">Advanced mode: apps available</string>
+    <string name="session_tap_to_stop">Tap to stop</string>
+    <string name="session_default_calendar">Default calendar</string>
+    <string name="session_place_home">Home</string>
+    <string name="session_place_work">Work</string>
+    <string name="session_calendar_with_brand">%1$s (%2$s)</string>
+</resources>

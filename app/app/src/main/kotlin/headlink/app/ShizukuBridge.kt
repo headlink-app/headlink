@@ -98,8 +98,8 @@ object ShizukuBridge {
         )
         nm.notify(NOTIFICATION_ID, android.app.Notification.Builder(context, CHANNEL)
             .setSmallIcon(android.R.drawable.stat_notify_error)
-            .setContentTitle("Shizuku no está activo")
-            .setContentText("Con el auto detenido, toca para ver cómo iniciarlo")
+            .setContentTitle(context.tr(R.string.phone_shizuku_notif_title))
+            .setContentText(context.tr(R.string.phone_shizuku_notif_text))
             .setContentIntent(pending)
             .setAutoCancel(true)
             .build())
@@ -159,7 +159,7 @@ object ShizukuBridge {
     private val args = Shizuku.UserServiceArgs(ComponentName(BuildConfig.APPLICATION_ID, AppDisplayService::class.java.name))
         .daemon(false)
         .processNameSuffix("apps")
-        .version(27) // subir al cambiar IAppDisplay/AppDisplayService: Shizuku reinicia el proceso con el código nuevo
+        .version(28) // subir al cambiar IAppDisplay/AppDisplayService: Shizuku reinicia el proceso con el código nuevo
 
     private val connection = object : ServiceConnection {
         override fun onServiceConnected(name: ComponentName, binder: IBinder) {

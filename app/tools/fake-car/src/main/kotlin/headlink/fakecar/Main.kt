@@ -40,6 +40,11 @@ fun main(args: Array<String>) {
         val (x1, y1) = a.split(',').map { it.trim().toInt() }; val (x2, y2) = b.split(',').map { it.trim().toInt() }
         at.trim().toInt() to listOf(x1, y1, x2, y2)
     }.orEmpty()
+    // --hold "x,y,ms@frame;...": mantener presionado (DOWN, quieto ms milisegundos, UP) desde ese frame.
+    val holds = opts["hold"]?.split(';')?.filter { it.isNotBlank() }?.associate { h ->
+        val (spec, at) = h.split('@'); val (x, y, ms) = spec.split(',').map { it.trim().toInt() }
+        at.trim().toInt() to listOf(x, y, ms)
+    }.orEmpty()
     // --pinch "cx,cy,d1>d2@frame;...": pellizco horizontal con dos dedos centrado en (cx,cy), de separación d1 a d2
     // (d2 > d1 = acercar/zoom in). Imita la secuencia real del auto (ver TouchTracker): DOWN s0, DOWN s0, DOWN s1,
     // movimientos de los dos dedos, UP s0, UP s1, UP s0.
@@ -143,6 +148,15 @@ fun main(args: Array<String>) {
                         send(TouchAction.MOVE, x1 + (x2 - x1) * i / 10, y1 + (y2 - y1) * i / 10, i * 30L)
                     }
                     send(TouchAction.UP, x2, y2, 330)
+                }.start()
+            }
+            holds[received]?.let { (x, y, ms) ->
+                System.err.println("Mantener presionado en ($x,$y) $ms ms en el frame $received")
+                Thread {
+                    val ts = System.currentTimeMillis()
+                    synchronized(ctrlOut) { ctrlOut.write(Packet(Command.REQ_SCREEN_EVENT, ScreenEvent(TouchAction.DOWN.value, x, y, timeSpan = ts).encode())) }
+                    Thread.sleep(ms.toLong())
+                    synchronized(ctrlOut) { ctrlOut.write(Packet(Command.REQ_SCREEN_EVENT, ScreenEvent(TouchAction.UP.value, x, y, timeSpan = ts + ms).encode())) }
                 }.start()
             }
             pinches[received]?.let { (cx, cy, d1, d2) ->

@@ -16,19 +16,48 @@ import kotlin.random.Random
 /**
  * Fondo del tema Synthwave (estética retro de los 80, diseño propio): cielo violeta con estrellas, un sol a franjas
  * asomando en el horizonte y una cuadrícula neón que avanza hacia el conductor, como si se fuera manejando por ella.
+ * Con [Palette.HEADLINK], el del tema Headlink: negro verdoso, estrellas verdes, sin sol y cuadrícula verde cian.
  *
  * Solo la cuadrícula se mueve; el resto se arma una vez por tamaño. 20 fps: va como video al auto.
  */
-class SynthwaveBackground(context: Context) : View(context) {
+class SynthwaveBackground(context: Context, private val palette: Palette = Palette.SYNTHWAVE) : View(context) {
+
+    /** Colores del cielo (arriba → horizonte), del suelo, de la cuadrícula y del resplandor del horizonte. */
+    class Palette(
+        val sky: IntArray,
+        val groundTop: Int,
+        val groundBottom: Int,
+        val gridCore: Int,
+        val gridHalo: Int,
+        val horizonGlow: Int,
+        val star: Int,
+        /** Sol a franjas sobre el horizonte. */
+        val sun: Boolean,
+    ) {
+        companion object {
+            val SYNTHWAVE = Palette(
+                sky = intArrayOf(Color.rgb(0x0B, 0x05, 0x24), Color.rgb(0x2A, 0x0A, 0x4A), Color.rgb(0x7A, 0x1C, 0x6E)),
+                groundTop = Color.rgb(0x1E, 0x06, 0x36), groundBottom = Color.rgb(0x06, 0x01, 0x0E),
+                gridCore = Color.rgb(0xFF, 0x5C, 0xD6), gridHalo = Color.argb(0x50, 0xFF, 0x2E, 0xC8),
+                horizonGlow = Color.argb(0xC0, 0xFF, 0x6A, 0xD5), star = Color.WHITE, sun = true,
+            )
+            val HEADLINK = Palette(
+                sky = intArrayOf(Color.rgb(0x00, 0x02, 0x01), Color.rgb(0x01, 0x07, 0x04), Color.rgb(0x04, 0x1C, 0x12)),
+                groundTop = Color.rgb(0x02, 0x0E, 0x09), groundBottom = Color.rgb(0x00, 0x02, 0x01),
+                gridCore = Color.rgb(0x2E, 0xF5, 0xC0), gridHalo = Color.argb(0x48, 0x1E, 0xF0, 0xB0),
+                horizonGlow = Color.argb(0x90, 0x3C, 0xFF, 0x7A), star = Color.rgb(0x9C, 0xFF, 0xB8), sun = false,
+            )
+        }
+    }
 
     private val sky = Paint()
     private val ground = Paint()
     private val sunPaint = Paint(Paint.ANTI_ALIAS_FLAG)
     private val sunGlow = Paint()
     private val horizonGlow = Paint()
-    private val star = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.WHITE }
-    private val gridHalo = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE; color = Color.argb(0x50, 0xFF, 0x2E, 0xC8) }
-    private val gridCore = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE; color = Color.rgb(0xFF, 0x5C, 0xD6) }
+    private val star = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = palette.star }
+    private val gridHalo = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE; color = palette.gridHalo }
+    private val gridCore = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE; color = palette.gridCore }
     private var sun = Path()
     private var stars = FloatArray(0)
     private var horizon = 0f
@@ -46,10 +75,8 @@ class SynthwaveBackground(context: Context) : View(context) {
 
     override fun onSizeChanged(w: Int, h: Int, oldw: Int, oldh: Int) {
         horizon = h * HORIZON
-        sky.shader = LinearGradient(0f, 0f, 0f, horizon,
-            intArrayOf(Color.rgb(0x0B, 0x05, 0x24), Color.rgb(0x2A, 0x0A, 0x4A), Color.rgb(0x7A, 0x1C, 0x6E)),
-            floatArrayOf(0f, 0.6f, 1f), Shader.TileMode.CLAMP)
-        ground.shader = LinearGradient(0f, horizon, 0f, h.toFloat(), Color.rgb(0x1E, 0x06, 0x36), Color.rgb(0x06, 0x01, 0x0E), Shader.TileMode.CLAMP)
+        sky.shader = LinearGradient(0f, 0f, 0f, horizon, palette.sky, floatArrayOf(0f, 0.6f, 1f), Shader.TileMode.CLAMP)
+        ground.shader = LinearGradient(0f, horizon, 0f, h.toFloat(), palette.groundTop, palette.groundBottom, Shader.TileMode.CLAMP)
 
         // Sol: medio círculo sobre el horizonte, amarillo arriba y rosa abajo, con franjas cada vez más gruesas.
         val r = h * 0.34f
@@ -67,7 +94,7 @@ class SynthwaveBackground(context: Context) : View(context) {
         sun.op(stripes, Path.Op.DIFFERENCE)
 
         horizonGlow.shader = LinearGradient(0f, horizon - h * 0.02f, 0f, horizon + h * 0.03f,
-            intArrayOf(Color.TRANSPARENT, Color.argb(0xC0, 0xFF, 0x6A, 0xD5), Color.TRANSPARENT), null, Shader.TileMode.CLAMP)
+            intArrayOf(Color.TRANSPARENT, palette.horizonGlow, Color.TRANSPARENT), null, Shader.TileMode.CLAMP)
 
         val rnd = Random(84)
         stars = FloatArray(STARS * 3) { i ->
@@ -89,8 +116,10 @@ class SynthwaveBackground(context: Context) : View(context) {
             star.alpha = (0x60 + (stars[i + 2] - 0.6f) * 0x70).toInt()
             canvas.drawCircle(stars[i], stars[i + 1], stars[i + 2] * h / 480f, star)
         }
-        canvas.drawRect(0f, 0f, w, horizon, sunGlow)
-        canvas.drawPath(sun, sunPaint)
+        if (palette.sun) {
+            canvas.drawRect(0f, 0f, w, horizon, sunGlow)
+            canvas.drawPath(sun, sunPaint)
+        }
         canvas.drawRect(0f, horizon, w, h, ground)
 
         // Cuadrícula: líneas horizontales que se acercan (más juntas cerca del horizonte) y líneas que fugan al centro.

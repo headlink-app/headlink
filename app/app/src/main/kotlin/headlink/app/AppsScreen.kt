@@ -21,7 +21,8 @@ import android.widget.TextView
 
 /**
  * Lanzador de apps para la pantalla del auto (ADR 0005): lista las apps instaladas; al tocar una se abre en el
- * display `shell` vía Shizuku. Arriba van las favoritas para el auto (mapas, música), marcadas con el acento.
+ * display `shell` vía Shizuku. Arriba van las útiles en el auto (mapas, música); las fijadas en la barra del inicio
+ * ([DockApps]) llevan borde del acento, y mantener presionada una app la fija o desfija ([DockMenu]).
  *
  * Con los colores y el fondo del tema elegido ([HomeTheme]): cada app es una tarjeta grande (fácil de acertar en una
  * parada) con su ícono y nombre. Arriba, un botón grande para volver (Inicio, o Cerrar en el selector de un panel de
@@ -31,20 +32,31 @@ import android.widget.TextView
 class AppsScreen(
     context: Context,
     private val onHome: () -> Unit,
-    title: String = "Apps",
+    /** Título de arriba; `null` = «Apps». */
+    title: String? = null,
     private val columns: Int = 7,
     /** El botón de arriba vuelve al inicio (o, con `false`, cierra el selector). */
     closeIsHome: Boolean = true,
+    /** Solo estas apps (por paquete, una tarjeta por app), p. ej. para elegir el calendario; `null` = todas. */
+    private val only: Set<String>? = null,
     private val onLaunch: (component: String) -> Unit,
 ) : FrameLayout(context) {
 
-    private data class App(val label: String, val component: String, val icon: Drawable, val favorite: Boolean)
+    private data class App(val label: String, val component: String, val icon: Drawable)
 
     private val theme = HomeTheme.current(context)
     private val monoFilter = theme.monochrome?.let { (dark, light) -> LcdBackground.monochrome(dark, light) }
     private var apps: List<App> = emptyList()
     private val adapter = Adapter()
     private val count = text(16f, theme.muted)
+    /** Apps fijadas en la barra del inicio: van con el borde del acento. */
+    private var pinned: Set<String> = emptySet()
+
+    /** Al volver a abrir el lanzador: lo fijado pudo cambiar desde la barra o el teléfono. */
+    fun refreshPinned() {
+        pinned = DockApps.pinned(context).toSet()
+        adapter.notifyDataSetChanged()
+    }
 
     init {
         background = GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, intArrayOf(theme.bgTop, theme.bgBottom))
@@ -56,7 +68,7 @@ class AppsScreen(
             setPadding(dp(SIDE_DP), dp(10), dp(SIDE_DP), dp(10))
             addView(backButton(closeIsHome), LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, dp(56)))
             addView(text(26f, theme.fg, bold = true).apply {
-                text = title
+                text = title ?: context.tr(R.string.car_apps)
                 setPadding(dp(20), 0, 0, 0)
             }, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
             addView(count)
@@ -75,6 +87,11 @@ class AppsScreen(
                 SessionLog.log("Apps: abrir ${app.component.substringBefore('/')}")
                 onLaunch(app.component)
             }
+            // Mantener presionada: fijarla o desfijarla en la barra del inicio (no en los selectores).
+            if (only == null) setOnItemLongClickListener { _, _, position, _ ->
+                DockMenu.show(this@AppsScreen, apps[position].component.substringBefore('/')) { refreshPinned() }
+                true
+            }
         }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f))
         addView(column)
         // Etiquetas e íconos de todas las apps tardan: se cargan fuera del hilo principal (y se reusan).
@@ -92,9 +109,11 @@ class AppsScreen(
         }
     }
 
-    private fun show(list: List<App>) {
+    private fun show(all: List<App>) {
+        val list = only?.let { pkgs -> all.filter { it.component.substringBefore('/') in pkgs }.distinctBy { it.component.substringBefore('/') } } ?: all
         apps = list
-        count.text = "${list.size} apps"
+        pinned = DockApps.pinned(context).toSet()
+        count.text = if (only != null) "" else context.trPlural(R.plurals.car_apps_count, list.size, list.size)
         adapter.notifyDataSetChanged()
     }
 
@@ -111,7 +130,7 @@ class AppsScreen(
         val fg = if (fill == theme.accent) theme.onAccent else theme.dockIcon
         addView(View(context).apply { with(Icons) { setIcon(if (home) R.drawable.ic_home else R.drawable.ic_close, dp(28), fg) } },
             LinearLayout.LayoutParams(dp(28), dp(28)).apply { marginEnd = dp(10) })
-        addView(text(18f, fg, bold = true).apply { text = if (home) "Inicio" else "Cerrar" })
+        addView(text(18f, fg, bold = true).apply { text = if (home) context.tr(R.string.car_home) else context.tr(R.string.car_close) })
         setOnClickListener { onHome() }
     }
 
@@ -122,7 +141,7 @@ class AppsScreen(
             .filter { it.activityInfo.packageName != context.packageName }
             .map {
                 val component = "${it.activityInfo.packageName}/${it.activityInfo.name}"
-                App(it.loadLabel(pm).toString(), component, it.loadIcon(pm), favoriteRank(component) < FAVORITES.size)
+                App(it.loadLabel(pm).toString(), component, it.loadIcon(pm))
             }
             .sortedWith(compareBy({ favoriteRank(it.component) }, { it.label.lowercase() }))
     }
@@ -133,14 +152,14 @@ class AppsScreen(
         return if (i >= 0) i else FAVORITES.size
     }
 
-    /** Tarjeta de una app: fondo de tarjeta del tema (las favoritas con borde del acento) y destello al tocar. */
-    private fun tileBackground(favorite: Boolean): Drawable {
+    /** Tarjeta de una app: fondo de tarjeta del tema (las fijadas en la barra con borde del acento) y destello al tocar. */
+    private fun tileBackground(pinned: Boolean): Drawable {
         val radius = dp(18) * theme.cornerScale
         val base = GradientDrawable().apply {
             setColor(theme.card)
             cornerRadius = radius
             when {
-                favorite -> setStroke(dp(2), theme.glow ?: theme.accent)
+                pinned -> setStroke(dp(2), theme.glow ?: theme.accent)
                 theme.glass -> setStroke(dp(1), theme.cardStroke ?: Color.argb(0x40, 0xFF, 0xFF, 0xFF))
             }
         }
@@ -167,7 +186,7 @@ class AppsScreen(
                     ellipsize = android.text.TextUtils.TruncateAt.END
                 }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(8) })
             }
-            cell.background = tileBackground(app.favorite)
+            cell.background = tileBackground(app.component.substringBefore('/') in pinned)
             // Los íconos se reusan entre lanzadores (caché): el filtro del tema se pone (o quita) en cada uso.
             app.icon.colorFilter = monoFilter
             (cell.getChildAt(0) as ImageView).setImageDrawable(app.icon)
@@ -180,6 +199,7 @@ class AppsScreen(
         textSize = sizeSp
         setTextColor(color)
         typeface = when {
+            theme.font != null -> theme.typeface(context)
             theme.mono -> Typeface.create(Typeface.MONOSPACE, if (bold) Typeface.BOLD else Typeface.NORMAL)
             bold -> Typeface.DEFAULT_BOLD
             else -> Typeface.DEFAULT

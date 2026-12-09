@@ -85,6 +85,7 @@ class CarDisplay(private val context: Context, private val encoder: VideoEncoder
             updateStats()
             watchEncoder()
             watchEmpty()
+            watchPanelTouchWake()
             main.postDelayed(this, STATS_MS)
         }
     }
@@ -178,16 +179,40 @@ class CarDisplay(private val context: Context, private val encoder: VideoEncoder
             "navexit" -> exitNavigation()
             "navvoice" -> toggleNavVoice()
             "chatgpt:voice" -> context.packageManager.getLaunchIntentForPackage(HomeView.CHATGPT)?.component?.flattenToShortString()
-                ?.let { showApp(it, uri = CHATGPT_VOICE_URI) } ?: presentation.toast("ChatGPT no está instalado")
+                ?.let { showApp(it, uri = CHATGPT_VOICE_URI) } ?: presentation.toast(context.tr(R.string.session_chatgpt_not_installed))
+            "calendar" -> openCalendar()
             "closeall" -> closeAllApps()
             "mirror" -> showMirror()
             "split" -> if (appMode) splitWithCurrentApp()
-                else savedSplit()?.let { (l, r) -> showSplit(l, r) } ?: presentation.toast("Pantalla dividida: no hay apps para los dos lados")
+                else savedSplit()?.let { (l, r) -> showSplit(l, r) } ?: presentation.toast(context.tr(R.string.session_split_no_apps))
             else -> when {
                 mode.startsWith("app:") -> showApp(mode.removePrefix("app:"))
                 mode.startsWith("notif:") -> openNotification(mode.removePrefix("notif:"))
                 mode.startsWith("read:") -> CarMessages.find(mode.removePrefix("read:"))?.let { stopDialog(); readConversation(it) }
                 mode.startsWith("split:") -> mode.removePrefix("split:").split('|').let { if (it.size == 2) showSplit(it[0], it[1]) }
+            }
+        }
+    }
+
+    /**
+     * Hora o fecha del dashboard: abre el calendario del teléfono en el auto. Con varias apps de calendario y ninguna
+     * elegida, pregunta en el auto cuál usar y la recuerda (se cambia en la fila «Calendario» del teléfono).
+     */
+    private fun openCalendar() {
+        val apps = CarCalendar.apps(context)
+        val pkg = CarCalendar.preferred(context)
+        when {
+            apps.isEmpty() -> notice(context.tr(R.string.session_no_calendar_app))
+            ShizukuBridge.service == null -> appsUnavailable()
+            pkg != null -> launcherOf(pkg)?.let { showApp(it) }
+            else -> {
+                SessionLog.log("Calendario: elegir entre ${apps.joinToString()}")
+                presentation.calendarPicker(apps.toSet()) { component ->
+                    val chosen = component.substringBefore('/')
+                    CarCalendar.setPreferred(context, chosen)
+                    SessionLog.log("Calendario por defecto: $chosen")
+                    showApp(component)
+                }
             }
         }
     }
@@ -201,7 +226,7 @@ class CarDisplay(private val context: Context, private val encoder: VideoEncoder
         val svc = ShizukuBridge.service ?: return appsUnavailable()
         val ime = android.provider.Settings.Secure.getString(context.contentResolver, android.provider.Settings.Secure.DEFAULT_INPUT_METHOD)?.substringBefore('/')
         val keep = listOfNotNull(context.packageName, ShizukuBridge.SHIZUKU_PACKAGE, ime)
-        presentation.toast("Cerrando apps…")
+        presentation.toast(context.tr(R.string.session_closing_apps))
         binderThread.execute {
             val closed = try {
                 svc.closeApps(keep)
@@ -213,7 +238,7 @@ class CarDisplay(private val context: Context, private val encoder: VideoEncoder
             val names = closed.map { pkg -> runCatching { pm.getApplicationLabel(pm.getApplicationInfo(pkg, 0)).toString() }.getOrDefault(pkg) }
             SessionLog.log("Cerrar apps: ${closed.joinToString().ifEmpty { "ninguna abierta" }}")
             main.post {
-                presentation.toast(if (names.isEmpty()) "No había apps abiertas" else "Cerradas: ${names.joinToString()}")
+                presentation.toast(if (names.isEmpty()) context.tr(R.string.session_no_apps_were_open) else context.tr(R.string.session_closed_apps, names.joinToString()))
             }
         }
     }
@@ -261,17 +286,18 @@ class CarDisplay(private val context: Context, private val encoder: VideoEncoder
         val startedIn = screenMode()
         if (context.checkSelfPermission(android.Manifest.permission.RECORD_AUDIO) != android.content.pm.PackageManager.PERMISSION_GRANTED) {
             if (answer != null) endDialog()
-            notice("Voz: permite el micrófono en la app del teléfono (con el auto detenido)")
+            notice(context.tr(R.string.session_voice_mic_permission))
             return
         }
         val v = voice ?: VoiceInput(context, onPartial = { voiceUi(it) }, onResult = ::onVoiceResult).also { voice = it }
         if (!v.available) {
             if (answer != null) endDialog()
-            notice("Voz: este teléfono no tiene reconocimiento de voz")
+            notice(context.tr(R.string.session_voice_unavailable))
             return
         }
         pendingAnswer = answer
-        voiceUi(prompt ?: if (destination) VoiceCommand.DEST_PROMPT else "Escuchando…")
+        // voz: DEST_PROMPT es una pregunta hablada y queda en español; «Escuchando…» es solo un estado y se traduce.
+        voiceUi(prompt ?: if (destination) VoiceCommand.DEST_PROMPT else context.tr(R.string.session_listening))
         // Con la actividad de voz visible en el display del auto, Android ya no le da silencio al micrófono.
         try {
             VoiceActivity.open(context, android.view.Display.DEFAULT_DISPLAY) {
@@ -305,7 +331,7 @@ class CarDisplay(private val context: Context, private val encoder: VideoEncoder
         }
         if (text == null) {
             voiceUi(null)
-            notice("No te entendí, toca el micrófono y vuelve a intentarlo")
+            notice(context.tr(R.string.session_not_understood))
             return
         }
         val command = if (voiceDestination) VoiceCommand.destination(text) else VoiceCommand.parse(text)
@@ -324,12 +350,12 @@ class CarDisplay(private val context: Context, private val encoder: VideoEncoder
             is VoiceCommand.GoPlace -> navigateTo(command.which)
             is VoiceCommand.Navigate -> {
                 val (uri, pkg) = Places.routeTo(context, command.destination, prefer = navAppInSplit())
-                    ?: return notice("Instala Google Maps o Waze en el teléfono")
+                    ?: return notice(context.tr(R.string.session_install_nav_app))
                 SessionLog.log("Navegar a «${command.destination}» con $pkg")
                 startRoute(uri, pkg, destination = command.destination, address = command.destination)
             }
             is VoiceCommand.OpenApp -> findApp(command.name)?.let { openForVoice(it) }
-                ?: notice("No encontré la app «${command.name}»")
+                ?: notice(context.tr(R.string.session_app_not_found, command.name))
             is VoiceCommand.Play -> playFromSearch(command.query, command.app, autoplay = true)
             is VoiceCommand.Search -> playFromSearch(command.query, command.app, autoplay = false)
             is VoiceCommand.Media -> when (command.action) {
@@ -344,8 +370,8 @@ class CarDisplay(private val context: Context, private val encoder: VideoEncoder
             is VoiceCommand.AutoRead -> setAutoRead(command.on)
             is VoiceCommand.Reply -> lastConversation?.let { c ->
                 if (command.text != null) confirmReply(c, command.text) else dictateReply(c)
-            } ?: notice("No hay un mensaje para responder: di «lee mis mensajes»")
-            is VoiceCommand.Unknown -> notice("No entendí «${command.text}»")
+            } ?: notice(context.tr(R.string.session_no_message_to_reply, READ_MESSAGES_COMMAND))
+            is VoiceCommand.Unknown -> notice(context.tr(R.string.session_not_understood_text, command.text))
         }
     }
 
@@ -365,7 +391,7 @@ class CarDisplay(private val context: Context, private val encoder: VideoEncoder
     /** Dice [text] mostrando [shown] en el panel de voz; luego [next], si la lectura sigue vigente. */
     private fun say(text: String, shown: String, next: () -> Unit) {
         val id = dialog
-        voiceUi(shown, READING_HINT)
+        voiceUi(shown, context.tr(R.string.session_tap_to_stop))
         speakerOrNew().speak(text) { if (!closed && id == dialog) next() }
     }
 
@@ -379,6 +405,7 @@ class CarDisplay(private val context: Context, private val encoder: VideoEncoder
             val app = appLabel(turn.pkg)
             stopDialog()
             inDialog = true
+            // voz: queda en español (lo dicho y lo mostrado son el mismo diálogo)
             return say("Navegando con $app. $app no publica las indicaciones.", "$app no publica las indicaciones") { endDialog() }
         }
         stopDialog()
@@ -392,15 +419,15 @@ class CarDisplay(private val context: Context, private val encoder: VideoEncoder
         CarNavigation.forgetStarted()
         val exit = turn.exit ?: run {
             SessionLog.log("Navegación: ${turn.pkg} no tiene acción para salir")
-            return presentation.toast("Termina la navegación en ${appLabel(turn.pkg)}")
+            return presentation.toast(context.tr(R.string.session_end_nav_in_app, appLabel(turn.pkg)))
         }
         try {
             exit.send()
             SessionLog.log("Navegación: salir (acción de la notificación)")
-            presentation.toast(if (turn.pkg == Places.WAZE) "Navegación terminada: Waze se cerró" else "Navegación terminada")
+            presentation.toast(context.tr(if (turn.pkg == Places.WAZE) R.string.session_nav_ended_waze else R.string.session_nav_ended))
         } catch (e: Exception) {
             SessionLog.log("Navegación: no se pudo salir: $e")
-            presentation.toast("No se pudo terminar la navegación")
+            presentation.toast(context.tr(R.string.session_nav_end_failed))
         }
     }
 
@@ -410,11 +437,11 @@ class CarDisplay(private val context: Context, private val encoder: VideoEncoder
      * sesión: al desconectar el auto (o al volver a conectar) la voz vuelve.
      */
     private fun toggleNavVoice() {
-        if (!ShizukuBridge.advanced()) return presentation.toast("Silenciar la guía de voz necesita Shizuku (modo avanzado)")
+        if (!ShizukuBridge.advanced()) return presentation.toast(context.tr(R.string.session_nav_voice_needs_shizuku))
         CarNavigation.voiceMuted = !CarNavigation.voiceMuted
         applyCarAppOps(carHere = true)
         SessionLog.log("Navegación: guía de voz ${if (CarNavigation.voiceMuted) "silenciada" else "activada"}")
-        presentation.toast(if (CarNavigation.voiceMuted) "Guía de voz silenciada" else "Guía de voz activada")
+        presentation.toast(context.tr(if (CarNavigation.voiceMuted) R.string.session_nav_voice_muted else R.string.session_nav_voice_on))
     }
 
     /**
@@ -484,7 +511,7 @@ class CarDisplay(private val context: Context, private val encoder: VideoEncoder
         val unread = CarMessages.unread()
         if (unread.isEmpty()) {
             inDialog = true
-            return say("No tienes mensajes nuevos", "Sin mensajes nuevos") { endDialog() }
+            return say("No tienes mensajes nuevos", "Sin mensajes nuevos") { endDialog() } // voz: queda en español
         }
         messageQueue.addAll(unread.drop(1))
         readConversation(unread.first())
@@ -497,6 +524,7 @@ class CarDisplay(private val context: Context, private val encoder: VideoEncoder
         CarMessages.markRead(c)
         val app = appLabel(c.pkg)
         val who = if (c.group) c.title else c.messages.last().sender
+        // voz: queda en español (lectura de mensajes y sus preguntas: diálogo hablado)
         val shown = "Mensaje de ${if (c.group) "${c.messages.last().sender} en $who" else who} · $app"
         say(MessageSpeech.read(c.messages.map { it.sender to it.text }, c.title, c.group, app), shown) {
             if (c.reply == null) return@say endDialog()
@@ -516,6 +544,7 @@ class CarDisplay(private val context: Context, private val encoder: VideoEncoder
     private fun dictateReply(c: CarMessages.Conversation) {
         inDialog = true
         val who = if (c.group) c.title else c.messages.last().sender
+        // voz: queda en español
         say("¿Qué le respondo?", "¿Qué le respondo a $who?") {
             ask("¿Qué le respondo a $who?") { text ->
                 if (text.isNullOrBlank()) say("No te escuché. No envié nada", "No envié nada") { endDialog() }
@@ -528,6 +557,7 @@ class CarDisplay(private val context: Context, private val encoder: VideoEncoder
     private fun confirmReply(c: CarMessages.Conversation, text: String) {
         inDialog = true
         val who = if (c.group) c.title else c.messages.last().sender
+        // voz: queda en español
         say("Le respondo: $text. ¿Lo envío?", "«$text» → $who · ¿Lo envío?") {
             ask("«$text» → $who · ¿Lo envío?") { answer ->
                 if (answer != null && VoiceCommand.answer(answer) == VoiceCommand.Answer.YES) {
@@ -568,7 +598,7 @@ class CarDisplay(private val context: Context, private val encoder: VideoEncoder
     private fun setAutoRead(on: Boolean) {
         CarMessages.setAutoRead(context, on)
         if (!on) stopDialog()
-        notice(if (on) "Mensajes: se leerán al llegar" else "Mensajes: ya no se leen al llegar · di «lee mis mensajes»")
+        notice(if (on) context.tr(R.string.session_autoread_on) else context.tr(R.string.session_autoread_off, READ_MESSAGES_COMMAND))
     }
 
     private fun appLabel(pkg: String): String = try {
@@ -590,7 +620,7 @@ class CarDisplay(private val context: Context, private val encoder: VideoEncoder
             ?: splitApps.values.firstOrNull { appName == null && it.substringBefore('/') in MUSIC_APPS + YOUTUBE_APPS }?.takeIf { splitMode }
             ?: MediaControl.currentPackage(context)?.takeIf { appName == null }?.let(::launcherOf)
             ?: MUSIC_APPS.firstNotNullOfOrNull(::launcherOf)
-            ?: return notice(if (appName != null) "No encontré la app «$appName»" else "No hay app de música para «$query»")
+            ?: return notice(if (appName != null) context.tr(R.string.session_app_not_found, appName) else context.tr(R.string.session_no_music_app, query))
         val pkg = component.substringBefore('/')
         SessionLog.log("${if (autoplay) "Reproducir" else "Buscar"} «$query» en $pkg")
         val q = android.net.Uri.encode(query)
@@ -724,13 +754,13 @@ class CarDisplay(private val context: Context, private val encoder: VideoEncoder
 
     /** Ruta a Casa/Trabajo (tarjeta *Navegar*): abre la app de navegación ya navegando. */
     private fun navigateTo(which: String) {
-        if (Places.appFor(context) == null) return notice("Instala Google Maps o Waze en el teléfono")
+        if (Places.appFor(context) == null) return notice(context.tr(R.string.session_install_nav_app))
         val (uri, pkg) = Places.route(context, which, prefer = navAppInSplit()) ?: run {
-            notice("${Places.label(which)}: escribe la dirección en la app del teléfono")
+            notice(context.tr(R.string.session_place_needs_address, Places.label(context, which)))
             return
         }
-        SessionLog.log("Navegar a ${Places.label(which)} con $pkg")
-        startRoute(uri, pkg, destination = Places.label(which), address = Places.get(context, which))
+        SessionLog.log("Navegar a $which con $pkg")
+        startRoute(uri, pkg, destination = Places.label(context, which), address = Places.get(context, which))
     }
 
     /**
@@ -766,19 +796,19 @@ class CarDisplay(private val context: Context, private val encoder: VideoEncoder
                     .setPackage(pkg).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK),
             )
             SessionLog.log("Navegación abierta en el teléfono (modo básico)")
-            notice("Navegando en el teléfono: indicaciones en la tarjeta")
+            notice(context.tr(R.string.session_nav_on_phone))
         } catch (e: Exception) {
             SessionLog.log("No se pudo abrir la navegación en el teléfono: $e")
-            notice("No se pudo abrir la navegación")
+            notice(context.tr(R.string.session_nav_open_failed))
         }
     }
 
     /** Lo que solo existe en modo avanzado (apps, dividida, espejo) cuando no hay Shizuku o el modo básico está forzado. */
     private fun appsUnavailable() {
         if (ShizukuBridge.forcedBasic) {
-            notice("Modo básico: en el auto, música, mensajes, navegación y voz")
+            notice(context.tr(R.string.session_basic_mode_notice))
         } else {
-            notice("Apps no disponibles: Shizuku no está activo")
+            notice(context.tr(R.string.session_apps_unavailable))
             ShizukuBridge.notifyNotRunning(context)
         }
     }
@@ -803,7 +833,7 @@ class CarDisplay(private val context: Context, private val encoder: VideoEncoder
         }
         val n = CarNotifications.find(key) ?: return
         val component = context.packageManager.getLaunchIntentForPackage(n.pkg)?.component?.flattenToShortString()
-            ?: return presentation.toast("No se puede abrir esa app")
+            ?: return presentation.toast(context.tr(R.string.session_cannot_open_app))
         val intent = n.intent ?: return showApp(component)
         showApp(component, start = { svc ->
             // Android solo deja abrir el PendingIntent si quien lo envía tiene una ventana visible: esperamos a que la
@@ -837,6 +867,7 @@ class CarDisplay(private val context: Context, private val encoder: VideoEncoder
         after: ((IAppDisplay) -> Unit)? = null,
     ) {
         SessionLog.log("Abriendo app en el auto: ${component.substringBefore('/')}")
+        DockApps.noteOpened(context, component.substringBefore('/'))
         ShizukuBridge.withService { svc ->
             if (svc == null) return@withService appsUnavailable()
             ensureAwake() // en el mismo hilo de binder: la app se abre ya con el sistema despierto
@@ -994,7 +1025,7 @@ class CarDisplay(private val context: Context, private val encoder: VideoEncoder
             current.substringBefore('/') == saved.second.substringBefore('/') -> saved.first to current
             current.substringBefore('/') in SPLIT_LEFT_DEFAULTS -> current to saved.second
             else -> saved.first to current
-        } ?: return presentation.toast("Pantalla dividida: no hay apps para los dos lados")
+        } ?: return presentation.toast(context.tr(R.string.session_split_no_apps))
         SessionLog.log("Bolita: ${current?.substringBefore('/')} a pantalla dividida")
         showDashboard()
         showSplit(pair.first, pair.second)
@@ -1145,7 +1176,7 @@ class CarDisplay(private val context: Context, private val encoder: VideoEncoder
                 SessionLog.log("Espejo: ${width}x$height")
             } catch (e: Exception) {
                 SessionLog.log("No se pudo abrir el espejo: $e")
-                main.post { if (mirrorMode) { presentation.toast("No se pudo abrir el espejo"); showDashboard() } }
+                main.post { if (mirrorMode) { presentation.toast(context.tr(R.string.session_mirror_failed)); showDashboard() } }
             }
         }
     }
@@ -1238,6 +1269,20 @@ class CarDisplay(private val context: Context, private val encoder: VideoEncoder
         }
     }
 
+    /**
+     * Con el panel apagado, dejar el dedo en el lector de huella lo enciende (lo detecta el servicio de Shizuku, ver
+     * [PanelTouchWake]); aquí solo se entera la app para que el botón de encendido vuelva a apagarlo a la primera.
+     */
+    private fun watchPanelTouchWake() {
+        if (!panelIsOff) return
+        appCall { svc ->
+            if (svc.takePanelTouchWake()) {
+                panelIsOff = false
+                SessionLog.log("Lector de huella: se enciende la pantalla del teléfono (el auto sigue)")
+            }
+        }
+    }
+
     /** El panel físico lo apagamos nosotros (y nadie lo volvió a encender con el botón). */
     @Volatile private var panelIsOff = false
 
@@ -1267,9 +1312,9 @@ class CarDisplay(private val context: Context, private val encoder: VideoEncoder
                     createDashboard()
                     presentation.showHome()
                 }
-                presentation.toast(if (ShizukuBridge.forcedBasic) "Modo básico: apps del auto desactivadas" else "Shizuku se detuvo: apps no disponibles")
+                presentation.toast(context.tr(if (ShizukuBridge.forcedBasic) R.string.session_basic_mode_apps_off else R.string.session_shizuku_stopped))
             } else {
-                if (shizukuLost) presentation.toast("Modo avanzado: apps disponibles")
+                if (shizukuLost) presentation.toast(context.tr(R.string.session_advanced_mode))
                 shizukuLost = false
                 ShizukuBridge.clearNotRunning(context)
                 applyCarAppOps(carHere = true)
@@ -1305,7 +1350,12 @@ class CarDisplay(private val context: Context, private val encoder: VideoEncoder
             ShizukuBridge.withService { svc ->
                 if (svc == null || closed) return@withService
                 binderThread.execute { quietly { svc.wake() } }
-                if (turnOn) panelIsOff = false else panelOff(svc)
+                if (turnOn) {
+                    panelIsOff = false
+                    binderThread.execute { quietly { svc.setPanelOn(true) } } // ya encendido; deja de vigilar el lector
+                } else {
+                    panelOff(svc)
+                }
             }
         }
     }
@@ -1494,7 +1544,8 @@ class CarDisplay(private val context: Context, private val encoder: VideoEncoder
         const val VOICE_ECHO_MS = 700L
         /** Pausa entre la lectura de una conversación y la siguiente. */
         const val MESSAGE_GAP_MS = 800L
-        const val READING_HINT = "Toca para callar"
+        /** Orden hablada que se sugiere en los avisos. // voz: queda en español */
+        const val READ_MESSAGES_COMMAND = "lee mis mensajes"
 
         /** «Pon X»: cada cuánto se lee la interfaz buscando el resultado, y cuántas veces. */
         const val AUTOPLAY_WAIT_MS = 1_200L
@@ -1607,6 +1658,7 @@ class DashboardPresentation(
     }
 
     fun showHome() {
+        hideCalendarPicker()
         apps?.visibility = android.view.View.GONE
         dashboard.visibility = android.view.View.VISIBLE
         dashboard.showHome()
@@ -1641,6 +1693,22 @@ class DashboardPresentation(
     fun hideMirror() {
         mirror?.let { root.removeView(it) }
         mirror = null
+    }
+
+    private var calendarPicker: AppsScreen? = null
+
+    /** «Calendario por defecto»: las apps de calendario en tarjetas grandes; tocar una la elige ([onPick]). */
+    fun calendarPicker(packages: Set<String>, onPick: (component: String) -> Unit) {
+        hideCalendarPicker()
+        val picker = AppsScreen(getContext(), onHome = { hideCalendarPicker() }, title = getContext().tr(R.string.session_default_calendar),
+            closeIsHome = false, only = packages) { component -> hideCalendarPicker(); onPick(component) }
+        calendarPicker = picker
+        root.addView(picker)
+    }
+
+    private fun hideCalendarPicker() {
+        calendarPicker?.let { root.removeView(it) }
+        calendarPicker = null
     }
 
     fun splitPicker(slot: Int) = split?.openPicker(slot)
@@ -1686,6 +1754,7 @@ class DashboardPresentation(
             apps = it
             root.addView(it)
         }
+        a.refreshPinned()
         a.visibility = android.view.View.VISIBLE
         dashboard.visibility = android.view.View.GONE
     }

@@ -30,7 +30,9 @@ object Places {
         context.getSharedPreferences("places", Context.MODE_PRIVATE).edit().putString(which, address.trim()).apply()
     }
 
-    fun label(which: String) = if (which == HOME) "Casa" else "Trabajo"
+    /** Nombre del lugar en el idioma de la app («Casa» / «Trabajo»). */
+    fun label(context: Context, which: String) =
+        context.tr(if (which == HOME) R.string.session_place_home else R.string.session_place_work)
 
     data class NavApp(val pkg: String, val label: String)
 

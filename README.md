@@ -1,5 +1,10 @@
 <div align="center">
 
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/media/logo-dark.svg">
+  <img src="docs/media/logo-light.svg" alt="Headlink mascot" height="200">
+</picture>
+
 # Headlink
 
 **Your phone's apps on your car's Chinese head unit. No Android Auto, no CarPlay, no dongle.**
@@ -74,7 +79,8 @@ its dashboard and your apps on a virtual display the size of the car screen.
 > the head unit's Wi‑Fi settings and stay there until it joins.
 
 > [!NOTE]
-> The phone app's UI is currently in Spanish. English and other languages are on the way
+> The app (phone and car screen) is available in English, Spanish, Russian, Arabic and Simplified Chinese; it follows
+> the phone's language or the one you pick in **Language**. Voice commands are Spanish only for now
 > ([help wanted](CONTRIBUTING.md)).
 
 ## Help support more head units
@@ -132,7 +138,7 @@ from CarbitLink/EasyConn. CarbitLink, EasyConn, Jetour, Android Auto, CarPlay an
 of their respective owners. Don't handle your phone while driving, and follow your local laws. See
 [docs/legal.md](docs/legal.md).
 
-Icons: [Material Symbols](https://github.com/google/material-design-icons) by Google (Apache 2.0).
+Icons: [Material Symbols](https://github.com/google/material-design-icons) by Google (Apache 2.0). Font of the Headlink theme: [Audiowide](https://fonts.google.com/specimen/Audiowide) by Astigmatic (SIL OFL 1.1).
 
 ## License
 

@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Sesión con el auto (CarDisplay, Places, CarCalendar): avisos en la pantalla del auto. La voz queda en español. -->
+<resources>
+    <string name="session_chatgpt_not_installed">未安装 ChatGPT</string>
+    <string name="session_split_no_apps">分屏：没有可用于两侧的应用</string>
+    <string name="session_no_calendar_app">未安装日历应用</string>
+    <string name="session_closing_apps">正在关闭应用…</string>
+    <string name="session_no_apps_were_open">没有打开的应用</string>
+    <string name="session_closed_apps">已关闭：%1$s</string>
+    <string name="session_voice_mic_permission">语音：请在手机应用中允许使用麦克风（停车时操作）</string>
+    <string name="session_voice_unavailable">语音：此手机不支持语音识别</string>
+    <string name="session_listening">正在聆听…</string>
+    <string name="session_not_understood">没听清，请点按麦克风再试一次</string>
+    <string name="session_install_nav_app">请在手机上安装 Google Maps 或 Waze</string>
+    <string name="session_app_not_found">找不到应用“%1$s”</string>
+    <string name="session_no_message_to_reply">没有可回复的消息：请说“%1$s”</string>
+    <string name="session_not_understood_text">无法理解“%1$s”</string>
+    <string name="session_end_nav_in_app">请在 %1$s 中结束导航</string>
+    <string name="session_nav_ended_waze">导航已结束：Waze 已关闭</string>
+    <string name="session_nav_ended">导航已结束</string>
+    <string name="session_nav_end_failed">无法结束导航</string>
+    <string name="session_nav_voice_needs_shizuku">静音语音导航需要 Shizuku（高级模式）</string>
+    <string name="session_nav_voice_muted">语音导航已静音</string>
+    <string name="session_nav_voice_on">语音导航已开启</string>
+    <string name="session_autoread_on">消息：收到时将朗读</string>
+    <string name="session_autoread_off">消息：收到时不再朗读 · 请说“%1$s”</string>
+    <string name="session_no_music_app">没有可播放“%1$s”的音乐应用</string>
+    <string name="session_place_needs_address">%1$s：请在手机应用中输入地址</string>
+    <string name="session_nav_on_phone">正在手机上导航：路线提示见卡片</string>
+    <string name="session_nav_open_failed">无法打开导航</string>
+    <string name="session_basic_mode_notice">基本模式：车机上可用音乐、消息、导航和语音</string>
+    <string name="session_apps_unavailable">应用不可用：Shizuku 未运行</string>
+    <string name="session_cannot_open_app">无法打开该应用</string>
+    <string name="session_mirror_failed">无法打开屏幕镜像</string>
+    <string name="session_basic_mode_apps_off">基本模式：车机应用已停用</string>
+    <string name="session_shizuku_stopped">Shizuku 已停止：应用不可用</string>
+    <string name="session_advanced_mode">高级模式：应用可用</string>
+    <string name="session_tap_to_stop">点按停止朗读</string>
+    <string name="session_default_calendar">默认日历</string>
+    <string name="session_place_home">家</string>
+    <string name="session_place_work">公司</string>
+    <string name="session_calendar_with_brand">%1$s（%2$s）</string>
+</resources>

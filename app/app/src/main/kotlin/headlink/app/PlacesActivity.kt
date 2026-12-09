@@ -20,6 +20,8 @@ import android.widget.Toast
  */
 class PlacesActivity : Activity() {
 
+    override fun attachBaseContext(base: android.content.Context) = super.attachBaseContext(AppLocale.wrap(base))
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         val fields = HashMap<String, EditText>()
@@ -27,27 +29,26 @@ class PlacesActivity : Activity() {
             orientation = LinearLayout.VERTICAL
             setBackgroundColor(BG)
             setPadding(dp(24), dp(48), dp(24), dp(24))
-            addView(label("Casa y Trabajo", 24f))
+            addView(label(tr(R.string.phone_places_title), 24f))
             addView(label(
-                "Dirección o \"latitud,longitud\". Desde los accesos del auto (Casa, Trabajo, «Ir a…» y por voz) se abre " +
-                    "la app de navegación elegida abajo, ya navegando. Si lo dejas vacío y usas Waze, se usan sus favoritos.",
+                tr(R.string.phone_places_intro),
                 14f,
             ).apply { setPadding(0, dp(8), 0, dp(16)) })
             for (which in listOf(Places.HOME, Places.WORK)) {
-                addView(label(Places.label(which), 16f).apply { setPadding(0, dp(12), 0, dp(4)) })
+                addView(label(tr(if (which == Places.HOME) R.string.phone_place_home else R.string.phone_place_work), 16f).apply { setPadding(0, dp(12), 0, dp(4)) })
                 addView(EditText(this@PlacesActivity).apply {
                     setText(Places.get(this@PlacesActivity, which))
                     setTextColor(FG)
                     setHintTextColor(MUTED)
-                    hint = "Av. Ejemplo 123, Lima"
+                    hint = tr(R.string.phone_places_hint)
                     inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_POSTAL_ADDRESS
                     fields[which] = this
                 }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
             }
-            addView(label("App de navegación", 16f).apply { setPadding(0, dp(24), 0, dp(4)) })
+            addView(label(tr(R.string.phone_places_nav_app), 16f).apply { setPadding(0, dp(24), 0, dp(4)) })
             addView(appList, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
             addView(Button(this@PlacesActivity).apply {
-                text = "Guardar"
+                text = tr(R.string.phone_action_save)
                 setOnClickListener {
                     fields.forEach { (which, field) -> Places.set(this@PlacesActivity, which, field.text.toString()) }
                     SessionLog.log("Casa/Trabajo guardados")
@@ -55,7 +56,7 @@ class PlacesActivity : Activity() {
                     val addresses = fields.keys.map { Places.get(this@PlacesActivity, it) }.filter { it.isNotEmpty() }
                     val app = applicationContext
                     Thread({ addresses.forEach { a -> Places.coordinates(app, a) } }, "geocode").start()
-                    Toast.makeText(this@PlacesActivity, "Guardado", Toast.LENGTH_SHORT).show()
+                    Toast.makeText(this@PlacesActivity, tr(R.string.phone_saved), Toast.LENGTH_SHORT).show()
                     finish()
                 }
             }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
@@ -106,10 +107,10 @@ class PlacesActivity : Activity() {
                     orientation = LinearLayout.VERTICAL
                     addView(label(app.label, 16f))
                     val note = when {
-                        !installed -> "No instalada · toca para instalarla desde Google Play"
-                        app.pkg == Places.MAPS -> "Abre ya navegando · indicaciones en la barra del auto"
+                        !installed -> tr(R.string.phone_nav_not_installed)
+                        app.pkg == Places.MAPS -> tr(R.string.phone_nav_maps_note)
                         // Su notificación no trae los giros (2026-12-05): la barra solo dice que navega y a dónde.
-                        else -> "Abre ya navegando · la barra del auto dice «Navegando con Waze», sin los giros (Waze no los publica)"
+                        else -> tr(R.string.phone_nav_waze_note)
                     }
                     addView(label(note, 13f).apply { setTextColor(MUTED) })
                 }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
@@ -119,7 +120,7 @@ class PlacesActivity : Activity() {
             }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
         }
         if (Places.NAV_APPS.none { Places.installed(this, it.pkg) }) {
-            appList.addView(label("Instala Google Maps o Waze para navegar desde el auto.", 13f).apply {
+            appList.addView(label(tr(R.string.phone_nav_none_installed), 13f).apply {
                 setTextColor(MUTED)
                 setPadding(0, dp(6), 0, 0)
             })

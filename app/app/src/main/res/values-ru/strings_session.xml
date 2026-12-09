@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Sesión con el auto (CarDisplay, Places, CarCalendar): avisos en la pantalla del auto. La voz queda en español. -->
+<resources>
+    <string name="session_chatgpt_not_installed">ChatGPT не установлен</string>
+    <string name="session_split_no_apps">Разделённый экран: нет приложений для обеих сторон</string>
+    <string name="session_no_calendar_app">Не установлено приложение календаря</string>
+    <string name="session_closing_apps">Закрываем приложения…</string>
+    <string name="session_no_apps_were_open">Открытых приложений не было</string>
+    <string name="session_closed_apps">Закрыты: %1$s</string>
+    <string name="session_voice_mic_permission">Голос: разрешите микрофон в приложении на телефоне (когда авто стоит)</string>
+    <string name="session_voice_unavailable">Голос: на этом телефоне нет распознавания речи</string>
+    <string name="session_listening">Слушаю…</string>
+    <string name="session_not_understood">Не понял. Нажмите на микрофон и повторите</string>
+    <string name="session_install_nav_app">Установите Google Maps или Waze на телефон</string>
+    <string name="session_app_not_found">Приложение «%1$s» не найдено</string>
+    <string name="session_no_message_to_reply">Нет сообщения для ответа: скажите «%1$s»</string>
+    <string name="session_not_understood_text">Не понял «%1$s»</string>
+    <string name="session_end_nav_in_app">Завершите навигацию в %1$s</string>
+    <string name="session_nav_ended_waze">Навигация завершена: Waze закрыт</string>
+    <string name="session_nav_ended">Навигация завершена</string>
+    <string name="session_nav_end_failed">Не удалось завершить навигацию</string>
+    <string name="session_nav_voice_needs_shizuku">Для отключения голосовых подсказок нужен Shizuku (расширенный режим)</string>
+    <string name="session_nav_voice_muted">Голосовые подсказки отключены</string>
+    <string name="session_nav_voice_on">Голосовые подсказки включены</string>
+    <string name="session_autoread_on">Сообщения: будут зачитываться при получении</string>
+    <string name="session_autoread_off">Сообщения: больше не зачитываются · скажите «%1$s»</string>
+    <string name="session_no_music_app">Нет музыкального приложения для «%1$s»</string>
+    <string name="session_place_needs_address">%1$s: введите адрес в приложении на телефоне</string>
+    <string name="session_nav_on_phone">Навигация на телефоне: подсказки на карточке</string>
+    <string name="session_nav_open_failed">Не удалось открыть навигацию</string>
+    <string name="session_basic_mode_notice">Базовый режим: в авто — музыка, сообщения, навигация и голос</string>
+    <string name="session_apps_unavailable">Приложения недоступны: Shizuku не запущен</string>
+    <string name="session_cannot_open_app">Не удаётся открыть это приложение</string>
+    <string name="session_mirror_failed">Не удалось открыть зеркало экрана</string>
+    <string name="session_basic_mode_apps_off">Базовый режим: приложения в авто отключены</string>
+    <string name="session_shizuku_stopped">Shizuku остановлен: приложения недоступны</string>
+    <string name="session_advanced_mode">Расширенный режим: приложения доступны</string>
+    <string name="session_tap_to_stop">Нажмите, чтобы остановить</string>
+    <string name="session_default_calendar">Календарь по умолчанию</string>
+    <string name="session_place_home">Дом</string>
+    <string name="session_place_work">Работа</string>
+    <string name="session_calendar_with_brand">%1$s (%2$s)</string>
+</resources>

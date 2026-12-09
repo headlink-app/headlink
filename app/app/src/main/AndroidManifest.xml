@@ -46,6 +46,15 @@
         <package android:name="com.waze" />
         <!-- Shizuku: saber si está instalado para mandar a Google Play o a la guía. -->
         <package android:name="moe.shizuku.privileged.api" />
+        <!-- Apps de calendario (CarCalendar): tocar la hora del dashboard abre la elegida. -->
+        <intent>
+            <action android:name="android.intent.action.MAIN" />
+            <category android:name="android.intent.category.APP_CALENDAR" />
+        </intent>
+        <intent>
+            <action android:name="android.intent.action.VIEW" />
+            <data android:scheme="content" android:host="com.android.calendar" android:mimeType="time/epoch" />
+        </intent>
         <!-- Voz del sistema para leer mensajes (TextToSpeech). -->
         <intent>
             <action android:name="android.intent.action.TTS_SERVICE" />
@@ -67,17 +76,21 @@
             android:taskAffinity="headlink.app.voice"
             android:theme="@android:style/Theme.Translucent.NoTitleBar" />
         <activity
+            android:name=".DockActivity"
+            android:exported="false"
+            android:label="@string/phone_dock_title" />
+        <activity
             android:name=".PlacesActivity"
             android:exported="false"
-            android:label="Casa y Trabajo" />
+            android:label="@string/phone_places_title" />
         <activity
             android:name=".SetupActivity"
             android:exported="false"
-            android:label="Configurar Shizuku" />
+            android:label="@string/phone_setup_title" />
         <activity
             android:name=".LogActivity"
             android:exported="false"
-            android:label="Registro" />
+            android:label="@string/phone_log_title" />
         <activity
             android:name=".MainActivity"
             android:exported="true"

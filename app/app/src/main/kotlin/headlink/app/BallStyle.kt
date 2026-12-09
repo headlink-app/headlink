@@ -44,7 +44,7 @@ class BallStyle(context: Context, private val density: Float) {
         }
         elevation = dp(8).toFloat()
         with(Icons) { setIcon(R.drawable.ic_more, dp(34), iconColor) }
-        contentDescription = "Menú"
+        contentDescription = ctx.tr(R.string.car_menu)
     }
 
     /** Fondo de la cápsula del menú desplegado. */
@@ -71,7 +71,7 @@ class BallStyle(context: Context, private val density: Float) {
             text = item.label
             setTextSize(TypedValue.COMPLEX_UNIT_PX, 13f * density)
             setTextColor(fg)
-            typeface = if (theme.mono) Typeface.create(Typeface.MONOSPACE, Typeface.BOLD) else Typeface.DEFAULT_BOLD
+            typeface = theme.typeface(ctx) ?: if (theme.mono) Typeface.create(Typeface.MONOSPACE, Typeface.BOLD) else Typeface.DEFAULT_BOLD
             gravity = Gravity.CENTER
             maxLines = 1
         }, LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(4) })

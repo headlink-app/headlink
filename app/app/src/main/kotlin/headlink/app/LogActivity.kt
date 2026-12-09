@@ -19,6 +19,8 @@ import headlink.app.PhoneUi.text
 /** Registro de la sesión en vivo (lo mismo que se guarda en `files/logs`), con copiar y compartir. */
 class LogActivity : Activity() {
 
+    override fun attachBaseContext(base: android.content.Context) = super.attachBaseContext(AppLocale.wrap(base))
+
     private lateinit var logView: TextView
     private lateinit var scroll: ScrollView
     private var follow = true
@@ -57,14 +59,14 @@ class LogActivity : Activity() {
             })
             addView(LinearLayout(this@LogActivity).apply {
                 orientation = LinearLayout.VERTICAL
-                addView(text("Registro", 24f, bold = true))
+                addView(text(tr(R.string.phone_log_title), 24f, bold = true))
                 addView(text(SessionLog.file?.name ?: "", 12f, PhoneUi.MUTED))
             }, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
         }
         val actions = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
-            addView(button("Copiar", primary = false) { copy() }, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply { marginEnd = dp(8) })
-            addView(button("Compartir") { share() }, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply { marginStart = dp(8) })
+            addView(button(tr(R.string.phone_log_copy), primary = false) { copy() }, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply { marginEnd = dp(8) })
+            addView(button(tr(R.string.phone_log_share)) { share() }, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply { marginStart = dp(8) })
         }
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
@@ -94,17 +96,17 @@ class LogActivity : Activity() {
     }
 
     private fun copy() {
-        getSystemService(ClipboardManager::class.java).setPrimaryClip(ClipData.newPlainText("Registro Headlink", logView.text))
-        Toast.makeText(this, "Registro copiado", Toast.LENGTH_SHORT).show()
+        getSystemService(ClipboardManager::class.java).setPrimaryClip(ClipData.newPlainText(tr(R.string.phone_log_clip_label), logView.text))
+        Toast.makeText(this, tr(R.string.phone_log_copied), Toast.LENGTH_SHORT).show()
     }
 
     /** Comparte el texto del registro (sin archivos: no hace falta un FileProvider). */
     private fun share() {
         startActivity(Intent.createChooser(
             Intent(Intent.ACTION_SEND).setType("text/plain")
-                .putExtra(Intent.EXTRA_SUBJECT, "Registro Headlink ${SessionLog.file?.name.orEmpty()}")
+                .putExtra(Intent.EXTRA_SUBJECT, tr(R.string.phone_log_subject, SessionLog.file?.name.orEmpty()))
                 .putExtra(Intent.EXTRA_TEXT, logView.text.toString()),
-            "Compartir registro",
+            tr(R.string.phone_log_share_chooser),
         ))
     }
 }

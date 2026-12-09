@@ -38,6 +38,14 @@ app. Reference car: **Jetour X70 Plus (2023)**.
    `Icons.setIcon`. Typographic symbols (→, «», ·) are fine; third-party content is shown as is.
 7. **Architecture decisions** → new ADR in `docs/adr/`. Protocol discoveries → update `docs/protocol/` in the same change.
 8. Identifiers in English; new docs in English. Existing code comments are mostly Spanish and may stay.
+9. **Every new UI string must ship in all supported languages** (the README languages: English, Spanish, Russian,
+   Arabic and Simplified Chinese). Never hard-code visible text: add it to `res/values*/strings_<group>.xml`
+   (English in `values/`, the fallback; plus `values-es`, `values-ru`, `values-ar`, `values-zh-rCN`) with the **same keys
+   in all five files**, and read it with `context.tr(R.string.x)` / `trPlural` (`AppLocale.kt`), never `getString`.
+   Use positional formats (`%1$s`) and `<plurals>` for counts. A change with a string missing in any language is not
+   done. Exceptions: developer logs (`SessionLog`), the compatibility report and everything voice-related (commands,
+   examples and text read aloud), which stays in Spanish for now. Adding a README language means adding it to the app
+   too (`AppLocale.LANGUAGES` and its `values-*` folder).
 
 ## Commands
 

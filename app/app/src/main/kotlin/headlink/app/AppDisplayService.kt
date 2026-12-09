@@ -314,7 +314,22 @@ class AppDisplayService : IAppDisplay.Stub() {
         }
     }
 
+    /** Con el panel apagado, dedo quieto en el lector de huella → enciende el panel ([PanelTouchWake]). */
+    private var touchWake: PanelTouchWake? = null
+    private val touchWoke = java.util.concurrent.atomic.AtomicBoolean(false)
+
+    override fun takePanelTouchWake(): Boolean = touchWoke.getAndSet(false)
+
     override fun setPanelOn(on: Boolean) {
+        synchronized(this) {
+            touchWake?.close()
+            touchWake = null
+            touchWoke.set(false)
+            if (!on) touchWake = PanelTouchWake {
+                setPanelOn(true)
+                touchWoke.set(true)
+            }.also { it.start() }
+        }
         try {
             val mode = if (on) 2 /* POWER_MODE_NORMAL */ else 0 /* POWER_MODE_OFF */
             val sc = Class.forName("android.view.SurfaceControl")
@@ -488,6 +503,7 @@ class AppDisplayService : IAppDisplay.Stub() {
     }
 
     override fun destroy() {
+        synchronized(this) { touchWake?.close() }
         release()
         exitProcess(0)
     }

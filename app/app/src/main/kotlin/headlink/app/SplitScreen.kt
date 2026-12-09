@@ -20,7 +20,9 @@ import android.widget.TextView
  * paneles en nuestra ventana, que ya va al encoder. Así el auto recibe un solo video y podemos dibujar controles
  * propios encima.
  *
- * Controles en una sola bolita flotante arriba, sobre el divisor, con los colores del tema ([BallStyle]). Al tocarla
+ * Controles en una sola bolita flotante sobre el divisor, con los colores del tema ([BallStyle]). Arriba al empezar;
+ * se arrastra en vertical a lo largo del divisor (sin pisar el asa del centro) para no tapar botones de las apps, y
+ * recuerda dónde quedó. Al tocarla
  * se despliega una cápsula de botones grandes con nombre: arriba, cada costado cambia su app o va atrás en su lado,
  * con Cerrar al centro; abajo, Inicio, Voz e Invertir (intercambiar lados). Cualquier opción salvo Atrás recoge el
  * menú. El selector se abre encima del panel que se cambia; mientras está abierto, la app de ese lado sigue viva
@@ -59,8 +61,12 @@ class SplitScreen(
 
     private val holders = HashMap<Int, FrameLayout>()
     private val pickers = HashMap<Int, AppsScreen>()
-    /** Bolita + cápsula; ancho fijo (la cápsula abierta) para poder centrarla en el divisor. */
+    /** Cápsula del menú; ancho fijo (la cápsula abierta) para poder centrarla en el divisor. */
     private val controls: FrameLayout
+    private val prefs = context.getSharedPreferences("split", Context.MODE_PRIVATE)
+    /** Centro de la bolita: x sigue al divisor; y la elige el usuario arrastrando (−1 = aún sin medir). */
+    private var dividerX = 0f
+    private var ballCy = -1f
     private val ball: View
     private val menu: LinearLayout
     private val style = BallStyle(context, resources.displayMetrics.density)
@@ -116,27 +122,26 @@ class SplitScreen(
         // Arriba: lo de cada lado en su costado (cambiar app, atrás) y Cerrar al centro. Abajo: lo que afecta a ambos.
         menu = style.menu(listOf(
             listOf(
-                BallStyle.Item(R.drawable.ic_apps, "App izq.") { togglePicker(LEFT) },
-                BallStyle.Item(R.drawable.ic_back, "Atrás izq.", keepOpen = true) { onBack(LEFT) },
-                BallStyle.Item(R.drawable.ic_close, "Cerrar") {},
-                BallStyle.Item(R.drawable.ic_back, "Atrás der.", keepOpen = true) { onBack(RIGHT) },
-                BallStyle.Item(R.drawable.ic_apps, "App der.") { togglePicker(RIGHT) },
+                BallStyle.Item(R.drawable.ic_apps, context.tr(R.string.car_app_left)) { togglePicker(LEFT) },
+                BallStyle.Item(R.drawable.ic_back, context.tr(R.string.car_back_left), keepOpen = true) { onBack(LEFT) },
+                BallStyle.Item(R.drawable.ic_close, context.tr(R.string.car_close)) {},
+                BallStyle.Item(R.drawable.ic_back, context.tr(R.string.car_back_right), keepOpen = true) { onBack(RIGHT) },
+                BallStyle.Item(R.drawable.ic_apps, context.tr(R.string.car_app_right)) { togglePicker(RIGHT) },
             ),
             listOf(
-                BallStyle.Item(R.drawable.ic_home, "Inicio", action = onHome),
-                BallStyle.Item(R.drawable.ic_mic, "Voz", accent = true, action = onVoice),
-                BallStyle.Item(R.drawable.ic_swap, "Invertir") { closePickers(); onSwap() },
+                BallStyle.Item(R.drawable.ic_home, context.tr(R.string.car_home), action = onHome),
+                BallStyle.Item(R.drawable.ic_mic, context.tr(R.string.car_voice), accent = true, action = onVoice),
+                BallStyle.Item(R.drawable.ic_swap, context.tr(R.string.car_swap)) { closePickers(); onSwap() },
             ),
         )) { item ->
             if (!item.keepOpen) collapse()
             item.action()
         }.apply { visibility = INVISIBLE }
         controls.addView(menu, LayoutParams(style.menuWidth(5), style.menuHeight(2), Gravity.TOP or Gravity.CENTER_HORIZONTAL))
-        ball = style.ball().apply { setOnClickListener { expand() } }
-        controls.addView(ball, LayoutParams(size, size, Gravity.TOP or Gravity.CENTER_HORIZONTAL))
+        ball = style.ball().apply { setOnTouchListener(DragOrTap { expand() }) }
         // Fuera de los botones los toques siguen llegando a los paneles.
-        addView(controls, LayoutParams(style.menuWidth(5), style.menuHeight(2), Gravity.TOP or Gravity.START)
-            .apply { topMargin = size / 6 })
+        addView(controls, LayoutParams(style.menuWidth(5), style.menuHeight(2), Gravity.TOP or Gravity.START))
+        addView(ball, LayoutParams(size, size, Gravity.TOP or Gravity.START))
         addView(voicePanel.also { it.visibility = GONE }, LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT, Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL)
             .apply { bottomMargin = dp(16) })
         controls.addOnLayoutChangeListener { _, _, _, _, _, _, _, _, _ ->
@@ -149,10 +154,9 @@ class SplitScreen(
         expanded = true
         ball.animate().alpha(0f).scaleX(0.6f).scaleY(0.6f).setDuration(ANIM_MS / 2)
             .withEndAction { if (expanded) ball.visibility = INVISIBLE }.start()
-        // La cápsula crece desde la bolita (arriba al centro) y los botones aparecen del centro hacia afuera.
+        // La cápsula crece desde la bolita y los botones aparecen del centro hacia afuera.
+        place()
         menu.visibility = VISIBLE
-        menu.pivotX = menu.width / 2f
-        menu.pivotY = dp(BallStyle.BALL_DP) / 2f
         menu.alpha = 0f
         menu.scaleX = 0.2f
         menu.scaleY = 0.3f
@@ -181,8 +185,88 @@ class SplitScreen(
 
     /** Centra controles y asa en `x` (píxeles desde el borde izquierdo). */
     private fun placeOnDivider(x: Float) {
-        controls.translationX = (x - controls.width / 2f).coerceIn(0f, (width - controls.width).coerceAtLeast(0).toFloat())
+        dividerX = x
         grip.translationX = x - grip.width / 2f
+        place()
+    }
+
+    override fun onSizeChanged(w: Int, h: Int, oldw: Int, oldh: Int) {
+        super.onSizeChanged(w, h, oldw, oldh)
+        post { place() }
+    }
+
+    /**
+     * Bolita sobre el divisor a la altura elegida; la cápsula se centra en el divisor y, si no cabe debajo de la
+     * bolita, sube lo justo para caber entera. Crece desde donde está la bolita.
+     */
+    private fun place() {
+        if (height == 0) return
+        val size = ball.layoutParams.width
+        if (ballCy < 0) ballCy = prefs.getFloat(KEY_BALL_Y, -1f).let { if (it < 0) topBallCy() else it * height }
+        ballCy = clampBallY(ballCy)
+        ball.translationX = dividerX - size / 2f
+        ball.translationY = ballCy - size / 2f
+        val cw = controls.layoutParams.width
+        val ch = controls.layoutParams.height
+        val m = size / 6f
+        controls.translationX = (dividerX - cw / 2f).coerceIn(0f, (width - cw).coerceAtLeast(0).toFloat())
+        controls.translationY = (ballCy - size / 2f).coerceIn(m, (height - ch - m).coerceAtLeast(m))
+        menu.pivotX = dividerX - controls.translationX
+        menu.pivotY = ballCy - controls.translationY
+    }
+
+    /** Posición inicial: arriba, con el mismo margen de antes. */
+    private fun topBallCy() = ball.layoutParams.width.let { it / 6f + it / 2f }
+
+    /**
+     * La bolita va de arriba a abajo por el divisor, pero nunca encima del asa (al centro): si el dedo la lleva a
+     * esa franja, se queda pegada al borde más cercano del asa.
+     */
+    private fun clampBallY(y: Float): Float {
+        val half = ball.layoutParams.width / 2f
+        val top = topBallCy()
+        val bottom = height - top
+        if (bottom <= top) return top
+        val gripTop = (height - dp(GRIP_H_DP)) / 2f
+        val above = gripTop - dp(GRIP_GAP_DP) - half
+        val below = gripTop + dp(GRIP_H_DP) + dp(GRIP_GAP_DP) + half
+        val c = y.coerceIn(top, bottom)
+        return when {
+            c <= above || c >= below -> c
+            c - above < below - c -> above
+            else -> below
+        }
+    }
+
+    /** Arrastrar en vertical mueve la bolita (y guarda la altura); un toque corto abre el menú. */
+    private inner class DragOrTap(private val action: () -> Unit) : OnTouchListener {
+        private var startY = 0f
+        private var startX = 0f
+        private var origCy = 0f
+        private var dragging = false
+
+        override fun onTouch(v: View, e: MotionEvent): Boolean {
+            when (e.actionMasked) {
+                MotionEvent.ACTION_DOWN -> {
+                    startX = e.rawX; startY = e.rawY; origCy = ballCy; dragging = false
+                }
+                MotionEvent.ACTION_MOVE -> {
+                    val dx = e.rawX - startX
+                    val dy = e.rawY - startY
+                    if (dragging || dx * dx + dy * dy > dp(12) * dp(12)) {
+                        dragging = true
+                        ballCy = clampBallY(origCy + dy)
+                        place()
+                    }
+                }
+                MotionEvent.ACTION_UP -> if (dragging) {
+                    prefs.edit().putFloat(KEY_BALL_Y, ballCy / height).apply()
+                } else {
+                    action()
+                }
+            }
+            return true
+        }
     }
 
     private fun dragDivider(v: View, e: MotionEvent) {
@@ -255,7 +339,7 @@ class SplitScreen(
             closePicker(slot, cancelled = true)
             return
         }
-        val title = if (slot == LEFT) "Lado izquierdo" else "Lado derecho"
+        val title = if (slot == LEFT) context.tr(R.string.car_left_side) else context.tr(R.string.car_right_side)
         val picker = AppsScreen(context, onHome = { closePicker(slot, cancelled = true) }, title = title, columns = PICKER_COLUMNS, closeIsHome = false) { component ->
             closePicker(slot)
             onChoose(slot, component)
@@ -326,6 +410,9 @@ class SplitScreen(
         private const val PICKER_COLUMNS = 4
         private const val GRIP_W_DP = 28
         private const val GRIP_H_DP = 72
+        /** Separación mínima entre la bolita y el asa del divisor. */
+        private const val GRIP_GAP_DP = 12
+        private const val KEY_BALL_Y = "ballY"
         private const val GUIDE_DP = 6
         private const val GUIDE_COLOR = 0xFF4C8DFF.toInt()
 

@@ -1,5 +1,10 @@
 <div align="center">
 
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/media/logo-dark.svg">
+  <img src="docs/media/logo-light.svg" alt="Headlink mascot" height="200">
+</picture>
+
 # Headlink
 
 **تطبيقات هاتفك على شاشة سيارتك الصينية. بدون Android Auto، وبدون CarPlay، وبدون أي محوّل.**
@@ -68,7 +73,7 @@
 > **Wi‑Fi: افتح Headlink قبل تشغيل السيارة.** تبحث شاشات السيارات عن الشبكات المعروفة فور الإقلاع مباشرة، ثم مرة واحدة فقط كل بضع دقائق. إذا كانت الشبكة تعمل مسبقًا، تتصل السيارة خلال نحو 6 ثوانٍ. وإذا تأخر الاتصال، افتح إعدادات Wi‑Fi في شاشة السيارة وابقَ فيها حتى تنضم إلى الشبكة.
 
 > [!NOTE]
-> واجهة تطبيق الهاتف متوفرة حاليًا باللغة الإسبانية. الإنجليزية ولغات أخرى في الطريق ([نرحّب بالمساعدة](CONTRIBUTING.md)).
+> التطبيق (الهاتف وشاشة السيارة) متوفر بالإنجليزية والإسبانية والروسية والعربية والصينية المبسطة: يتبع لغة الهاتف أو اللغة التي تختارها في **اللغة**. الأوامر الصوتية بالإسبانية فقط حاليًا ([نرحّب بالمساعدة](CONTRIBUTING.md)).
 
 <a id="help-support-more-head-units"></a>
 
@@ -128,7 +133,7 @@ cd app
 
 Headlink مشروع مستقل لتحقيق **التشغيل البيني** مع أجهزة تملكها. لا يحتوي على أي شيفرة أو ملفات ثنائية من CarbitLink/EasyConn. إن CarbitLink وEasyConn وJetour وAndroid Auto وCarPlay وأسماء التطبيقات المذكورة أعلاه علامات تجارية لأصحابها. لا تستخدم هاتفك أثناء القيادة، والتزم بالقوانين المحلية. راجع [docs/legal.md](docs/legal.md).
 
-الأيقونات: [Material Symbols](https://github.com/google/material-design-icons) من Google (Apache 2.0).
+الأيقونات: [Material Symbols](https://github.com/google/material-design-icons) من Google (Apache 2.0). خط سمة Headlink: [Audiowide](https://fonts.google.com/specimen/Audiowide) من Astigmatic (SIL OFL 1.1).
 
 ## الترخيص
 

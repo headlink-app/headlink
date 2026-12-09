@@ -39,7 +39,7 @@ class Speaker(context: Context) {
         ready = ok
         if (ok) {
             tts.setAudioAttributes(attributes)
-            val lang = tts.setLanguage(Locale.getDefault())
+            val lang = tts.setLanguage(AppLocale.system())
             if (lang == TextToSpeech.LANG_MISSING_DATA || lang == TextToSpeech.LANG_NOT_SUPPORTED) tts.setLanguage(Locale("es"))
             tts.setOnUtteranceProgressListener(object : UtteranceProgressListener() {
                 override fun onStart(utteranceId: String?) {}
