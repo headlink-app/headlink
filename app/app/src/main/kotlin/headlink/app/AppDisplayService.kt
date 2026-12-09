@@ -391,11 +391,14 @@ class AppDisplayService : IAppDisplay.Stub() {
         ""
     }
 
+    // Para devolver el permiso se usa «allow», no «default»: `appops set … default` guarda MODE_DEFAULT, que el
+    // chequeo de audio no toma como permitido, y la app quedaba muda para siempre («muted: opPlayAudio»; la voz de
+    // Maps/Waze y la música de inicio, 2026-12-09). «allow» es el valor de fábrica de las dos operaciones.
     override fun setAppAudio(pkg: String, allowed: Boolean): String =
-        run("appops", "set", pkg, "PLAY_AUDIO", if (allowed) "default" else "ignore")
+        run("appops", "set", pkg, "PLAY_AUDIO", if (allowed) "allow" else "ignore")
 
     override fun setAppPip(pkg: String, allowed: Boolean): String =
-        run("appops", "set", pkg, "PICTURE_IN_PICTURE", if (allowed) "default" else "ignore")
+        run("appops", "set", pkg, "PICTURE_IN_PICTURE", if (allowed) "allow" else "ignore")
 
     // ---- Espejo de la pantalla del teléfono ----
 

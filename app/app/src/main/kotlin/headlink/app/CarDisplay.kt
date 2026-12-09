@@ -110,6 +110,8 @@ class CarDisplay(private val context: Context, private val encoder: VideoEncoder
 
     init {
         createDashboard()
+        // Conexión nueva (no una reconexión, que conserva la pantalla): casco animado y música de inicio.
+        presentation.showSplash { if (!closed) Leitmotiv.play(context) }
         main.postDelayed(statsTick, STATS_MS)
         CarMessages.startSession { c -> main.post { onNewMessage(c) } }
         CarNavigation.resetLog()
@@ -475,7 +477,8 @@ class CarDisplay(private val context: Context, private val encoder: VideoEncoder
         val voice = !(carHere && CarNavigation.voiceMuted)
         // También la app de navegación elegida en el teléfono y la que está guiando; se recuerdan todas las tocadas
         // para devolverlas aunque luego se elija otra.
-        val nav = listOfNotNull(Places.preferredApp(context), CarNavigation.current?.pkg)
+        // Nunca Headlink: con la navegación de prueba (DEBUG_NAV) la «app que guía» es ella misma.
+        val nav = listOfNotNull(Places.preferredApp(context), CarNavigation.current?.pkg).filter { it != context.packageName }
         val navApps = synchronized(opApps) { opApps += CarNavigation.VOICE_APPS + nav; opApps.toList() }
         val voiceApps = navApps // solo apps de navegación: la música y YouTube no se silencian
         val pipApps = navApps + PIP_APPS
@@ -1536,6 +1539,7 @@ class CarDisplay(private val context: Context, private val encoder: VideoEncoder
     override fun close() {
         if (closed) return
         closed = true
+        Leitmotiv.stop()
         debugVoice = null
         main.removeCallbacks(statsTick)
         quietly { context.unregisterReceiver(screenOff) }
@@ -1710,6 +1714,14 @@ class DashboardPresentation(
             apps?.let { root.removeView(it) }
             apps = null
         }
+    }
+
+    /** Pantalla de arranque encima de todo ([CarSplash]); se quita sola al terminar. */
+    fun showSplash(onBegin: () -> Unit) {
+        val splash = CarSplash(getContext(), onBegin) {}
+        root.addView(splash, android.widget.FrameLayout.LayoutParams(-1, -1))
+        splash.elevation = 100f
+        splash.start()
     }
 
     fun showHome() {

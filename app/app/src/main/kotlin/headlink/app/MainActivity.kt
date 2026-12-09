@@ -59,6 +59,7 @@ class MainActivity : Activity() {
     private lateinit var calendar: PhoneUi.Row
     private lateinit var dock: PhoneUi.Row
     private lateinit var language: PhoneUi.Row
+    private lateinit var startupMusic: PhoneUi.Row
     private lateinit var messages: PhoneUi.Row
     private lateinit var basic: PhoneUi.Row
     private lateinit var compat: PhoneUi.Row
@@ -116,6 +117,10 @@ class MainActivity : Activity() {
                     .also { addView(it.view) }
                 language = row(R.drawable.ic_language, tr(R.string.phone_row_language)) { chooseLanguage() }
                     .also { addView(it.view) }
+                startupMusic = row(R.drawable.ic_music, tr(R.string.phone_row_startup_music), toggle = true) {
+                    Leitmotiv.setEnabled(this@MainActivity, !Leitmotiv.enabled(this@MainActivity))
+                    refresh()
+                }.also { addView(it.view) }
                 network = row(R.drawable.ic_timer, tr(R.string.phone_row_network)) { chooseNetworkMinutes() }
                     .also { addView(it.view) }
                 stats = row(R.drawable.ic_stats, tr(R.string.phone_row_stats), toggle = true) {
@@ -279,7 +284,9 @@ class MainActivity : Activity() {
         val car = CarBluetooth.associated(this)
         when {
             !CarBluetooth.supported -> bluetooth.update(tr(R.string.phone_bt_unsupported), State.OFF)
-            car == null -> bluetooth.update(tr(R.string.phone_bt_todo), State.TODO, tr(R.string.phone_action_link))
+            // Opcional (2026-12-09): el radio de referencia solo busca el Wi‑Fi al encender, así que abrir la app con
+            // el Bluetooth (después) no lo conecta. Queda para radios que sí siguen buscando.
+            car == null -> bluetooth.update(tr(R.string.phone_bt_todo), State.OFF, tr(R.string.phone_action_link))
             else -> bluetooth.update(tr(R.string.phone_bt_ok, car), State.OK)
         }
         if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) {
@@ -298,6 +305,7 @@ class MainActivity : Activity() {
             else docked.joinToString(" · ") { pkg -> runCatching { packageManager.getApplicationLabel(packageManager.getApplicationInfo(pkg, 0)) }.getOrDefault(pkg) },
             State.OFF, tr(R.string.phone_action_edit),
         )
+        startupMusic.toggle(tr(if (Leitmotiv.enabled(this)) R.string.phone_startup_music_on else R.string.phone_startup_music_off), Leitmotiv.enabled(this))
         language.update(AppLocale.chosen(this)?.let { t -> AppLocale.LANGUAGES.first { it.tag == t }.name }
             ?: tr(R.string.phone_language_auto), State.OFF, tr(R.string.phone_action_change))
         val calendars = CarCalendar.apps(this)

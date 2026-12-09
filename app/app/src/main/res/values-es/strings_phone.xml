@@ -44,7 +44,7 @@
     <string name="phone_shizuku_no_permission">Falta dar permiso a Headlink</string>
     <string name="phone_ready">Listo</string>
     <string name="phone_bt_unsupported">Requiere Android 12 o superior</string>
-    <string name="phone_bt_todo">Abrir sola al conectarse el Bluetooth del auto</string>
+    <string name="phone_bt_todo">Opcional, apagado. Útil si tu radio sigue buscando el Wi‑Fi después de encender</string>
     <string name="phone_bt_ok">Se abre sola con %1$s</string>
     <string name="phone_mic_ok">Órdenes por voz desde el auto</string>
     <string name="phone_mic_todo">Para las órdenes por voz</string>
@@ -182,4 +182,7 @@
     <string name="phone_row_calls">Llamadas por voz</string>
     <string name="phone_calls_ok">Llama a tus contactos por voz desde el auto</string>
     <string name="phone_calls_todo">Permite contactos y llamadas para llamar por voz</string>
+    <string name="phone_row_startup_music">Música de inicio</string>
+    <string name="phone_startup_music_on">Tema de sintetizadores en el auto al conectarse</string>
+    <string name="phone_startup_music_off">Apagada: el auto se conecta en silencio</string>
 </resources>

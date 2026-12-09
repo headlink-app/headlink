@@ -44,7 +44,7 @@
     <string name="phone_shizuku_no_permission">يجب منح الإذن لـ Headlink</string>
     <string name="phone_ready">جاهز</string>
     <string name="phone_bt_unsupported">يتطلب Android 12 أو أحدث</string>
-    <string name="phone_bt_todo">الفتح تلقائيًا عند اتصال Bluetooth السيارة</string>
+    <string name="phone_bt_todo">اختياري، متوقف. مفيد إذا كان راديو سيارتك يواصل البحث عن Wi‑Fi بعد التشغيل</string>
     <string name="phone_bt_ok">يُفتح تلقائيًا مع %1$s</string>
     <string name="phone_mic_ok">أوامر صوتية من السيارة</string>
     <string name="phone_mic_todo">للأوامر الصوتية</string>
@@ -186,4 +186,7 @@
     <string name="phone_row_calls">المكالمات الصوتية</string>
     <string name="phone_calls_ok">اتصل بجهات اتصالك بالصوت من السيارة</string>
     <string name="phone_calls_todo">اسمح بالوصول إلى جهات الاتصال والمكالمات للاتصال بالصوت</string>
+    <string name="phone_row_startup_music">موسيقى البدء</string>
+    <string name="phone_startup_music_on">لحن سينث في السيارة عند الاتصال</string>
+    <string name="phone_startup_music_off">متوقفة: تتصل السيارة بصمت</string>
 </resources>

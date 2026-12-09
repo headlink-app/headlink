@@ -1,6 +1,6 @@
 # Input channel (touch and keys)
 
-> Status: 🟡 single finger and keys ✅; two fingers ✅ in the car's logs, injection ✅ in fake-car (still to be tested in the car).
+> Status: 🟡 single finger and keys ✅; two fingers ✅ in the car's logs and ✅ pinch-to-zoom on the real car (YouTube and Google Maps, 2026-12-09).
 > See the evidence rules in `AGENTS.md`.
 
 ## Findings

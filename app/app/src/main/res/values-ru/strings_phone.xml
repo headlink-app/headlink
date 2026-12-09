@@ -44,7 +44,7 @@
     <string name="phone_shizuku_no_permission">Нужно дать разрешение Headlink</string>
     <string name="phone_ready">Готово</string>
     <string name="phone_bt_unsupported">Нужен Android 12 или новее</string>
-    <string name="phone_bt_todo">Открываться при подключении Bluetooth автомобиля</string>
+    <string name="phone_bt_todo">Необязательно, выключено. Полезно, если магнитола продолжает искать Wi‑Fi после включения</string>
     <string name="phone_bt_ok">Открывается сама при подключении к %1$s</string>
     <string name="phone_mic_ok">Голосовые команды из автомобиля</string>
     <string name="phone_mic_todo">Для голосовых команд</string>
@@ -184,4 +184,7 @@
     <string name="phone_row_calls">Голосовые звонки</string>
     <string name="phone_calls_ok">Звоните контактам голосом из машины</string>
     <string name="phone_calls_todo">Разрешите доступ к контактам и звонкам, чтобы звонить голосом</string>
+    <string name="phone_row_startup_music">Музыка при запуске</string>
+    <string name="phone_startup_music_on">Синтезаторная тема в машине при подключении</string>
+    <string name="phone_startup_music_off">Выключено: машина подключается без звука</string>
 </resources>

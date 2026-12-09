@@ -44,7 +44,7 @@
     <string name="phone_shizuku_no_permission">Headlink still needs permission</string>
     <string name="phone_ready">Ready</string>
     <string name="phone_bt_unsupported">Requires Android 12 or later</string>
-    <string name="phone_bt_todo">Open by itself when the car Bluetooth connects</string>
+    <string name="phone_bt_todo">Optional, off. Useful if your head unit keeps looking for Wi‑Fi after it starts</string>
     <string name="phone_bt_ok">Opens by itself with %1$s</string>
     <string name="phone_mic_ok">Voice commands from the car</string>
     <string name="phone_mic_todo">For voice commands</string>
@@ -182,4 +182,7 @@
     <string name="phone_row_calls">Voice calls</string>
     <string name="phone_calls_ok">Call your contacts by voice from the car</string>
     <string name="phone_calls_todo">Allow contacts and calls to call by voice</string>
+    <string name="phone_row_startup_music">Startup music</string>
+    <string name="phone_startup_music_on">Synth theme in the car when it connects</string>
+    <string name="phone_startup_music_off">Off: the car connects in silence</string>
 </resources>
