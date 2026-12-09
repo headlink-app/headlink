@@ -67,7 +67,8 @@
 
     <application
         android:label="@string/app_name"
-        android:icon="@android:drawable/ic_menu_compass"
+        android:icon="@mipmap/ic_launcher"
+        android:roundIcon="@mipmap/ic_launcher_round"
         android:allowBackup="false">
 
         <!-- Transparente, en el display del auto mientras se escucha una orden de voz (la app queda en primer plano). -->
