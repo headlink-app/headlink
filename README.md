@@ -29,7 +29,7 @@ Spotify, anything you have installed. It works over **USB or Wi‑Fi**, while yo
   touch, pinch-to-zoom and an on-screen keyboard.
 - **Split screen**: two apps side by side (navigation + music), ⅓ · ½ · ⅔ divider.
 - **Car dashboard**: now playing with album art and controls, turn-by-turn card from Maps/Waze, app dock, themes.
-- **Voice from the car**: "navigate to…", "open Spotify", "read my messages"; messages read aloud with voice reply.
+- **Voice from the car**: "navigate to…", "open Spotify", "read my messages", "call Ana" (asks before calling); messages read aloud with voice reply.
 - **Phone screen off**: everything is controlled from the head unit; nothing to touch on the phone while driving.
 - **USB or Wi‑Fi**: Wi‑Fi uses a dedicated Wi‑Fi Direct network, so your phone keeps its own internet. H.264 at
   30 fps with near-zero latency.

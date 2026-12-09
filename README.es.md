@@ -30,7 +30,7 @@ Waze, YouTube, Spotify, lo que tengas instalado. Funciona por **USB o Wi‑Fi**,
 - **Pantalla dividida**: dos apps lado a lado (navegación + música), divisor ⅓ · ½ · ⅔.
 - **Panel del auto**: lo que está sonando con carátula y controles, tarjeta de giro a giro de Maps/Waze, dock de apps,
   temas.
-- **Voz desde el auto**: «navegar a…», «abre Spotify», «lee mis mensajes»; mensajes leídos en voz alta con respuesta
+- **Voz desde el auto**: «navegar a…», «abre Spotify», «lee mis mensajes», «llama a Ana» (pregunta antes de llamar); mensajes leídos en voz alta con respuesta
   por voz.
 - **Pantalla del teléfono apagada**: todo se controla desde el radio; no hay nada que tocar en el teléfono mientras
   manejas.

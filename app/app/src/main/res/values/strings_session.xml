@@ -40,4 +40,6 @@
     <string name="session_place_home">Home</string>
     <string name="session_place_work">Work</string>
     <string name="session_calendar_with_brand">%1$s (%2$s)</string>
+    <string name="session_calls_permission">To call by voice, allow contacts and calls in Headlink on the phone (Voice calls row)</string>
+    <string name="session_call_failed">Couldn\'t call %1$s</string>
 </resources>

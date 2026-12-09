@@ -179,4 +179,7 @@
         <item quantity="one">%1$d line</item>
         <item quantity="other">%1$d lines</item>
     </plurals>
+    <string name="phone_row_calls">Voice calls</string>
+    <string name="phone_calls_ok">Call your contacts by voice from the car</string>
+    <string name="phone_calls_todo">Allow contacts and calls to call by voice</string>
 </resources>

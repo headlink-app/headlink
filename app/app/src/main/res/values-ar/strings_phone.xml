@@ -183,4 +183,7 @@
         <item quantity="many">%1$d سطرًا</item>
         <item quantity="other">%1$d سطر</item>
     </plurals>
+    <string name="phone_row_calls">المكالمات الصوتية</string>
+    <string name="phone_calls_ok">اتصل بجهات اتصالك بالصوت من السيارة</string>
+    <string name="phone_calls_todo">اسمح بالوصول إلى جهات الاتصال والمكالمات للاتصال بالصوت</string>
 </resources>

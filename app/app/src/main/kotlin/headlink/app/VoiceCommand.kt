@@ -26,6 +26,8 @@ sealed interface VoiceCommand {
     data class Reply(val text: String?) : VoiceCommand
     /** Activar o desactivar la lectura automática de los mensajes que llegan («no leas mis mensajes»). */
     data class AutoRead(val on: Boolean) : VoiceCommand
+    /** Llamar a un contacto o a un número («llama a Ana», «llama al 987 654 321»); [who] tal como se dijo. */
+    data class Call(val who: String) : VoiceCommand
     data class Unknown(val text: String) : VoiceCommand
 
     enum class MediaAction { PLAY, PAUSE, NEXT, PREVIOUS }
@@ -67,9 +69,15 @@ sealed interface VoiceCommand {
         )
         private val REPLY = Regex("^(?:responde|responder|respondele|contesta|contestar|contestale)(?: (?:el|al|ese) (?:mensaje|ultimo mensaje|chat))?$")
         private val REPLY_THAT = Regex("^(?:si )?(?:dile|decile|responde|respondele|responder|contesta|contestale|escribele|manda|mandale|envia|enviale)(?: (?:un mensaje|mensaje))? que (.+)$")
+        private val CALL = Regex(
+            "^(?:llama|llamar|llamale|llamalo|llamala|marca|marcar|marcale|telefonea|telefonear|" +
+                "(?:haz|hacer|has|realiza|realizar) (?:una )?llamada|llamada|comunicame|comunicate|conectame)" +
+                "(?: (?:a|al|a la|con|con el|con la|para))? (.+)$",
+        )
         private val YES = setOf(
             "si", "si claro", "claro", "dale", "ok", "okay", "bueno", "va", "correcto", "por supuesto", "afirmativo", "yes",
             "responde", "responder", "respondele", "contesta", "contestar", "si responde", "si responder", "si quiero", "quiero responder",
+            "llama", "llamalo", "llamala", "llamale", "si llama", "si llamalo", "si llamala",
             "envia", "envialo", "enviar", "enviarlo", "mandalo", "manda", "mandar", "si envialo", "si mandalo", "si envia", "si manda",
         )
         private val NO = setOf("no", "no gracias", "nada", "cancela", "cancelar", "no lo envies", "no envies", "no mandes", "deja", "dejalo", "olvidalo", "ahora no", "luego")
@@ -124,6 +132,7 @@ sealed interface VoiceCommand {
             if (READ_MESSAGES.matches(text)) return ReadMessages
             if (REPLY.matches(text)) return Reply(null)
             replyThat(spoken)?.let { return Reply(it) }
+            CALL.find(text)?.let { return Call(original(spoken, it.groupValues[1].trim())) }
             if (text in HOME_WORDS) return GoPlace(Places.HOME)
             if (text in WORK_WORDS) return GoPlace(Places.WORK)
             NAV.find(text)?.let { m ->

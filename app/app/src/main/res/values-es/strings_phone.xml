@@ -179,4 +179,7 @@
         <item quantity="one">%1$d línea</item>
         <item quantity="other">%1$d líneas</item>
     </plurals>
+    <string name="phone_row_calls">Llamadas por voz</string>
+    <string name="phone_calls_ok">Llama a tus contactos por voz desde el auto</string>
+    <string name="phone_calls_todo">Permite contactos y llamadas para llamar por voz</string>
 </resources>

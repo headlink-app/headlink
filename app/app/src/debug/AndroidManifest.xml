@@ -21,5 +21,14 @@
                 <action android:name="headlink.app.DEBUG_DEMO" />
             </intent-filter>
         </receiver>
+        <!-- Frases de voz por adb, sin micrófono, y llamadas en modo prueba (ver DebugVoiceReceiver). -->
+        <receiver
+            android:name=".DebugVoiceReceiver"
+            android:exported="true"
+            android:permission="android.permission.DUMP">
+            <intent-filter>
+                <action android:name="headlink.app.DEBUG_VOICE" />
+            </intent-filter>
+        </receiver>
     </application>
 </manifest>

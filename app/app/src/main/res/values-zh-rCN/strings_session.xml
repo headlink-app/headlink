@@ -40,4 +40,6 @@
     <string name="session_place_home">家</string>
     <string name="session_place_work">公司</string>
     <string name="session_calendar_with_brand">%1$s（%2$s）</string>
+    <string name="session_calls_permission">要语音拨打电话，请在手机上允许 Headlink 访问联系人和通话（“语音通话”一项）</string>
+    <string name="session_call_failed">无法拨打给 %1$s</string>
 </resources>

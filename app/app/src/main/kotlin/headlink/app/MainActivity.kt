@@ -13,6 +13,7 @@ import android.graphics.Color
 import android.graphics.drawable.GradientDrawable
 import android.hardware.usb.UsbAccessory
 import android.hardware.usb.UsbManager
+import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.os.Handler
@@ -48,6 +49,7 @@ class MainActivity : Activity() {
     private lateinit var shizuku: PhoneUi.Row
     private lateinit var bluetooth: PhoneUi.Row
     private lateinit var mic: PhoneUi.Row
+    private lateinit var calls: PhoneUi.Row
     private lateinit var music: PhoneUi.Row
     private lateinit var places: PhoneUi.Row
     private lateinit var log: PhoneUi.Row
@@ -92,6 +94,7 @@ class MainActivity : Activity() {
                 bluetooth = row(R.drawable.ic_bluetooth, tr(R.string.phone_row_autostart)) { onBluetooth() }.also { addView(it.view) }
                 mic = row(R.drawable.ic_mic, tr(R.string.phone_row_mic)) { requestPermissions(arrayOf(Manifest.permission.RECORD_AUDIO), 2) }
                     .also { addView(it.view) }
+                calls = row(R.drawable.ic_call, tr(R.string.phone_row_calls)) { onCallsRow() }.also { addView(it.view) }
                 music = row(R.drawable.ic_music, tr(R.string.phone_row_music), divider = false) {
                     startActivity(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS))
                 }.also { addView(it.view) }
@@ -190,6 +193,21 @@ class MainActivity : Activity() {
         super.onDestroy()
     }
 
+    /**
+     * Permisos de «llama a Ana». Si Android ya no muestra el diálogo (se negó dos veces), se abren los ajustes de la
+     * app para darlos a mano.
+     */
+    private fun onCallsRow() {
+        if (Contacts.allowed(this)) return
+        val ask = Contacts.PERMISSIONS.filter { checkSelfPermission(it) != PackageManager.PERMISSION_GRANTED }
+        if (ask.all { getSharedPreferences(PREFS_ASKED, MODE_PRIVATE).getBoolean(it, false) && !shouldShowRequestPermissionRationale(it) }) {
+            startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", packageName, null)))
+            return
+        }
+        getSharedPreferences(PREFS_ASKED, MODE_PRIVATE).edit().apply { ask.forEach { putBoolean(it, true) } }.apply()
+        requestPermissions(ask.toTypedArray(), REQUEST_CALLS)
+    }
+
     override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults)
         refresh()
@@ -263,6 +281,8 @@ class MainActivity : Activity() {
         } else {
             mic.update(tr(R.string.phone_mic_todo), State.TODO, tr(R.string.phone_action_allow))
         }
+        if (Contacts.allowed(this)) calls.update(tr(R.string.phone_calls_ok), State.OK)
+        else calls.update(tr(R.string.phone_calls_todo), State.TODO, tr(R.string.phone_action_allow))
         if (MediaControl.hasAccess(this)) music.update(tr(R.string.phone_music_ok), State.OK)
         else music.update(tr(R.string.phone_music_todo), State.TODO, tr(R.string.phone_action_allow))
         places.update(placesDetail(), State.OFF, tr(R.string.phone_action_edit))
@@ -560,5 +580,8 @@ class MainActivity : Activity() {
         const val REFRESH_MS = 1_000L
         const val LOG_PREVIEW = 80
         const val REQUEST_BLUETOOTH = 3
+        const val REQUEST_CALLS = 4
+        /** Permisos ya pedidos alguna vez (para saber si Android dejó de mostrar el diálogo). */
+        const val PREFS_ASKED = "permissions_asked"
     }
 }

@@ -178,4 +178,7 @@
     <plurals name="phone_compat_lines">
         <item quantity="other">%1$d 行</item>
     </plurals>
+    <string name="phone_row_calls">语音通话</string>
+    <string name="phone_calls_ok">在车上用语音拨打联系人</string>
+    <string name="phone_calls_todo">允许访问联系人和通话以语音拨打</string>
 </resources>

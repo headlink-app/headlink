@@ -113,6 +113,8 @@ class CarDisplay(private val context: Context, private val encoder: VideoEncoder
         main.postDelayed(statsTick, STATS_MS)
         CarMessages.startSession { c -> main.post { onNewMessage(c) } }
         CarNavigation.resetLog()
+        // Solo lo usa DebugVoiceReceiver (versión debug): una frase como si se hubiera dicho, sin micrófono.
+        debugVoice = { text -> main.post { if (!closed) { voice?.stop(); onVoiceResult(text) } } }
         SessionLog.log("Pantalla del auto: display ${virtualDisplay.display.displayId} ${encoder.width}x${encoder.height} @${dpi}dpi")
     }
 
@@ -368,6 +370,7 @@ class CarDisplay(private val context: Context, private val encoder: VideoEncoder
             VoiceCommand.Split -> onMode("split")
             VoiceCommand.ReadMessages -> readMessages()
             is VoiceCommand.AutoRead -> setAutoRead(command.on)
+            is VoiceCommand.Call -> callContact(command.who)
             is VoiceCommand.Reply -> lastConversation?.let { c ->
                 if (command.text != null) confirmReply(c, command.text) else dictateReply(c)
             } ?: notice(context.tr(R.string.session_no_message_to_reply, READ_MESSAGES_COMMAND))
@@ -570,6 +573,53 @@ class CarDisplay(private val context: Context, private val encoder: VideoEncoder
                 }
             }
         }
+    }
+
+    // ---- Llamadas por voz («llama a Ana»): contactos del teléfono + Telecom, sin Shizuku ----
+
+    private fun callContact(who: String) {
+        if (!Contacts.allowed(context)) return notice(context.tr(R.string.session_calls_permission))
+        stopDialog()
+        ContactMatch.number(who)?.let { return confirmCall(who, it) }
+        val contacts = Contacts.withPhone(context)
+        val names = ContactMatch.best(who, contacts.map { it.name })
+        SessionLog.log("Llamada: «$who» → ${names.size} contacto(s)")
+        fun numberOf(name: String) = contacts.first { it.name == name }.number
+        inDialog = true
+        // voz: queda en español (diálogo hablado de la llamada)
+        when {
+            names.isEmpty() -> say("No encontré a $who en tus contactos", "No encontré a «$who» en tus contactos") { endDialog() }
+            names.size == 1 -> confirmCall(names[0], numberOf(names[0]))
+            else -> {
+                val options = names.take(MAX_CALL_OPTIONS)
+                val shown = "¿A cuál? · " + options.mapIndexed { i, n -> "${i + 1}. $n" }.joinToString(" · ")
+                say("Tengo varios: ${options.joinToString(", ")}. ¿A cuál llamo?", shown) {
+                    ask(shown) { answer ->
+                        val pick = answer?.let { ContactMatch.pick(it, options) }
+                        if (pick == null) say("No te entendí. No llamé a nadie", "Llamada cancelada") { endDialog() }
+                        else placeCall(pick, numberOf(pick)) // ya lo eligió por su nombre: sin otra pregunta
+                    }
+                }
+            }
+        }
+    }
+
+    /** Repite a quién y pide un «sí»: un error del reconocedor no termina en una llamada a otra persona. */
+    private fun confirmCall(name: String, number: String) {
+        inDialog = true
+        val shown = "¿Llamar a $name? · «sí» / «no»" // voz: queda en español
+        say("¿Llamo a $name?", shown) {
+            ask(shown) { answer ->
+                if (answer != null && VoiceCommand.answer(answer) == VoiceCommand.Answer.YES) placeCall(name, number)
+                else say("No llamé", "Llamada cancelada") { endDialog() }
+            }
+        }
+    }
+
+    private fun placeCall(name: String, number: String) {
+        endDialog()
+        SessionLog.log("Llamada: a un contacto")
+        if (!Contacts.call(context, number)) notice(context.tr(R.string.session_call_failed, name))
     }
 
     /** Termina la lectura actual y sigue con la siguiente conversación en cola, si hay. */
@@ -1486,6 +1536,7 @@ class CarDisplay(private val context: Context, private val encoder: VideoEncoder
     override fun close() {
         if (closed) return
         closed = true
+        debugVoice = null
         main.removeCallbacks(statsTick)
         quietly { context.unregisterReceiver(screenOff) }
         statsWindow?.close()
@@ -1519,6 +1570,8 @@ class CarDisplay(private val context: Context, private val encoder: VideoEncoder
     }
 
     companion object {
+        /** Pruebas de la versión debug: recibe una frase como si viniera del micrófono (ver DebugVoiceReceiver). */
+        @Volatile var debugVoice: ((String) -> Unit)? = null
         /** 1920×720 a 240 dpi = 1280×480 dp: botones grandes para una pantalla de auto. */
         const val DEFAULT_DPI = 240
         /** Acciones de toque que se reenvían a las apps (con varios dedos: POINTER_DOWN/UP). */
@@ -1544,6 +1597,8 @@ class CarDisplay(private val context: Context, private val encoder: VideoEncoder
         const val VOICE_ECHO_MS = 700L
         /** Pausa entre la lectura de una conversación y la siguiente. */
         const val MESSAGE_GAP_MS = 800L
+        /** Contactos que se ofrecen como máximo cuando el nombre encaja con varios. */
+        const val MAX_CALL_OPTIONS = 3
         /** Orden hablada que se sugiere en los avisos. // voz: queda en español */
         const val READ_MESSAGES_COMMAND = "lee mis mensajes"
 

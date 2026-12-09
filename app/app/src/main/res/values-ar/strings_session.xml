@@ -40,4 +40,6 @@
     <string name="session_place_home">المنزل</string>
     <string name="session_place_work">العمل</string>
     <string name="session_calendar_with_brand">%1$s (%2$s)</string>
+    <string name="session_calls_permission">للاتصال بالصوت، اسمح لـ Headlink بالوصول إلى جهات الاتصال والمكالمات على الهاتف (خيار «المكالمات الصوتية»)</string>
+    <string name="session_call_failed">تعذّر الاتصال بـ %1$s</string>
 </resources>

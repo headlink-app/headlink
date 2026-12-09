@@ -181,4 +181,7 @@
         <item quantity="many">%1$d строк</item>
         <item quantity="other">%1$d строки</item>
     </plurals>
+    <string name="phone_row_calls">Голосовые звонки</string>
+    <string name="phone_calls_ok">Звоните контактам голосом из машины</string>
+    <string name="phone_calls_todo">Разрешите доступ к контактам и звонкам, чтобы звонить голосом</string>
 </resources>

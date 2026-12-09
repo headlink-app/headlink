@@ -40,4 +40,6 @@
     <string name="session_place_home">Casa</string>
     <string name="session_place_work">Trabajo</string>
     <string name="session_calendar_with_brand">%1$s (%2$s)</string>
+    <string name="session_calls_permission">Para llamar por voz, permite contactos y llamadas en Headlink, en el teléfono (fila Llamadas por voz)</string>
+    <string name="session_call_failed">No se pudo llamar a %1$s</string>
 </resources>

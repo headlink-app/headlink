@@ -40,4 +40,6 @@
     <string name="session_place_home">Дом</string>
     <string name="session_place_work">Работа</string>
     <string name="session_calendar_with_brand">%1$s (%2$s)</string>
+    <string name="session_calls_permission">Чтобы звонить голосом, разрешите Headlink доступ к контактам и звонкам на телефоне (пункт «Голосовые звонки»)</string>
+    <string name="session_call_failed">Не удалось позвонить: %1$s</string>
 </resources>
