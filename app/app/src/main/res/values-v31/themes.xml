@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Pantalla de arranque: el casco del ícono (sin la cuadrícula) sobre el fondo oscuro de la marca. -->
+    <style name="Theme.Headlink" parent="android:Theme.DeviceDefault.Light.DarkActionBar">
+        <item name="android:windowSplashScreenBackground">#020805</item>
+        <item name="android:windowSplashScreenAnimatedIcon">@drawable/ic_launcher_foreground</item>
+    </style>
+</resources>

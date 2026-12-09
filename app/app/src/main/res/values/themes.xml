@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!--
+        El mismo tema que Android le pone a una app sin tema (la interfaz se arma en código, PhoneUi). Existe para que
+        Android 12+ (values-v31) muestre la pantalla de arranque con la marca.
+    -->
+    <style name="Theme.Headlink" parent="android:Theme.DeviceDefault.Light.DarkActionBar" />
+</resources>

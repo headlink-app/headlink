@@ -21,6 +21,7 @@ import android.os.Looper
 import android.provider.Settings
 import android.view.Gravity
 import android.widget.EditText
+import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
 import headlink.app.MirrorService.Companion.accessoryExtra
@@ -81,8 +82,13 @@ class MainActivity : Activity() {
         justCreated = true
         SessionLog.init(this)
         setContentView(screen {
-            addView(text("Headlink", 30f, bold = true))
-            addView(text("Jetour X70 Plus", 15f, PhoneUi.MUTED).apply { setPadding(0, dp(2), 0, dp(16)) })
+            // Logo horizontal como título (sin modelo de auto: la app sirve para cualquier radio CarbitLink/EasyConn).
+            addView(ImageView(this@MainActivity).apply {
+                setImageResource(R.drawable.logo_headlink)
+                contentDescription = getString(R.string.app_name)
+                adjustViewBounds = true
+                scaleType = ImageView.ScaleType.FIT_START
+            }, LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, dp(64)).apply { bottomMargin = dp(12) })
             addView(statusCard(), PhoneUi.matchWidth())
 
             addView(section(tr(R.string.phone_section_settings)))
