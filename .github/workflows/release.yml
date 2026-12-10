@@ -25,7 +25,7 @@ jobs:
         with:
           # El valor por defecto («tools platform-tools») falla: el paquete «tools» ya no existe en cmdline-tools 16.
           packages: platform-tools
-      - uses: gradle/actions/setup-gradle@v4
+      - uses: gradle/actions/setup-gradle@v6
       - name: Keystore
         env:
           SIGNING_KEYSTORE_BASE64: ${{ secrets.SIGNING_KEYSTORE_BASE64 }}
