@@ -40,6 +40,8 @@ Waze, YouTube, Spotify, lo que tengas instalado. Funciona por **USB o Wi‑Fi**,
 - **Modo básico sin Shizuku**: panel, música, tarjeta de navegación, mensajes y voz.
 - **Pensado para desarrolladores**: el simulador `fake-car` permite desarrollar y probar sin auto.
 
+<img src="docs/media/split-screen.jpg" alt="Pantalla dividida en el auto: Spotify a la izquierda y la vista previa de la ruta de Google Maps a la derecha" width="720">
+
 ## Cómo funciona
 
 ```

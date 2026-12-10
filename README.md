@@ -37,6 +37,8 @@ Spotify, anything you have installed. It works over **USB or Wi‑Fi**, while yo
 - **Basic mode without Shizuku**: dashboard, music, navigation card, messages and voice.
 - **Developer friendly**: a `fake-car` simulator lets you develop and test without a car.
 
+<img src="docs/media/split-screen.jpg" alt="Split screen on the car: Spotify on the left, Google Maps route preview on the right" width="720">
+
 ## How it works
 
 ```

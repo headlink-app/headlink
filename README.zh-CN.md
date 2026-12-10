@@ -31,6 +31,8 @@
 - **无需 Shizuku 的基础模式**：仪表盘、音乐、导航卡片、消息和语音。
 - **对开发者友好**：`fake-car` 模拟器让你无需真车即可开发和测试。
 
+<img src="docs/media/split-screen.jpg" alt="车机分屏：左侧是 Spotify，右侧是 Google 地图路线预览" width="720">
+
 ## 工作原理
 
 ```
