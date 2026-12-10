@@ -1,6 +1,7 @@
 name: Release
 
-# Creates a release with the signed APK when a `vX.Y.Z` tag is pushed (`vX.Y.Z-beta.N` → pre-release).
+# Creates a release with the signed APK when a `vX.Y.Z` tag is pushed. `vX.Y.Z-rcN` tags are marked Latest until the
+# first final release exists, and pre-release after that.
 # Required secrets: SIGNING_KEYSTORE_BASE64, SIGNING_STORE_PASSWORD, SIGNING_KEY_ALIAS, SIGNING_KEY_PASSWORD.
 on:
   push:
@@ -67,5 +68,10 @@ jobs:
           { cat "$notes"; echo; echo "## Checksums"; echo; echo '```'; echo "$(basename "$apk")  SHA-256 $sha";
             echo "signing certificate  SHA-256 $cert"; echo '```'; echo;
             echo "How to verify: [SECURITY.md](https://github.com/headlink-app/headlink/blob/main/SECURITY.md#verifying-a-release-apk)."; } > "$RUNNER_TEMP/notes.md"
-          gh release create "$TAG" "$apk" --title "Headlink $TAG" --notes-file "$RUNNER_TEMP/notes.md" \
-            $([[ "$TAG" == *-* ]] && echo --prerelease)
+          # vX.Y.Z-rcN: Latest until a final release (vX.Y.Z) exists; pre-release after that.
+          kind=--latest
+          if [[ "$TAG" == *-* ]]; then
+            finals=$(gh release list --limit 100 --json tagName --jq '[.[] | select(.tagName | contains("-") | not)] | length')
+            [ "$finals" = 0 ] || kind=--prerelease
+          fi
+          gh release create "$TAG" "$apk" --title "Headlink $TAG" --notes-file "$RUNNER_TEMP/notes.md" $kind
