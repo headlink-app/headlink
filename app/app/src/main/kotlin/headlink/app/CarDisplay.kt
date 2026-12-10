@@ -85,7 +85,6 @@ class CarDisplay(private val context: Context, private val encoder: VideoEncoder
             updateStats()
             watchEncoder()
             watchEmpty()
-            watchPanelTouchWake()
             main.postDelayed(this, STATS_MS)
         }
     }
@@ -1319,20 +1318,6 @@ class CarDisplay(private val context: Context, private val encoder: VideoEncoder
             if (svc == null || closed) return@withService
             binderThread.execute { quietly { svc.wake() } }
             panelOff(svc)
-        }
-    }
-
-    /**
-     * Con el panel apagado, dejar el dedo en el lector de huella lo enciende (lo detecta el servicio de Shizuku, ver
-     * [PanelTouchWake]); aquí solo se entera la app para que el botón de encendido vuelva a apagarlo a la primera.
-     */
-    private fun watchPanelTouchWake() {
-        if (!panelIsOff) return
-        appCall { svc ->
-            if (svc.takePanelTouchWake()) {
-                panelIsOff = false
-                SessionLog.log("Lector de huella: se enciende la pantalla del teléfono (el auto sigue)")
-            }
         }
     }
 

@@ -54,9 +54,9 @@ class SplitScreen(
     /** El divisor se soltó contra un borde: la app de ese lado (`slot`) pasa a pantalla completa. */
     private val onFullscreen: (slot: Int) -> Unit,
     /** 🎤: orden de voz; tocar el panel de voz la cancela. */
-    onVoice: () -> Unit,
+    private val onVoice: () -> Unit,
     onVoiceCancel: () -> Unit,
-    onHome: () -> Unit,
+    private val onHome: () -> Unit,
 ) : FrameLayout(context) {
 
     private val holders = HashMap<Int, FrameLayout>()
@@ -68,7 +68,8 @@ class SplitScreen(
     private var dividerX = 0f
     private var ballCy = -1f
     private val ball: View
-    private val menu: LinearLayout
+    private lateinit var menu: LinearLayout
+    private var menuLanguage = AppLocale.chosen(context)
     private val style = BallStyle(context, resources.displayMetrics.density)
     private var expanded = false
     private val grip: TextView
@@ -120,7 +121,21 @@ class SplitScreen(
         val size = dp(BallStyle.BALL_DP)
         controls = FrameLayout(context).apply { clipChildren = false }
         // Arriba: lo de cada lado en su costado (cambiar app, atrás) y Cerrar al centro. Abajo: lo que afecta a ambos.
-        menu = style.menu(listOf(
+        menu = buildMenu()
+        controls.addView(menu, LayoutParams(style.menuWidth(5), style.menuHeight(2), Gravity.TOP or Gravity.CENTER_HORIZONTAL))
+        ball = style.ball().apply { setOnTouchListener(DragOrTap { expand() }) }
+        // Fuera de los botones los toques siguen llegando a los paneles.
+        addView(controls, LayoutParams(style.menuWidth(5), style.menuHeight(2), Gravity.TOP or Gravity.START))
+        addView(ball, LayoutParams(size, size, Gravity.TOP or Gravity.START))
+        addView(voicePanel.also { it.visibility = GONE }, LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT, Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL)
+            .apply { bottomMargin = dp(16) })
+        controls.addOnLayoutChangeListener { _, _, _, _, _, _, _, _, _ ->
+            holders[LEFT]?.let { if (it.width > 0) placeOnDivider(it.right + DIVIDER_PX / 2f) }
+        }
+    }
+
+    private fun buildMenu(): LinearLayout =
+        style.menu(listOf(
             listOf(
                 BallStyle.Item(R.drawable.ic_apps, context.tr(R.string.car_app_left)) { togglePicker(LEFT) },
                 BallStyle.Item(R.drawable.ic_back, context.tr(R.string.car_back_left), keepOpen = true) { onBack(LEFT) },
@@ -137,21 +152,22 @@ class SplitScreen(
             if (!item.keepOpen) collapse()
             item.action()
         }.apply { visibility = INVISIBLE }
-        controls.addView(menu, LayoutParams(style.menuWidth(5), style.menuHeight(2), Gravity.TOP or Gravity.CENTER_HORIZONTAL))
-        ball = style.ball().apply { setOnTouchListener(DragOrTap { expand() }) }
-        // Fuera de los botones los toques siguen llegando a los paneles.
-        addView(controls, LayoutParams(style.menuWidth(5), style.menuHeight(2), Gravity.TOP or Gravity.START))
-        addView(ball, LayoutParams(size, size, Gravity.TOP or Gravity.START))
-        addView(voicePanel.also { it.visibility = GONE }, LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT, Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL)
-            .apply { bottomMargin = dp(16) })
-        controls.addOnLayoutChangeListener { _, _, _, _, _, _, _, _, _ ->
-            holders[LEFT]?.let { if (it.width > 0) placeOnDivider(it.right + DIVIDER_PX / 2f) }
-        }
+
+    /** El idioma se cambia en el teléfono con el auto conectado: los textos del menú se rehacen al abrirlo. */
+    private fun refreshLanguage() {
+        val language = AppLocale.chosen(context)
+        if (language == menuLanguage) return
+        menuLanguage = language
+        val old = menu
+        menu = buildMenu().also { it.pivotX = old.pivotX; it.pivotY = old.pivotY }
+        controls.removeView(old)
+        controls.addView(menu, 0, LayoutParams(style.menuWidth(5), style.menuHeight(2), Gravity.TOP or Gravity.CENTER_HORIZONTAL))
     }
 
     private fun expand() {
         if (expanded) return
         expanded = true
+        refreshLanguage()
         ball.animate().alpha(0f).scaleX(0.6f).scaleY(0.6f).setDuration(ANIM_MS / 2)
             .withEndAction { if (expanded) ball.visibility = INVISIBLE }.start()
         // La cápsula crece desde la bolita y los botones aparecen del centro hacia afuera.

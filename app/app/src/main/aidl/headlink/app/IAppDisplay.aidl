@@ -67,8 +67,5 @@ interface IAppDisplay {
     // Toque con varios dedos (pellizco): action con índice (MotionEvent), un id y posición por dedo.
     // target: slot del display (0 = pantalla completa, 1/2 = dividida) o -1 = espejo del teléfono.
     oneway void touchPointers(int target, int action, in int[] ids, in float[] xs, in float[] ys, long downTime) = 30;
-    // true (una vez) si el panel se encendió porque el usuario dejó el dedo en el lector de huella con el panel
-    // apagado (ver PanelTouchWake); la app lo consulta para saber que el panel ya no está apagado.
-    boolean takePanelTouchWake() = 31;
     void destroy() = 16777114;
 }

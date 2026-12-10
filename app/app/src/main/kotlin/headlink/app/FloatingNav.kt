@@ -69,13 +69,16 @@ class FloatingNav(
     private val root = FrameLayout(ctx).apply { clipChildren = false; clipToPadding = false }
     private val ball = style.ball().apply { setOnTouchListener(DragOrTap { expand() }) }
 
-    /** Inicio y Voz | Cerrar | Atrás y Dividir. */
-    private val menu = style.menu(listOf(listOf(
-        BallStyle.Item(R.drawable.ic_home, context.tr(R.string.car_home)) { onHome() },
-        BallStyle.Item(R.drawable.ic_mic, context.tr(R.string.car_voice), accent = true) { onVoice() },
-        BallStyle.Item(R.drawable.ic_close, context.tr(R.string.car_close)) {},
-        BallStyle.Item(R.drawable.ic_back, context.tr(R.string.car_back), keepOpen = true) { onBack() },
-        BallStyle.Item(R.drawable.ic_split, context.tr(R.string.car_split)) { onSplit() },
+    /** Inicio y Voz | Cerrar | Atrás y Dividir. Se rehace al abrirla si cambió el idioma ([refreshLanguage]). */
+    private var menu = buildMenu()
+    private var menuLanguage = AppLocale.chosen(ctx)
+
+    private fun buildMenu() = style.menu(listOf(listOf(
+        BallStyle.Item(R.drawable.ic_home, ctx.tr(R.string.car_home)) { onHome() },
+        BallStyle.Item(R.drawable.ic_mic, ctx.tr(R.string.car_voice), accent = true) { onVoice() },
+        BallStyle.Item(R.drawable.ic_close, ctx.tr(R.string.car_close)) {},
+        BallStyle.Item(R.drawable.ic_back, ctx.tr(R.string.car_back), keepOpen = true) { onBack() },
+        BallStyle.Item(R.drawable.ic_split, ctx.tr(R.string.car_split)) { onSplit() },
     ))) { item ->
         if (!item.keepOpen) collapse()
         item.action()
@@ -154,6 +157,7 @@ class FloatingNav(
     private fun expand() {
         if (expanded) return
         expanded = true
+        refreshLanguage()
         place()
         update()
         ball.animate().alpha(0f).scaleX(0.6f).scaleY(0.6f).setDuration(BallStyle.ANIM_MS / 2)
@@ -253,6 +257,17 @@ class FloatingNav(
         root.removeCallbacks(ticker)
         root.removeCallbacks(idle)
         quietly { wm.removeView(root) }
+    }
+
+    /** El idioma se cambia en el teléfono con el auto conectado: los textos del menú se rehacen al abrirlo. */
+    private fun refreshLanguage() {
+        val language = AppLocale.chosen(ctx)
+        if (language == menuLanguage) return
+        menuLanguage = language
+        val index = root.indexOfChild(menu)
+        root.removeView(menu)
+        menu = buildMenu()
+        root.addView(menu, index, FrameLayout.LayoutParams(menuW, menuH, Gravity.CENTER))
     }
 
     private fun dp(v: Int) = (v * density).toInt()
