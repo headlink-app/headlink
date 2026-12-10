@@ -21,7 +21,7 @@ jobs:
         with:
           distribution: temurin
           java-version: 21
-      - uses: android-actions/setup-android@v3
+      - uses: android-actions/setup-android@v4
         with:
           # El valor por defecto («tools platform-tools») falla: el paquete «tools» ya no existe en cmdline-tools 16.
           packages: platform-tools
