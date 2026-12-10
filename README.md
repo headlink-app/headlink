@@ -33,7 +33,7 @@ Spotify, anything you have installed. It works over **USB or Wi‑Fi**, while yo
 - **Phone screen off**: everything is controlled from the head unit; nothing to touch on the phone while driving.
 - **USB or Wi‑Fi**: Wi‑Fi uses a dedicated Wi‑Fi Direct network, so your phone keeps its own internet. H.264 at
   30 fps with near-zero latency.
-- **Starts by itself** when the phone connects to the car's Bluetooth.
+- **Startup animation** with a short synth theme when the car connects (the music can be turned off).
 - **Basic mode without Shizuku**: dashboard, music, navigation card, messages and voice.
 - **Developer friendly**: a `fake-car` simulator lets you develop and test without a car.
 
@@ -64,9 +64,10 @@ its dashboard and your apps on a virtual display the size of the car screen.
 1. Download the latest APK from [Releases](https://github.com/headlink-app/headlink/releases) and install it.
 2. Open Headlink and accept the permissions. Optionally set up Shizuku with the in-app guide.
 3. **USB:** plug the phone into the car. **Wi‑Fi:** in the head unit's Wi‑Fi settings, join the
-   `DIRECT-hl-Headlink-XXXX` network once (its password is shown in the app's log), then open the Carbit app on the
+   `DIRECT-hl-Headlink-XXXX` network once (name and password are under **Wi‑Fi network for the car**), then open the Carbit app on the
    head unit.
-4. Optional: link **Auto start** with your car's Bluetooth so Headlink opens by itself.
+4. Optional, off by default: link **Auto start** with your car's Bluetooth so Headlink opens by itself (useful if
+   your head unit keeps looking for Wi‑Fi after it boots).
 
 > [!TIP]
 > **Wi‑Fi: open Headlink before starting the car.** Head units look for known networks right after booting and then

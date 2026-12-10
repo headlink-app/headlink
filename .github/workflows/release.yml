@@ -9,6 +9,11 @@ on:
 permissions:
   contents: write
 
+env:
+  # SHA-256 of the Headlink signing certificate (also in SECURITY.md). The release fails if the APK is signed with
+  # anything else.
+  EXPECTED_CERT: aa89d9106fcfc189f75bfe1d8341864dc8b961be5651600f3c4198a1d651ca2b
+
 jobs:
   release:
     runs-on: ubuntu-latest
@@ -48,7 +53,19 @@ jobs:
       - name: GitHub release
         env:
           GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
         run: |
-          gh release create "${{ github.ref_name }}" "$RUNNER_TEMP"/headlink-*.apk \
-            --title "Headlink ${{ github.ref_name }}" --generate-notes \
-            $([[ "${{ github.ref_name }}" == *-* ]] && echo --prerelease)
+          # Notes: docs/releases/<tag>.md, or the one of its final version (v0.1.0-rc1 → v0.1.0.md), plus checksums.
+          notes=../docs/releases/$TAG.md
+          [ -f "$notes" ] || notes=../docs/releases/${TAG%%-*}.md
+          [ -f "$notes" ] || { echo "::error::write docs/releases/$TAG.md first"; exit 1; }
+          apk=$(ls "$RUNNER_TEMP"/headlink-*.apk)
+          sha=$(sha256sum "$apk" | cut -d' ' -f1)
+          apksigner=$(ls -d "$ANDROID_HOME"/build-tools/*/ | sort -V | tail -1)apksigner
+          cert=$("$apksigner" verify --print-certs "$apk" | sed -n 's/.*SHA-256 digest: //p' | head -1)
+          [ "$cert" = "$EXPECTED_CERT" ] || { echo "::error::APK signed with an unexpected certificate: $cert"; exit 1; }
+          { cat "$notes"; echo; echo "## Checksums"; echo; echo '```'; echo "$(basename "$apk")  SHA-256 $sha";
+            echo "signing certificate  SHA-256 $cert"; echo '```'; echo;
+            echo "How to verify: [SECURITY.md](https://github.com/headlink-app/headlink/blob/main/SECURITY.md#verifying-a-release-apk)."; } > "$RUNNER_TEMP/notes.md"
+          gh release create "$TAG" "$apk" --title "Headlink $TAG" --notes-file "$RUNNER_TEMP/notes.md" \
+            $([[ "$TAG" == *-* ]] && echo --prerelease)

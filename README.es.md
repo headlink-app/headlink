@@ -36,7 +36,7 @@ Waze, YouTube, Spotify, lo que tengas instalado. Funciona por **USB o Wi‑Fi**,
   manejas.
 - **USB o Wi‑Fi**: el Wi‑Fi usa una red Wi‑Fi Direct propia, así tu teléfono conserva su propio internet. H.264 a
   30 fps con latencia casi nula.
-- **Arranca solo** cuando el teléfono se conecta al Bluetooth del auto.
+- **Animación de inicio** con un breve tema de sintetizadores al conectarse el auto (la música se puede apagar).
 - **Modo básico sin Shizuku**: panel, música, tarjeta de navegación, mensajes y voz.
 - **Pensado para desarrolladores**: el simulador `fake-car` permite desarrollar y probar sin auto.
 
@@ -68,8 +68,9 @@ una pantalla virtual del tamaño de la pantalla del auto.
 1. Descarga el APK más reciente desde [Releases](https://github.com/headlink-app/headlink/releases) e instálalo.
 2. Abre Headlink y acepta los permisos. Si quieres, configura Shizuku con la guía de la app.
 3. **USB:** conecta el teléfono al auto. **Wi‑Fi:** en los ajustes de Wi‑Fi del radio, únete una vez a la red
-   `DIRECT-hl-Headlink-XXXX` (su contraseña aparece en el registro de la app) y luego abre la app Carbit en el radio.
-4. Opcional: vincula **Arranque automático** con el Bluetooth de tu auto para que Headlink se abra solo.
+   `DIRECT-hl-Headlink-XXXX` (nombre y contraseña están en **Red Wi‑Fi para el auto**) y luego abre la app Carbit en el radio.
+4. Opcional, apagado por defecto: vincula **Arranque automático** con el Bluetooth de tu auto para que Headlink se
+   abra solo (útil si tu radio sigue buscando el Wi‑Fi después de encender).
 
 > [!TIP]
 > **Wi‑Fi: abre Headlink antes de encender el auto.** Los radios buscan redes conocidas justo después de arrancar y
