@@ -17,6 +17,7 @@ research/
 *.h264
 *.h265
 *.mp4
+!site/media/*.mp4
 *.raw
 *.pcm
 
