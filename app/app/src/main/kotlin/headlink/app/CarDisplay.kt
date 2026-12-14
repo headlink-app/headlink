@@ -19,7 +19,14 @@ import headlink.protocol.TouchTracker
  *
  * Debe crearse y usarse en el hilo principal.
  */
-class CarDisplay(private val context: Context, private val encoder: VideoEncoder, private val dpi: Int = DEFAULT_DPI) : AutoCloseable {
+class CarDisplay(
+    private val context: Context,
+    private val encoder: VideoEncoder,
+    /** Densidad del panel ([CarScale]). */
+    val dpi: Int = DEFAULT_DPI,
+    /** Casco animado y música de inicio (no al rehacer el panel por un cambio de tamaño). */
+    splash: Boolean = true,
+) : AutoCloseable {
 
     // Al abrir una app el display del dashboard se libera (el encoder admite un solo productor) y al volver se
     // crea de nuevo: reasignarle la superficie lo deja sin capa ("Invalid layer stack") y el auto se congela.
@@ -124,7 +131,7 @@ class CarDisplay(private val context: Context, private val encoder: VideoEncoder
     init {
         createDashboard()
         // Conexión nueva (no una reconexión, que conserva la pantalla): casco animado y música de inicio.
-        presentation.showSplash { if (!closed) Leitmotiv.play(context) }
+        if (splash) presentation.showSplash { if (!closed) Leitmotiv.play(context) }
         main.postDelayed(statsTick, STATS_MS)
         CarMessages.startSession { c -> main.post { onNewMessage(c) } }
         CarNavigation.resetLog()
@@ -1779,7 +1786,7 @@ class CarDisplay(private val context: Context, private val encoder: VideoEncoder
     companion object {
         /** Pruebas de la versión debug: recibe una frase como si viniera del micrófono (ver DebugVoiceReceiver). */
         @Volatile var debugVoice: ((String) -> Unit)? = null
-        /** 1920×720 a 240 dpi = 1280×480 dp: botones grandes para una pantalla de auto. */
+        /** 1920×720 a 240 dpi = 1280×480 dp: botones grandes para una pantalla de auto. Para otras, [CarScale]. */
         const val DEFAULT_DPI = 240
         /** Acciones de toque que se reenvían a las apps (con varios dedos: POINTER_DOWN/UP). */
         private val FORWARDED_ACTIONS = setOf(
@@ -2015,7 +2022,7 @@ class DashboardPresentation(
             return
         }
         val v = stats ?: StatsOverlay.view(getContext()).also {
-            val margin = (8 * CarDisplay.DEFAULT_DPI / 160f).toInt()
+            val margin = (8 * CarScale.current / 160f).toInt()
             root.addView(it, android.widget.FrameLayout.LayoutParams(
                 android.widget.FrameLayout.LayoutParams.WRAP_CONTENT, android.widget.FrameLayout.LayoutParams.WRAP_CONTENT,
                 android.view.Gravity.TOP or android.view.Gravity.START,

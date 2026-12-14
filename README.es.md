@@ -38,7 +38,9 @@ Waze, YouTube, Spotify, lo que tengas instalado. Funciona por **USB o Wi‑Fi**,
   por voz.
 - **Pantalla del teléfono apagada**: todo se controla desde el radio; no hay nada que tocar en el teléfono mientras
   manejas.
-- **USB o Wi‑Fi**: el Wi‑Fi usa una red Wi‑Fi Direct propia, así tu teléfono conserva su propio internet. H.264 a
+- **[Se ajusta a la pantalla de tu radio](#pantallas-compatibles)**: la interfaz del auto se adapta a la resolución que pide el radio (1920×720,
+  1024×600, 800×480…), con un tamaño de interfaz ajustable en el teléfono.
+- **USB o Wi‑Fi**: el Wi‑Fi usa una red Wi‑Fi Direct propia (5 GHz, o 2,4 GHz para radios antiguos), así tu teléfono conserva su propio internet. H.264 a
   30 fps con latencia casi nula.
 - **Animación de inicio** con un breve tema de sintetizadores al conectarse el auto (la música se puede apagar).
 - **Modo básico sin Shizuku**: panel, música, tarjeta de navegación, mensajes y voz.
@@ -89,6 +91,26 @@ una pantalla virtual del tamaño de la pantalla del auto.
 > ([se busca ayuda](CONTRIBUTING.md)).
 
 <a id="help-support-more-head-units"></a>
+
+## Pantallas compatibles
+
+Headlink adapta la interfaz del auto a la resolución que pide tu radio: las tarjetas, el botón de voz, la carátula y la barra de apps cambian de tamaño para usar toda la pantalla. Estos son los tamaños que probamos, con ejemplos de radios que los usan:
+
+| Resolución | Pantalla | Radios (ejemplos) | Estado |
+|---|---|---|---|
+| **1920×720** | Ancha 8:3 (10,25", 12,3") | Jetour X70 Plus | ✅ Probada en el auto |
+| **1280×480** | Ancha 8:3 | Tamaño estándar de CarbitLink | ✅ Probada en el simulador |
+| **1920×1080** | 16:9 | BAIC BJ30 (pantalla grande) | ✅ Probada en el simulador |
+| **1280×720** | 16:9 | Tamaño estándar de CarbitLink | ✅ Probada en el simulador |
+| **1024×600** | ~16:9, 9–10" (muy común) | Radios de reemplazo | ✅ Probada en el simulador |
+| **1024×536** | ~16:9, 9–10" (muy común) | Geely Emgrand (EC-KY-4350) | ✅ Probada en el simulador |
+| **800×480** | Chica, 7" | Radios de reemplazo de 7" | ✅ Probada en el simulador |
+| **800×600** | 4:3 | Radios de reemplazo 4:3 | ✅ Probada en el simulador |
+| **1024×768** | 4:3 | Tamaño estándar de CarbitLink | ✅ Probada en el simulador |
+| **1304×920** | Casi cuadrada | Arcfox αS5 | ✅ Probada en el simulador |
+| **768×1024 · 600×1024** | Vertical | Tamaño estándar de CarbitLink | 🟡 Funciona; falta el diseño vertical |
+
+¿Tu auto o tu radio no está en la lista, o pide otro tamaño? Lo más probable es que también funcione: [envíanos un informe de compatibilidad](#ayúdanos-a-soportar-más-radios) para sumarlo. También puedes achicar la interfaz desde el teléfono (**Tamaño de la interfaz en el auto**).
 
 ## Ayúdanos a soportar más radios
 

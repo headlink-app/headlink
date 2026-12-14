@@ -47,6 +47,7 @@ class MainActivity : Activity() {
     private lateinit var carPill: TextView
     private lateinit var carDetail: TextView
     private lateinit var carWifi: PhoneUi.Row
+    private lateinit var wifiBand: PhoneUi.Row
     private lateinit var shizuku: PhoneUi.Row
     private lateinit var bluetooth: PhoneUi.Row
     private lateinit var mic: PhoneUi.Row
@@ -58,6 +59,7 @@ class MainActivity : Activity() {
     private lateinit var network: PhoneUi.Row
     private lateinit var calendar: PhoneUi.Row
     private lateinit var appMenu: PhoneUi.Row
+    private lateinit var carScale: PhoneUi.Row
     private lateinit var dock: PhoneUi.Row
     private lateinit var language: PhoneUi.Row
     private lateinit var startupMusic: PhoneUi.Row
@@ -96,6 +98,7 @@ class MainActivity : Activity() {
             addView(section(tr(R.string.phone_section_settings)))
             addView(card {
                 carWifi = row(R.drawable.ic_wifi, tr(R.string.phone_row_car_wifi)) { showCarWifi() }.also { addView(it.view) }
+                wifiBand = row(R.drawable.ic_wifi, tr(R.string.phone_row_wifi_band)) { chooseWifiBand() }.also { addView(it.view) }
                 shizuku = row(R.drawable.ic_extension, "Shizuku") { onShizukuRow() }.also { addView(it.view) }
                 basic = row(R.drawable.ic_apps, tr(R.string.phone_row_apps), toggle = true) { onAppsToggle() }
                     .also { addView(it.view) }
@@ -115,6 +118,8 @@ class MainActivity : Activity() {
                 dock = row(R.drawable.ic_keep, tr(R.string.phone_dock_title)) { startActivity(Intent(this@MainActivity, DockActivity::class.java)) }
                     .also { addView(it.view) }
                 appMenu = row(R.drawable.ic_side_navigation, tr(R.string.phone_row_app_menu)) { chooseAppMenu() }
+                    .also { addView(it.view) }
+                carScale = row(R.drawable.ic_fullscreen, tr(R.string.phone_row_car_scale)) { chooseCarScale() }
                     .also { addView(it.view) }
                 calendar = row(R.drawable.ic_calendar, tr(R.string.phone_row_calendar)) { chooseCalendar() }
                     .also { addView(it.view) }
@@ -278,6 +283,7 @@ class MainActivity : Activity() {
 
         val creds = CarWifiNetwork.credentials(this)
         carWifi.update(tr(R.string.phone_car_wifi_detail, creds.ssid, creds.passphrase), State.OFF, tr(R.string.phone_action_view))
+        wifiBand.update(CarWifiNetwork.bandLabel(this, CarWifiNetwork.band(this)), State.OFF, tr(R.string.phone_action_change))
         when {
             !ShizukuBridge.isInstalled(this) -> shizuku.update(tr(R.string.phone_shizuku_install_detail), State.TODO, tr(R.string.phone_action_install))
             !ShizukuBridge.running() -> shizuku.update(tr(R.string.phone_shizuku_not_running), State.TODO, tr(R.string.phone_action_configure))
@@ -312,6 +318,7 @@ class MainActivity : Activity() {
         language.update(AppLocale.chosen(this)?.let { t -> AppLocale.LANGUAGES.first { it.tag == t }.name }
             ?: tr(R.string.phone_language_auto), State.OFF, tr(R.string.phone_action_change))
         appMenu.update(AppMenu.label(this, AppMenu.style(this)), State.OFF, tr(R.string.phone_action_change))
+        carScale.update(CarScale.label(this, CarScale.percent(this)), State.OFF, tr(R.string.phone_action_change))
         val calendars = CarCalendar.apps(this)
         val calendarApp = CarCalendar.preferred(this)
         when {
@@ -440,6 +447,44 @@ class MainActivity : Activity() {
                 AppLocale.setChosen(this, tags[i])
                 SessionLog.log("Idioma: ${tags[i] ?: "sistema"}")
                 recreate()
+            }
+            .setNegativeButton(tr(R.string.phone_action_cancel), null)
+            .show()
+    }
+
+    /** Banda de la red para el radio (5 GHz por defecto; 2,4 GHz para radios viejos). Se aplica al momento. */
+    private fun chooseWifiBand() {
+        val bands = CarWifiNetwork.Band.entries
+        AlertDialog.Builder(this)
+            .setTitle(tr(R.string.phone_row_wifi_band))
+            .setSingleChoiceItems(bands.map { CarWifiNetwork.bandLabel(this, it) }.toTypedArray(), bands.indexOf(CarWifiNetwork.band(this))) { d, i ->
+                if (bands[i] != CarWifiNetwork.band(this)) {
+                    CarWifiNetwork.setBand(this, bands[i])
+                    SessionLog.log("[p2p] Banda cambiada desde el teléfono: ${bands[i].log}")
+                    MirrorService.instance?.restartCarNetwork()
+                }
+                refresh()
+                d.dismiss()
+            }
+            .setNegativeButton(tr(R.string.phone_action_cancel), null)
+            .show()
+    }
+
+    /**
+     * Tamaño de la interfaz en el auto ([CarScale]): el automático se ajusta a la pantalla del radio; más chico deja
+     * más lugar en pantallas angostas. Con el auto conectado se aplica al momento.
+     */
+    private fun chooseCarScale() {
+        val steps = CarScale.STEPS
+        AlertDialog.Builder(this)
+            .setTitle(tr(R.string.phone_row_car_scale))
+            .setSingleChoiceItems(steps.map { CarScale.label(this, it) }.toTypedArray(), steps.indexOf(CarScale.percent(this))) { d, i ->
+                if (steps[i] != CarScale.percent(this)) {
+                    CarScale.setPercent(this, steps[i])
+                    MirrorService.instance?.applyCarScale()
+                }
+                refresh()
+                d.dismiss()
             }
             .setNegativeButton(tr(R.string.phone_action_cancel), null)
             .show()

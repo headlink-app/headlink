@@ -193,4 +193,11 @@
     <string name="phone_app_menu_ball">زر عائم</string>
     <string name="phone_app_menu_rail_left">شريط جانبي على اليسار</string>
     <string name="phone_app_menu_rail_right">شريط جانبي على اليمين</string>
+    <string name="phone_row_wifi_band">نطاق Wi‑Fi للسيارة</string>
+    <string name="phone_wifi_band_5">5 غيغاهرتز (موصى به)</string>
+    <string name="phone_wifi_band_2_4">2.4 غيغاهرتز (الوحدات الرئيسية القديمة)</string>
+    <string name="phone_wifi_band_auto">تلقائي</string>
+    <string name="phone_row_car_scale">حجم الواجهة في السيارة</string>
+    <string name="phone_car_scale_auto">تلقائي (يناسب الشاشة)</string>
+    <string name="phone_car_scale_percent">%1$d %%</string>
 </resources>

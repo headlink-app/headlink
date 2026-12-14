@@ -26,7 +26,7 @@ object StatsOverlay {
 
     /** Vista del recuadro; tamaño fijo con la densidad del dashboard aunque el display tenga otra. */
     fun view(context: Context): TextView {
-        val density = CarDisplay.DEFAULT_DPI / 160f
+        val density = CarScale.current / 160f
         fun px(dp: Int) = (dp * density).toInt()
         return TextView(context).apply {
             typeface = Typeface.MONOSPACE
@@ -56,7 +56,7 @@ object StatsOverlay {
         fun show(value: String) {
             text.text = value
             if (added) return
-            val margin = (8 * CarDisplay.DEFAULT_DPI / 160f).toInt()
+            val margin = (8 * CarScale.current / 160f).toInt()
             wm.addView(text, WindowManager.LayoutParams(
                 WindowManager.LayoutParams.WRAP_CONTENT,
                 WindowManager.LayoutParams.WRAP_CONTENT,

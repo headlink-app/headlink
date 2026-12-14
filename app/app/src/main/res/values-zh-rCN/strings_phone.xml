@@ -188,4 +188,11 @@
     <string name="phone_app_menu_ball">悬浮球</string>
     <string name="phone_app_menu_rail_left">左侧边栏</string>
     <string name="phone_app_menu_rail_right">右侧边栏</string>
+    <string name="phone_row_wifi_band">车机 Wi‑Fi 频段</string>
+    <string name="phone_wifi_band_5">5 GHz（推荐）</string>
+    <string name="phone_wifi_band_2_4">2.4 GHz（较旧的车机）</string>
+    <string name="phone_wifi_band_auto">自动</string>
+    <string name="phone_row_car_scale">车机界面大小</string>
+    <string name="phone_car_scale_auto">自动（适应屏幕）</string>
+    <string name="phone_car_scale_percent">%1$d%%</string>
 </resources>

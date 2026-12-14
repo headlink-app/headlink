@@ -189,4 +189,11 @@
     <string name="phone_app_menu_ball">Floating ball</string>
     <string name="phone_app_menu_rail_left">Side bar on the left</string>
     <string name="phone_app_menu_rail_right">Side bar on the right</string>
+    <string name="phone_row_wifi_band">Wi‑Fi band for the car</string>
+    <string name="phone_wifi_band_5">5 GHz (recommended)</string>
+    <string name="phone_wifi_band_2_4">2.4 GHz (older head units)</string>
+    <string name="phone_wifi_band_auto">Automatic</string>
+    <string name="phone_row_car_scale">Interface size in the car</string>
+    <string name="phone_car_scale_auto">Automatic (fits the screen)</string>
+    <string name="phone_car_scale_percent">%1$d %%</string>
 </resources>

@@ -12,6 +12,7 @@ Significant design decisions are recorded here, one file per decision. Numbers a
 | [0007](0007-native-apps-as-main-path.md) | Native apps as the main path (no Android Auto) | accepted |
 | [0008](0008-start-on-car-bluetooth.md) | Automatic start on the car's Bluetooth (CompanionDeviceManager) | accepted |
 | [0009](0009-features-without-shizuku.md) | Features without Shizuku: voice messages first | accepted |
+| [0011](0011-adaptive-car-ui.md) | Car UI that adapts to the head unit's resolution | accepted |
 
 ## Template
 

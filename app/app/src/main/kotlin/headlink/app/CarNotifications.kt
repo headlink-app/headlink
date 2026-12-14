@@ -81,5 +81,6 @@ object CarNotifications {
         Notification.CATEGORY_TRANSPORT, Notification.CATEGORY_NAVIGATION, Notification.CATEGORY_PROGRESS,
         Notification.CATEGORY_SERVICE, Notification.CATEGORY_SYSTEM, Notification.CATEGORY_STATUS,
     )
-    const val MAX = 5
+    /** Las que entran en la tarjeta más alta (pantallas 4:3); en 1920×720 se ven 5 ([HomeView]). */
+    const val MAX = 9
 }

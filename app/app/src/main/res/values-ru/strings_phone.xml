@@ -191,4 +191,11 @@
     <string name="phone_app_menu_ball">Плавающая кнопка</string>
     <string name="phone_app_menu_rail_left">Боковая панель слева</string>
     <string name="phone_app_menu_rail_right">Боковая панель справа</string>
+    <string name="phone_row_wifi_band">Диапазон Wi‑Fi для машины</string>
+    <string name="phone_wifi_band_5">5 ГГц (рекомендуется)</string>
+    <string name="phone_wifi_band_2_4">2,4 ГГц (старые магнитолы)</string>
+    <string name="phone_wifi_band_auto">Автоматически</string>
+    <string name="phone_row_car_scale">Размер интерфейса в машине</string>
+    <string name="phone_car_scale_auto">Автоматически (по размеру экрана)</string>
+    <string name="phone_car_scale_percent">%1$d %%</string>
 </resources>

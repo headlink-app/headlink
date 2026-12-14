@@ -1,5 +1,7 @@
 package headlink.app
 
+import kotlin.math.roundToInt
+
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
@@ -81,6 +83,16 @@ class HomeView(
         gravity = Gravity.CENTER_VERTICAL
     }
     private var shownDockApps: List<DockApps.Item>? = null
+    // Secciones que cambian de tamaño con el lienzo (applySize, ADR 0011).
+    private lateinit var stage: View
+    private lateinit var mediaView: View
+    private lateinit var shortcutsView: View
+    private lateinit var sideView: View
+    private lateinit var micButton: View
+    private lateinit var micRing: View
+    /** Apps que caben en el dock con el ancho actual. */
+    private var dockSlots = DockApps.SLOTS
+    private var laidOut: Pair<Int, Int>? = null
 
     private val shortcutsRow = LinearLayout(context).apply {
         orientation = LinearLayout.HORIZONTAL
@@ -101,10 +113,15 @@ class HomeView(
                 contentDescription = label
                 setOnClickListener { action() }
                 addView(View(context).apply { with(Icons) { setIcon(icon, dp(24), fg) } }, LinearLayout.LayoutParams(dp(24), dp(24)).apply { marginEnd = dp(8) })
-                addView(text(16f, fg, bold = true).apply { text = label })
+                addView(text(16f, fg, bold = true).apply { text = label; maxLines = 1; ellipsize = android.text.TextUtils.TruncateAt.END })
             }, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.MATCH_PARENT, 1f).apply { if (i > 0) marginStart = dp(10) })
         }
     }
+
+    private val notifTitle = text(if (theme.font != null) 13f else 14f, theme.muted, bold = true)
+    private val autoReadLabel = text(14f, theme.muted, bold = true)
+    /** Notificaciones que entran en la tarjeta (applySize). */
+    private var notifRows = CarNotifications.MAX
 
     /** Interruptor de la lectura automática de mensajes: «Leer al llegar» + toggle; toda la zona es tocable. */
     private val autoReadSwitch = ToggleSwitch(context, onColor = theme.accent, offColor = Color.argb(0x55, 0x80, 0x80, 0x80))
@@ -113,7 +130,7 @@ class HomeView(
         gravity = Gravity.CENTER_VERTICAL
         setPadding(dp(10), 0, dp(4), 0)
         contentDescription = context.tr(R.string.car_auto_read_desc)
-        addView(text(14f, theme.muted, bold = true).apply { text = context.tr(R.string.car_auto_read) }, LinearLayout.LayoutParams(
+        addView(autoReadLabel.apply { text = context.tr(R.string.car_auto_read); maxLines = 1 }, LinearLayout.LayoutParams(
             LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { marginEnd = dp(10) })
         addView(autoReadSwitch, LinearLayout.LayoutParams(dp(52), dp(30)))
         setOnClickListener { onMode("autoread"); updateAutoReadToggle() }
@@ -222,20 +239,23 @@ class HomeView(
         else background = GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, intArrayOf(theme.bgTop, theme.bgBottom))
 
         // Centro: micrófono grande para dar órdenes por voz (antes, un auto 3D decorativo).
-        val stage = micStage()
+        stage = micStage()
         addView(stage, LayoutParams(LayoutParams.MATCH_PARENT, dp(STAGE_DP), Gravity.TOP).apply {
             topMargin = dp(TOP_DP); leftMargin = dp(SIDE_DP + MEDIA_DP + GAP_DP); rightMargin = dp(SIDE_DP + NAV_DP + GAP_DP)
         })
 
         addView(topBar(), LayoutParams(LayoutParams.MATCH_PARENT, dp(TOP_DP), Gravity.TOP))
         // Columna izquierda: música (compacta) y debajo los accesos de navegación.
-        addView(mediaCard(), LayoutParams(dp(MEDIA_DP), dp(MEDIA_H_DP), Gravity.TOP or Gravity.START).apply {
+        mediaView = mediaCard()
+        addView(mediaView, LayoutParams(dp(MEDIA_DP), dp(MEDIA_H_DP), Gravity.TOP or Gravity.START).apply {
             leftMargin = dp(SIDE_DP); topMargin = dp(TOP_DP + CARD_GAP_DP)
         })
-        addView(shortcutsCard(), LayoutParams(dp(MEDIA_DP), dp(STAGE_DP - 3 * CARD_GAP_DP - MEDIA_H_DP), Gravity.TOP or Gravity.START).apply {
+        shortcutsView = shortcutsCard()
+        addView(shortcutsView, LayoutParams(dp(MEDIA_DP), dp(STAGE_DP - 3 * CARD_GAP_DP - MEDIA_H_DP), Gravity.TOP or Gravity.START).apply {
             leftMargin = dp(SIDE_DP); topMargin = dp(TOP_DP + 2 * CARD_GAP_DP + MEDIA_H_DP)
         })
-        addView(sideCard(), LayoutParams(dp(NAV_DP), dp(STAGE_DP - 2 * CARD_GAP_DP), Gravity.TOP or Gravity.END).apply {
+        sideView = sideCard()
+        addView(sideView, LayoutParams(dp(NAV_DP), dp(STAGE_DP - 2 * CARD_GAP_DP), Gravity.TOP or Gravity.END).apply {
             rightMargin = dp(SIDE_DP); topMargin = dp(TOP_DP + CARD_GAP_DP)
         })
         addView(dock(), LayoutParams(LayoutParams.MATCH_PARENT, dp(DOCK_DP), Gravity.BOTTOM))
@@ -441,11 +461,12 @@ class HomeView(
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
             setPadding(0, 0, 0, dp(6))
-            addView(text(if (theme.font != null) 13f else 14f, theme.muted, bold = true).apply {
+            addView(notifTitle.apply {
                 text = context.tr(R.string.car_notifications)
                 // Audiowide (Headlink) ya es ancha: con espaciado quedaba pegada a «Leer al llegar».
                 letterSpacing = if (theme.font != null) 0f else 0.08f
                 maxLines = 1
+                ellipsize = android.text.TextUtils.TruncateAt.END
                 setPadding(dp(2), 0, 0, 0)
             }, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
             addView(autoReadToggle, LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, dp(40)))
@@ -466,7 +487,7 @@ class HomeView(
     private fun refreshNotifications() {
         refreshTurn()
         updateAutoReadToggle() // también cambia por voz o desde la app del teléfono
-        val items = CarNotifications.items
+        val items = CarNotifications.items.take(notifRows)
         if (items == shownNotifs && notifList.childCount > 0) return
         shownNotifs = items
         notifList.removeAllViews()
@@ -692,13 +713,13 @@ class HomeView(
         addView(dockSeparator(), dockSeparatorParams())
         // Ancho fijo para todas las apps posibles (y el separador entre fijadas y recientes): fijar, desfijar o una reciente nueva no corren los botones de la
         // izquierda (Apps, Dividir…), que se tocan de memoria.
-        addView(dockApps, LinearLayout.LayoutParams(DockApps.SLOTS * dp(60 + 2 * 14) + dp(2 + 2 * 18), LinearLayout.LayoutParams.MATCH_PARENT))
+        addView(dockApps, LinearLayout.LayoutParams(dockAppsWidth(DockApps.SLOTS), LinearLayout.LayoutParams.MATCH_PARENT))
         refreshDockApps()
     }
 
     /** Rehace las apps de la barra si cambiaron (se mira cada segundo: fijar en «Apps» o en el teléfono). */
     private fun refreshDockApps() {
-        val items = DockApps.items(context)
+        val items = DockApps.items(context).take(dockSlots)
         if (items == shownDockApps) return
         shownDockApps = items
         dockApps.removeAllViews()
@@ -783,7 +804,8 @@ class HomeView(
                     override fun onViewDetachedFromWindow(v: View) = throb.cancel()
                 })
             }
-            addView(text(64f, theme.onAccent).apply {
+            micButton = text(64f, theme.onAccent)
+            addView(micButton.apply {
                 gravity = Gravity.CENTER
                 background = if (theme.gel) GelDrawable(theme.accent, oval = true, stroke = theme.micStroke, strokeWidth = dp(3).toFloat())
                 else GradientDrawable().apply {
@@ -795,6 +817,7 @@ class HomeView(
                 elevation = dp(6).toFloat()
             }, LayoutParams(dp(BIG_MIC_DP), dp(BIG_MIC_DP), Gravity.CENTER))
         }
+        micRing = ring
         addView(ring, LinearLayout.LayoutParams(dp(BIG_MIC_DP + 36), dp(BIG_MIC_DP + 36)))
         // Con la cuadrícula de fondo (Synthwave, Headlink) las líneas cruzaban el texto: va sobre una placa oscura.
         val plate = if (theme.backdrop == HomeTheme.Backdrop.GRID || theme.backdrop == HomeTheme.Backdrop.NEON_GRID)
@@ -817,6 +840,130 @@ class HomeView(
             if (plate != null) topMargin = dp(8)
         })
     }
+
+    // ---- Tamaño (ADR 0011) ----
+
+
+    override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
+        val density = resources.displayMetrics.density
+        val w = (MeasureSpec.getSize(widthMeasureSpec) / density).roundToInt()
+        val h = (MeasureSpec.getSize(heightMeasureSpec) / density).roundToInt()
+        if (w > 0 && h > 0 && laidOut != w to h) {
+            laidOut = w to h
+            applySize(w, h)
+        }
+        super.onMeasure(widthMeasureSpec, heightMeasureSpec)
+    }
+
+    /**
+     * Reparte el lienzo (`w`×`h` dp) entre las tres columnas, como en 1280×480 dp (el diseño de referencia, que queda
+     * idéntico): las tarjetas de los lados se angostan hasta [MIN_SIDE_DP] y todo crece hacia abajo cuando hay más
+     * alto (pantallas 16:9 y 4:3), en vez de dejar una franja vacía sobre el dock. Con tarjetas angostas los accesos
+     * ponen el ícono sobre el texto, y el dock muestra las apps que caben.
+     */
+    private fun applySize(w: Int, h: Int) {
+        val stageH = (h - TOP_DP - DOCK_DP).coerceAtLeast(STAGE_DP)
+        val extra = stageH - STAGE_DP
+        // Pantallas casi cuadradas (4:3, 1304×920) y verticales: cuadrícula de dos columnas (voz y accesos | música y
+        // notificaciones) en vez de tres columnas estiradas hacia abajo.
+        val grid = w.toFloat() / h < GRID_BELOW_RATIO
+        val cardW: Int
+        val mediaH: Int
+        val shortcutsH: Int
+        val sideH: Int
+        val mic: Int
+        if (grid) {
+            cardW = (w - 2 * SIDE_DP - CARD_GAP_DP) / 2
+            shortcutsH = GRID_SHORTCUTS_H_DP
+            mediaH = (stageH * GRID_MEDIA_FRACTION).roundToInt().coerceAtLeast(MEDIA_H_DP)
+            sideH = stageH - 3 * CARD_GAP_DP - mediaH
+            val micArea = stageH - 3 * CARD_GAP_DP - shortcutsH
+            mic = minOf(MAX_MIC_DP, (cardW * MIC_OF_COLUMN).roundToInt(), micArea - GRID_MIC_TEXT_DP).coerceAtLeast(MIN_MIC_DP)
+            place(stage, Gravity.TOP, height = micArea, top = TOP_DP + CARD_GAP_DP, left = SIDE_DP, right = SIDE_DP + cardW + CARD_GAP_DP)
+            place(shortcutsView, Gravity.TOP or Gravity.START, cardW, shortcutsH, top = TOP_DP + stageH - CARD_GAP_DP - shortcutsH, left = SIDE_DP)
+            place(mediaView, Gravity.TOP or Gravity.END, cardW, mediaH, top = TOP_DP + CARD_GAP_DP, right = SIDE_DP)
+            place(sideView, Gravity.TOP or Gravity.END, cardW, sideH, top = TOP_DP + 2 * CARD_GAP_DP + mediaH, right = SIDE_DP)
+        } else {
+            cardW = ((w - 2 * SIDE_DP - 2 * GAP_DP) * SIDE_FRACTION).roundToInt().coerceIn(MIN_SIDE_DP, MEDIA_DP)
+            // Del alto sobrante, los accesos crecen poco (botones de 2 m de alto no ayudan) y el resto va a la música.
+            shortcutsH = (STAGE_DP - 3 * CARD_GAP_DP - MEDIA_H_DP + extra * SHORTCUTS_GROW).roundToInt().coerceAtMost(MAX_SHORTCUTS_H_DP)
+            mediaH = stageH - 3 * CARD_GAP_DP - shortcutsH
+            sideH = stageH - 2 * CARD_GAP_DP
+            val micCol = w - 2 * SIDE_DP - 2 * cardW - 2 * GAP_DP
+            mic = minOf((BIG_MIC_DP + extra * MIC_GROW).roundToInt(), MAX_MIC_DP, (micCol * MIC_OF_COLUMN).roundToInt())
+                .coerceAtLeast(MIN_MIC_DP)
+            place(stage, Gravity.TOP, height = stageH, top = TOP_DP, left = SIDE_DP + cardW + GAP_DP, right = SIDE_DP + cardW + GAP_DP)
+            place(mediaView, Gravity.TOP or Gravity.START, cardW, mediaH, top = TOP_DP + CARD_GAP_DP, left = SIDE_DP)
+            place(shortcutsView, Gravity.TOP or Gravity.START, cardW, shortcutsH, top = TOP_DP + 2 * CARD_GAP_DP + mediaH, left = SIDE_DP)
+            place(sideView, Gravity.TOP or Gravity.END, cardW, sideH, top = TOP_DP + CARD_GAP_DP, right = SIDE_DP)
+        }
+        val side = cardW
+        // Tarjeta de música alta: carátula grande arriba y título centrado debajo, como «reproduciendo ahora»; si no,
+        // carátula a la izquierda del título.
+        val tall = mediaH >= TALL_MEDIA_DP
+        val art = if (tall) minOf(mediaH - TALL_MEDIA_RESERVE_DP, (side * TALL_ART_OF_SIDE).roundToInt())
+            else (ART_DP + (mediaH - MEDIA_H_DP) * ART_GROW).roundToInt().coerceAtMost((side * MAX_ART_OF_SIDE).roundToInt())
+
+        (micButton.layoutParams as LayoutParams).apply { width = dp(mic); height = dp(mic) }
+        with(Icons) { micButton.setIcon(R.drawable.ic_mic, dp(mic * 76 / BIG_MIC_DP), theme.onAccent) }
+        (micRing.layoutParams as LinearLayout.LayoutParams).apply { width = dp(mic + 36); height = dp(mic + 36) }
+        (this.art.layoutParams as LinearLayout.LayoutParams).apply { width = dp(art); height = dp(art) }
+        val header = this.art.parent as LinearLayout
+        header.orientation = if (tall) LinearLayout.VERTICAL else LinearLayout.HORIZONTAL
+        header.gravity = if (tall) Gravity.CENTER_HORIZONTAL else Gravity.CENTER_VERTICAL
+        (header.layoutParams as LinearLayout.LayoutParams).height = if (tall) LayoutParams.WRAP_CONTENT else dp(art)
+        val texts = header.getChildAt(1) as LinearLayout
+        texts.layoutParams = if (tall) LinearLayout.LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT).apply { topMargin = dp(12) }
+            else LinearLayout.LayoutParams(0, LayoutParams.MATCH_PARENT, 1f)
+        texts.setPadding(if (tall) 0 else dp(14), 0, 0, 0)
+        mediaTitle.gravity = if (tall) Gravity.CENTER_HORIZONTAL else Gravity.START
+        mediaArtist.gravity = mediaTitle.gravity
+        // Angosta: el título puede ir en dos líneas en vez de cortarse en «Nada en re…».
+        mediaTitle.maxLines = if (tall || side < STACK_BELOW_DP) 2 else 1
+
+        // Notificaciones: tantas como entren en la tarjeta (cabecera de ~46 dp y el relleno de la tarjeta).
+        val rows = ((sideH - 32 - NOTIF_HEADER_DP) / NOTIF_ROW_DP).coerceIn(1, CarNotifications.MAX)
+        if (rows != notifRows) { notifRows = rows; shownNotifs = null; notifList.removeAllViews() }
+        // Tarjeta angosta: «NOTIFICACIONES» y «Leer al llegar» más chicos para que entren los dos.
+        val narrow = side < STACK_BELOW_DP
+        notifTitle.textSize = if (narrow) 12f else if (theme.font != null) 13f else 14f
+        notifTitle.letterSpacing = if (narrow || theme.font != null) 0f else 0.08f
+        autoReadLabel.textSize = if (narrow) 12f else 14f
+
+        // Accesos: en tarjetas angostas, ícono arriba y texto abajo (si no, «Trabajo» no entra).
+        val stacked = side < STACK_BELOW_DP
+        for (i in 0 until shortcutsRow.childCount) {
+            val pill = shortcutsRow.getChildAt(i) as LinearLayout
+            pill.orientation = if (stacked) LinearLayout.VERTICAL else LinearLayout.HORIZONTAL
+            (pill.getChildAt(0).layoutParams as LinearLayout.LayoutParams).apply {
+                marginEnd = if (stacked) 0 else dp(8); bottomMargin = if (stacked) dp(6) else 0
+            }
+        }
+
+        // Dock: acciones fijas a la izquierda y las apps que entran en el resto.
+        val free = w - DOCK_ACTIONS_DP - 2 * DOCK_EDGE_DP
+        val slots = ((free - (2 + 2 * 18)) / (60 + 2 * 14)).coerceIn(1, DockApps.SLOTS)
+        if (slots != dockSlots) {
+            dockSlots = slots
+            (dockApps.layoutParams as? LinearLayout.LayoutParams)?.width = dockAppsWidth(slots)
+            shownDockApps = null
+            refreshDockApps()
+        }
+    }
+
+    /** Ubica una sección del inicio (medidas en dp). */
+    private fun place(view: View, gravity: Int, width: Int = LayoutParams.MATCH_PARENT, height: Int, top: Int, left: Int = 0, right: Int = 0) {
+        (view.layoutParams as LayoutParams).let {
+            it.gravity = gravity
+            it.width = if (width == LayoutParams.MATCH_PARENT) width else dp(width)
+            it.height = dp(height)
+            it.topMargin = dp(top); it.leftMargin = dp(left); it.rightMargin = dp(right)
+            it.marginStart = dp(left); it.marginEnd = dp(right)
+        }
+    }
+
+    /** Ancho de la zona de apps del dock para `slots` apps (y el separador entre fijadas y recientes). */
+    private fun dockAppsWidth(slots: Int) = slots * dp(60 + 2 * 14) + dp(2 + 2 * 18)
 
     // ---- Estado ----
 
@@ -1078,6 +1225,37 @@ class HomeView(
         // Tarjetas del mismo ancho a ambos lados (simetría); la derecha muestra más texto de las notificaciones.
         const val MEDIA_DP = 370
         const val NAV_DP = 370
+        /** Ancho de cada tarjeta lateral sobre el ancho útil (370 de 1216 dp en el diseño de referencia). */
+        const val SIDE_FRACTION = 370f / (1280 - 2 * 24 - 2 * 8)
+        const val MIN_SIDE_DP = 290
+        /** Por debajo, los accesos ponen el ícono sobre el texto. */
+        const val STACK_BELOW_DP = 345
+        /** Del alto sobrante, cuánto se llevan los accesos (el resto, la música). */
+        const val SHORTCUTS_GROW = 0.2f
+        const val MAX_SHORTCUTS_H_DP = 130
+        const val ART_GROW = 0.6f
+        const val MAX_ART_OF_SIDE = 0.33f
+        /** Desde este alto, la tarjeta de música pasa a carátula grande arriba. */
+        const val TALL_MEDIA_DP = 300
+        /** Alto que no es carátula en la tarjeta alta: relleno, título y artista, barra y controles. */
+        const val TALL_MEDIA_RESERVE_DP = 210
+        const val TALL_ART_OF_SIDE = 0.6f
+        /** Por debajo de esta proporción (ancho/alto) el inicio va en cuadrícula de dos columnas: 4:3, 1304×920, verticales. */
+        const val GRID_BELOW_RATIO = 1.55f
+        const val GRID_SHORTCUTS_H_DP = 110
+        /** Alto de la música en la cuadrícula, como parte del alto útil (el resto, notificaciones). */
+        const val GRID_MEDIA_FRACTION = 0.42f
+        /** «Toca y habla» y los ejemplos, debajo del micrófono. */
+        const val GRID_MIC_TEXT_DP = 120
+        const val NOTIF_HEADER_DP = 46
+        /** El micrófono crece poco con el alto: grande ya es fácil de tocar, enorme solo tapa. */
+        const val MIC_GROW = 0.15f
+        const val MAX_MIC_DP = 190
+        const val MIN_MIC_DP = 110
+        const val MIC_OF_COLUMN = 0.55f
+        /** Acciones del dock (Apps, Dividir, Espejo, Cerrar) y el separador, y margen mínimo a cada lado. */
+        const val DOCK_ACTIONS_DP = 4 * (60 + 2 * 14) + (2 + 2 * 18)
+        const val DOCK_EDGE_DP = 12
         val YOUTUBE = AppCatalog.YOUTUBE.first()
         const val MAPS = "com.google.android.apps.maps"
         const val WAZE = "com.waze"

@@ -35,8 +35,10 @@ Spotify, anything you have installed. It works over **USB or Wi‑Fi**, while yo
 - **Car dashboard**: now playing with album art and controls, turn-by-turn card from Maps/Waze, app dock, themes.
 - **Voice from the car**: "navigate to…", "open Spotify", "read my messages", "call Ana" (asks before calling); messages read aloud with voice reply.
 - **Phone screen off**: everything is controlled from the head unit; nothing to touch on the phone while driving.
-- **USB or Wi‑Fi**: Wi‑Fi uses a dedicated Wi‑Fi Direct network, so your phone keeps its own internet. H.264 at
-  30 fps with near-zero latency.
+- **[Fits your head unit's screen](#supported-screens)**: the car UI scales to the resolution the head unit asks for (1920×720, 1024×600,
+  800×480…), with an adjustable interface size on the phone.
+- **USB or Wi‑Fi**: Wi‑Fi uses a dedicated Wi‑Fi Direct network (5 GHz, or 2.4 GHz for older head units), so your
+  phone keeps its own internet. H.264 at 30 fps with near-zero latency.
 - **Startup animation** with a short synth theme when the car connects (the music can be turned off).
 - **Basic mode without Shizuku**: dashboard, music, navigation card, messages and voice.
 - **Developer friendly**: a `fake-car` simulator lets you develop and test without a car.
@@ -84,6 +86,26 @@ its dashboard and your apps on a virtual display the size of the car screen.
 > The app (phone and car screen) is available in English, Spanish, Russian, Arabic and Simplified Chinese; it follows
 > the phone's language or the one you pick in **Language**. Voice commands are Spanish only for now
 > ([help wanted](CONTRIBUTING.md)).
+
+## Supported screens
+
+Headlink adapts the car UI to the resolution your head unit asks for: the cards, the voice button, the album art and the app bar resize to use the whole screen. These are the sizes we have tested, with examples of head units that use them:
+
+| Resolution | Screen | Head units (examples) | Status |
+|---|---|---|---|
+| **1920×720** | Wide 8:3 (10.25", 12.3") | Jetour X70 Plus | ✅ Tested in the car |
+| **1280×480** | Wide 8:3 | CarbitLink standard size | ✅ Tested in the simulator |
+| **1920×1080** | 16:9 | BAIC BJ30 (large screen) | ✅ Tested in the simulator |
+| **1280×720** | 16:9 | CarbitLink standard size | ✅ Tested in the simulator |
+| **1024×600** | ~16:9, 9–10" (very common) | Aftermarket head units | ✅ Tested in the simulator |
+| **1024×536** | ~16:9, 9–10" (very common) | Geely Emgrand (EC-KY-4350) | ✅ Tested in the simulator |
+| **800×480** | Small, 7" | Aftermarket 7" head units | ✅ Tested in the simulator |
+| **800×600** | 4:3 | Aftermarket 4:3 head units | ✅ Tested in the simulator |
+| **1024×768** | 4:3 | CarbitLink standard size | ✅ Tested in the simulator |
+| **1304×920** | Almost square | Arcfox αS5 | ✅ Tested in the simulator |
+| **768×1024 · 600×1024** | Portrait | CarbitLink standard size | 🟡 Works; portrait layout coming |
+
+Is your car or head unit not here, or does it ask for another size? It will most likely work too: please [send a compatibility report](#help-support-more-head-units) so we can add it to the list. You can also make the UI smaller on the phone (**Interface size in the car**).
 
 ## Help support more head units
 

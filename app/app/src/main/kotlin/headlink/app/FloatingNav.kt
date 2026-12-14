@@ -40,7 +40,7 @@ class FloatingNav(
     private val ctx = context.createDisplayContext(display)
     private val wm = ctx.getSystemService(WindowManager::class.java)
     /** Tamaño fijo (densidad del dashboard), no la del display: cada app puede tener su densidad (YouTube va a 192). */
-    private val density = CarDisplay.DEFAULT_DPI / 160f
+    private val density = CarScale.current / 160f
     private val style = BallStyle(ctx, density)
     private val prefs = context.getSharedPreferences("nav", Context.MODE_PRIVATE)
 

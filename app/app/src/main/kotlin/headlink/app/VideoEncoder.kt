@@ -101,11 +101,18 @@ class VideoEncoder(
                 break
             }
             if (index < 0) continue
-            val buffer = codec.getOutputBuffer(index)
-            val bytes = ByteArray(info.size)
-            buffer?.position(info.offset)
-            buffer?.get(bytes)
-            codec.releaseOutputBuffer(index, false)
+            // close() puede detener el códec entre dequeue y getOutputBuffer (al reconectar con otro tamaño): la
+            // excepción tiraba la app entera (2026-12-14).
+            val bytes = try {
+                val buffer = codec.getOutputBuffer(index)
+                ByteArray(info.size).also { bytes ->
+                    buffer?.position(info.offset)
+                    buffer?.get(bytes)
+                    codec.releaseOutputBuffer(index, false)
+                }
+            } catch (e: IllegalStateException) {
+                break
+            }
 
             if (info.flags and MediaCodec.BUFFER_FLAG_CODEC_CONFIG != 0) {
                 val level = spsLevel(bytes)
@@ -129,7 +136,7 @@ class VideoEncoder(
                 StreamStats.onQueueReset()
                 queue.clear()
                 waitForKeyFrame = true
-                codec.setParameters(Bundle().apply { putInt(MediaCodec.PARAMETER_KEY_REQUEST_SYNC_FRAME, 0) })
+                quietly { codec.setParameters(Bundle().apply { putInt(MediaCodec.PARAMETER_KEY_REQUEST_SYNC_FRAME, 0) }) }
             }
         }
     }

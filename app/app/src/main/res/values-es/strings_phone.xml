@@ -189,4 +189,11 @@
     <string name="phone_app_menu_ball">Bolita flotante</string>
     <string name="phone_app_menu_rail_left">Barra lateral a la izquierda</string>
     <string name="phone_app_menu_rail_right">Barra lateral a la derecha</string>
+    <string name="phone_row_wifi_band">Banda Wi‑Fi para el auto</string>
+    <string name="phone_wifi_band_5">5 GHz (recomendada)</string>
+    <string name="phone_wifi_band_2_4">2,4 GHz (radios antiguos)</string>
+    <string name="phone_wifi_band_auto">Automática</string>
+    <string name="phone_row_car_scale">Tamaño de la interfaz en el auto</string>
+    <string name="phone_car_scale_auto">Automático (se ajusta a la pantalla)</string>
+    <string name="phone_car_scale_percent">%1$d %%</string>
 </resources>

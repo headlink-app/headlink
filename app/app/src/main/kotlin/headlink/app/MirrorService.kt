@@ -107,7 +107,8 @@ class MirrorService : Service() {
             // El display virtual y su ventana se crean en el hilo principal; esperamos antes de responder.
             onMain {
                 val enc0 = encoder
-                if (enc0 != null && carDisplay != null && enc0.width == width && enc0.height == height) {
+                val dpi = CarScale.dpi(this@MirrorService, width, height)
+                if (enc0 != null && carDisplay?.dpi == dpi && enc0.width == width && enc0.height == height) {
                     // Reconexión (p. ej. el auto mostró la cámara al poner la direccional): se conserva la pantalla
                     // como estaba (pantalla dividida, apps, video) en vez de volver al dashboard y relanzar todo.
                     SessionLog.log("Auto reconectado: se conserva la pantalla")
@@ -121,7 +122,7 @@ class MirrorService : Service() {
                 val enc = VideoEncoder(width, height, fps = VideoEncoder.FPS, bitRate = bitRate)
                 encoder = enc
                 carDisplay = try {
-                    CarDisplay(this@MirrorService, enc)
+                    CarDisplay(this@MirrorService, enc, dpi)
                 } catch (e: Exception) {
                     SessionLog.log("ERROR creando la pantalla del auto: $e")
                     null
@@ -264,6 +265,25 @@ class MirrorService : Service() {
             }
             mainHandler.post { ShizukuBridge.disconnect() }
         }, "close-all").start()
+    }
+
+    /**
+     * Tamaño de la interfaz cambiado en el teléfono con el auto conectado: el panel se rehace con la densidad nueva
+     * (sin la animación de inicio). Las apps abiertas siguen vivas en el teléfono; el auto vuelve al inicio.
+     */
+    fun applyCarScale() = mainHandler.post {
+        val enc = encoder ?: return@post
+        val old = carDisplay ?: return@post
+        val dpi = CarScale.dpi(this, enc.width, enc.height)
+        if (dpi == old.dpi) return@post
+        SessionLog.log("Tamaño de la interfaz: ${CarScale.percent(this)} % → ${dpi} dpi")
+        old.close()
+        carDisplay = try {
+            CarDisplay(this, enc, dpi, splash = false)
+        } catch (e: Exception) {
+            SessionLog.log("ERROR creando la pantalla del auto: $e")
+            null
+        }
     }
 
     /** Vuelve a crear la red con el nombre y la clave actuales (tras cambiarlos en el teléfono). */

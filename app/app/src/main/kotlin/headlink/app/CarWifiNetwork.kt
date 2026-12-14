@@ -19,11 +19,22 @@ class CarWifiNetwork(private val context: Context) : AutoCloseable {
 
     data class Credentials(val ssid: String, val passphrase: String)
 
+    /**
+     * Banda de la red (se elige en el teléfono). 5 GHz por defecto: menos interferencia y es la que usa el radio de
+     * referencia; 2,4 GHz para radios viejos que no ven redes de 5 GHz; Automática la deja a Android.
+     */
+    enum class Band(val key: String, val value: Int, val log: String) {
+        GHZ_5("5ghz", WifiP2pConfig.GROUP_OWNER_BAND_5GHZ, "5 GHz"),
+        GHZ_2_4("2ghz", WifiP2pConfig.GROUP_OWNER_BAND_2GHZ, "2,4 GHz"),
+        AUTO("auto", WifiP2pConfig.GROUP_OWNER_BAND_AUTO, "banda automática"),
+    }
+
     private val manager = context.getSystemService(WifiP2pManager::class.java)
     private val channel = manager?.initialize(context, Looper.getMainLooper(), null)
     private val handler = android.os.Handler(Looper.getMainLooper())
     @Volatile private var closed = false
     private var failures = 0
+    private var band = Band.GHZ_5
     private val retry = Runnable { if (!closed) start() }
 
     /** Nombre y clave persistentes (ver [credentials]). Se leen en cada [start] para que un cambio rija al reiniciar. */
@@ -40,10 +51,11 @@ class CarWifiNetwork(private val context: Context) : AutoCloseable {
             return
         }
         val creds = credentials
+        band = band(context)
         val config = WifiP2pConfig.Builder()
             .setNetworkName(creds.ssid)
             .setPassphrase(creds.passphrase)
-            .setGroupOperatingBand(WifiP2pConfig.GROUP_OWNER_BAND_5GHZ)
+            .setGroupOperatingBand(band.value)
             .build()
         // Si quedó un grupo de otra sesión, se elimina antes de crear el nuestro.
         manager.removeGroup(channel, object : WifiP2pManager.ActionListener {
@@ -57,10 +69,8 @@ class CarWifiNetwork(private val context: Context) : AutoCloseable {
         manager!!.createGroup(channel!!, config, object : WifiP2pManager.ActionListener {
             override fun onSuccess() {
                 failures = 0
-                SessionLog.log("[p2p] Red para el radio activa: \"${credentials.ssid}\" clave \"${credentials.passphrase}\" (5 GHz)")
-                manager.requestGroupInfo(channel) { group ->
-                    if (group != null) SessionLog.log("[p2p] interfaz ${group.`interface`}, frecuencia ${if (Build.VERSION.SDK_INT >= 29) group.frequency else 0} MHz")
-                }
+                SessionLog.log("[p2p] Red para el radio activa: \"${credentials.ssid}\" clave \"${credentials.passphrase}\" (${band.log})")
+                logGroup(retries = 3)
             }
 
             override fun onFailure(reason: Int) {
@@ -79,6 +89,21 @@ class CarWifiNetwork(private val context: Context) : AutoCloseable {
         })
     }
 
+    /** Interfaz y frecuencia reales de la red (la banda pedida no siempre es la que queda); el grupo tarda un poco. */
+    @SuppressLint("MissingPermission")
+    private fun logGroup(retries: Int) {
+        val m = manager ?: return
+        m.requestGroupInfo(channel) { group ->
+            if (group == null || group.frequency == 0) {
+                if (retries > 0 && !closed) handler.postDelayed({ logGroup(retries - 1) }, GROUP_INFO_RETRY_MS)
+                return@requestGroupInfo
+            }
+            val mhz = group.frequency
+            val real = if (mhz in 2400..2500) "2,4 GHz" else if (mhz >= 4900) "5 GHz" else "?"
+            SessionLog.log("[p2p] interfaz ${group.`interface`}, frecuencia $mhz MHz ($real)")
+        }
+    }
+
     override fun close() {
         closed = true
         handler.removeCallbacks(retry)
@@ -95,6 +120,20 @@ class CarWifiNetwork(private val context: Context) : AutoCloseable {
         val PASS_LENGTH = 8..63
         /** Largo máximo de un SSID (32 bytes) menos el prefijo. */
         const val MAX_NAME = 32 - 10
+
+        fun band(context: Context): Band =
+            prefs(context).getString(KEY_BAND, null).let { v -> Band.entries.firstOrNull { it.key == v } } ?: Band.GHZ_5
+
+        fun setBand(context: Context, band: Band) = prefs(context).edit().putString(KEY_BAND, band.key).apply()
+
+        fun bandLabel(context: Context, band: Band) = context.tr(when (band) {
+            Band.GHZ_5 -> R.string.phone_wifi_band_5
+            Band.GHZ_2_4 -> R.string.phone_wifi_band_2_4
+            Band.AUTO -> R.string.phone_wifi_band_auto
+        })
+
+        private fun prefs(context: Context) = context.getSharedPreferences("headlink", Context.MODE_PRIVATE)
+        private const val KEY_BAND = "p2pBand"
 
         /** Nombre y clave de la red, generados la primera vez y guardados. */
         fun credentials(context: Context): Credentials {
@@ -128,6 +167,7 @@ class CarWifiNetwork(private val context: Context) : AutoCloseable {
         }
 
         private const val RETRY_MS = 10_000L
+        private const val GROUP_INFO_RETRY_MS = 1_000L
         private const val LOG_EVERY_FAILURES = 6
         private const val UPPER = "ABCDEFGHJKLMNPQRSTUVWXYZ"
         private const val LOWER = "abcdefghijkmnpqrstuvwxyz"
