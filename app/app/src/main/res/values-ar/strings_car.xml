@@ -82,4 +82,6 @@
         <item quantity="many">%1$d تطبيقًا</item>
         <item quantity="other">%1$d تطبيق</item>
     </plurals>
+    <string name="car_fullscreen">ملء الشاشة</string>
+    <string name="car_rail_move_hint">اسحب لنقل الشريط إلى الجانب الآخر</string>
 </resources>

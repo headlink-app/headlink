@@ -189,4 +189,8 @@
     <string name="phone_row_startup_music">موسيقى البدء</string>
     <string name="phone_startup_music_on">لحن سينث في السيارة عند الاتصال</string>
     <string name="phone_startup_music_off">متوقفة: تتصل السيارة بصمت</string>
+    <string name="phone_row_app_menu">قائمة التطبيقات في السيارة</string>
+    <string name="phone_app_menu_ball">زر عائم</string>
+    <string name="phone_app_menu_rail_left">شريط جانبي على اليسار</string>
+    <string name="phone_app_menu_rail_right">شريط جانبي على اليمين</string>
 </resources>

@@ -27,7 +27,11 @@ Spotify, anything you have installed. It works over **USB or Wi‑Fi**, while yo
 
 - **Native apps on the car screen** (via [Shizuku](https://shizuku.rikka.app/)): YouTube, Maps, Waze, Spotify… with
   touch, pinch-to-zoom and an on-screen keyboard.
-- **Split screen**: two apps side by side (navigation + music), ⅓ · ½ · ⅔ divider.
+- **Split screen**: two apps side by side (navigation + music); drag the divider to ⅓ · ½ · ⅔, or against an edge
+  to keep one app full screen.
+- **Two ways to switch apps**, chosen on the phone: a floating bubble, or a fixed **side bar** like Android Auto with
+  the clock, next turn, your apps, Split / Full screen, voice and Home. Drag Home across the screen to move the bar
+  to the other side.
 - **Car dashboard**: now playing with album art and controls, turn-by-turn card from Maps/Waze, app dock, themes.
 - **Voice from the car**: "navigate to…", "open Spotify", "read my messages", "call Ana" (asks before calling); messages read aloud with voice reply.
 - **Phone screen off**: everything is controlled from the head unit; nothing to touch on the phone while driving.

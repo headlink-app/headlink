@@ -77,4 +77,6 @@
     <plurals name="car_apps_count">
         <item quantity="other">%1$d 个应用</item>
     </plurals>
+    <string name="car_fullscreen">全屏</string>
+    <string name="car_rail_move_hint">拖动可将侧栏移到另一侧</string>
 </resources>

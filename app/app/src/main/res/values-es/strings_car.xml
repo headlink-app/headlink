@@ -78,4 +78,6 @@
         <item quantity="one">%1$d app</item>
         <item quantity="other">%1$d apps</item>
     </plurals>
+    <string name="car_fullscreen">Pantalla completa</string>
+    <string name="car_rail_move_hint">Arrastra para pasar la barra al otro lado</string>
 </resources>

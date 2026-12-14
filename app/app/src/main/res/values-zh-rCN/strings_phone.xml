@@ -184,4 +184,8 @@
     <string name="phone_row_startup_music">启动音乐</string>
     <string name="phone_startup_music_on">车机连接时播放合成器主题曲</string>
     <string name="phone_startup_music_off">已关闭：车机静默连接</string>
+    <string name="phone_row_app_menu">车上的应用菜单</string>
+    <string name="phone_app_menu_ball">悬浮球</string>
+    <string name="phone_app_menu_rail_left">左侧边栏</string>
+    <string name="phone_app_menu_rail_right">右侧边栏</string>
 </resources>

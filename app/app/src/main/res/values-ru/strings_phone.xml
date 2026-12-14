@@ -187,4 +187,8 @@
     <string name="phone_row_startup_music">Музыка при запуске</string>
     <string name="phone_startup_music_on">Синтезаторная тема в машине при подключении</string>
     <string name="phone_startup_music_off">Выключено: машина подключается без звука</string>
+    <string name="phone_row_app_menu">Меню приложений в машине</string>
+    <string name="phone_app_menu_ball">Плавающая кнопка</string>
+    <string name="phone_app_menu_rail_left">Боковая панель слева</string>
+    <string name="phone_app_menu_rail_right">Боковая панель справа</string>
 </resources>

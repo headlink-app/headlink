@@ -80,4 +80,6 @@
         <item quantity="many">%1$d приложений</item>
         <item quantity="other">%1$d приложения</item>
     </plurals>
+    <string name="car_fullscreen">Во весь экран</string>
+    <string name="car_rail_move_hint">Перетащите, чтобы перенести панель на другую сторону</string>
 </resources>

@@ -64,6 +64,20 @@ class CarDisplay(private val context: Context, private val encoder: VideoEncoder
     private var lastSplitSlot = SplitScreen.LEFT
     /** Slots cuyo display ya tiene su app (se toca solo desde [binderThread]). */
     private val splitLaunched = HashSet<Int>()
+
+    /**
+     * Barra lateral ([RailScreen], si se eligió en vez de la bolita: [AppMenu]): slots a la vista de izquierda a
+     * derecha (vacía = no se muestra). Usa los slots y el estado de la pantalla dividida ([splitMode], [splitApps] con
+     * solo los slots a la vista).
+     */
+    private var railSlots: List<Int> = emptyList()
+    private val railOn get() = railSlots.isNotEmpty()
+    /** Con una app a pantalla completa en la barra: la que la acompañaba (slot, componente), para volver a la pareja. */
+    private var railPartner: Pair<Int, String>? = null
+    /** Primera acción al tener superficie un slot de la barra (abrir con enlace, búsqueda…); si no hay, se abre su app. */
+    private val railLaunch = java.util.concurrent.ConcurrentHashMap<Int, (IAppDisplay, Int) -> String>()
+    /** Display de Shizuku de cada slot (para abrir el `PendingIntent` de una notificación en él). */
+    private val slotDisplays = java.util.concurrent.ConcurrentHashMap<Int, Int>()
     private val main = android.os.Handler(android.os.Looper.getMainLooper())
 
     /**
@@ -698,6 +712,7 @@ class CarDisplay(private val context: Context, private val encoder: VideoEncoder
     ) {
         val pkg = component.substringBefore('/')
         val slot = splitSlotOf(pkg)
+        if (slot == null && AppMenu.rail(context)) return railFull(component, uri?.let { u -> { svc, sl -> svc.viewOn(sl, u, pkg) } } ?: start, after)
         if (slot == null) {
             exitSplit()
             showApp(component, uri, start?.let { s -> { svc -> s(svc, 0) } }, after?.let { a -> { svc -> a(svc, 0) } })
@@ -887,15 +902,10 @@ class CarDisplay(private val context: Context, private val encoder: VideoEncoder
         val component = context.packageManager.getLaunchIntentForPackage(n.pkg)?.component?.flattenToShortString()
             ?: return presentation.toast(context.tr(R.string.session_cannot_open_app))
         val intent = n.intent ?: return showApp(component)
-        showApp(component, start = { svc ->
-            // Android solo deja abrir el PendingIntent si quien lo envía tiene una ventana visible: esperamos a que la
-            // bolita flotante esté en el display de apps (showNav ya está en cola en el hilo principal).
-            val navShown = java.util.concurrent.CountDownLatch(1)
-            main.post { navShown.countDown() }
-            navShown.await(2, java.util.concurrent.TimeUnit.SECONDS)
+        fun send(svc: IAppDisplay, displayId: Int, slot: Int): String {
             Thread.sleep(NOTIF_SEND_DELAY_MS)
             val sent = try {
-                val options = android.app.ActivityOptions.makeBasic().setLaunchDisplayId(appDisplayId)
+                val options = android.app.ActivityOptions.makeBasic().setLaunchDisplayId(displayId)
                 if (android.os.Build.VERSION.SDK_INT >= 34) {
                     options.setPendingIntentBackgroundActivityStartMode(android.app.ActivityOptions.MODE_BACKGROUND_ACTIVITY_START_ALLOWED)
                 }
@@ -907,8 +917,18 @@ class CarDisplay(private val context: Context, private val encoder: VideoEncoder
             }
             // Si Android lo bloqueó no avisa: si al rato el display sigue vacío, se abre la app sin más.
             if (sent) Thread.sleep(NOTIF_CHECK_MS)
-            if (sent && svc.hasVisibleTask(0)) "notificación de ${n.pkg} abierta"
-            else "(sin la notificación) " + launchIn(svc, 0, component)
+            return if (sent && svc.hasVisibleTask(slot)) "notificación de ${n.pkg} abierta"
+            else "(sin la notificación) " + launchIn(svc, slot, component)
+        }
+        // Con la barra lateral nuestra ventana (la barra) ya está a la vista en el auto.
+        if (AppMenu.rail(context)) return railFull(component, launch = { svc, slot -> send(svc, slotDisplays[slot] ?: -1, slot) })
+        showApp(component, start = { svc ->
+            // Android solo deja abrir el PendingIntent si quien lo envía tiene una ventana visible: esperamos a que la
+            // bolita flotante esté en el display de apps (showNav ya está en cola en el hilo principal).
+            val navShown = java.util.concurrent.CountDownLatch(1)
+            main.post { navShown.countDown() }
+            navShown.await(2, java.util.concurrent.TimeUnit.SECONDS)
+            send(svc, appDisplayId, 0)
         })
     }
 
@@ -918,6 +938,13 @@ class CarDisplay(private val context: Context, private val encoder: VideoEncoder
         start: ((IAppDisplay) -> String)? = null,
         after: ((IAppDisplay) -> Unit)? = null,
     ) {
+        if (AppMenu.rail(context) && start == null) {
+            return railFull(
+                component,
+                uri?.let { u -> { svc, slot -> svc.viewOn(slot, u, component.substringBefore('/')) } },
+                after?.let { a -> { svc, _ -> a(svc) } },
+            )
+        }
         SessionLog.log("Abriendo app en el auto: ${component.substringBefore('/')}")
         DockApps.noteOpened(context, component.substringBefore('/'))
         ShizukuBridge.withService { svc ->
@@ -1007,6 +1034,7 @@ class CarDisplay(private val context: Context, private val encoder: VideoEncoder
      * sigue siendo el único productor del encoder; Android compone los paneles dentro de nuestra ventana.
      */
     private fun showSplit(left: String, right: String) {
+        if (AppMenu.rail(context)) return railPair(left, right)
         SessionLog.log("Pantalla dividida: ${left.substringBefore('/')} | ${right.substringBefore('/')}")
         ShizukuBridge.withService { svc ->
             if (svc == null) return@withService appsUnavailable()
@@ -1069,18 +1097,23 @@ class CarDisplay(private val context: Context, private val encoder: VideoEncoder
      */
     private fun splitWithCurrentApp() {
         val current = currentApp
+        val pair = pairWith(current) ?: return presentation.toast(context.tr(R.string.session_split_no_apps))
+        SessionLog.log("Bolita: ${current?.substringBefore('/')} a pantalla dividida")
+        showDashboard()
+        showSplit(pair.first, pair.second)
+    }
+
+    /** Pareja para partir la pantalla con `current` (ver [splitWithCurrentApp]); `null` si no hay apps para el otro lado. */
+    private fun pairWith(current: String?): Pair<String, String>? {
         val saved = savedSplit()
-        val pair = when {
+        return when {
             current == null -> saved
             saved == null -> null
             current.substringBefore('/') == saved.first.substringBefore('/') -> current to saved.second
             current.substringBefore('/') == saved.second.substringBefore('/') -> saved.first to current
             current.substringBefore('/') in SPLIT_LEFT_DEFAULTS -> current to saved.second
             else -> saved.first to current
-        } ?: return presentation.toast(context.tr(R.string.session_split_no_apps))
-        SessionLog.log("Bolita: ${current?.substringBefore('/')} a pantalla dividida")
-        showDashboard()
-        showSplit(pair.first, pair.second)
+        }
     }
 
     private fun saveSplit() {
@@ -1111,6 +1144,7 @@ class CarDisplay(private val context: Context, private val encoder: VideoEncoder
         saveSplit()
         launchSplit(SplitScreen.RIGHT)
         launchSplit(SplitScreen.LEFT)
+        if (railOn) railShow(railSlots)
     }
 
     /** ◀ de la bolita en un lado. */
@@ -1155,12 +1189,14 @@ class CarDisplay(private val context: Context, private val encoder: VideoEncoder
         binderThread.execute {
             try {
                 val id = svc.createSlot(slot, surface, width, height, dpiFor(component))
+                slotDisplays[slot] = id
+                val first = railLaunch.remove(slot)
                 // Al mover el divisor solo cambia el tamaño del display: la app ya está ahí y no se relanza.
-                if (!splitLaunched.add(slot)) {
+                if (!splitLaunched.add(slot) && first == null) {
                     SessionLog.log("Dividida slot $slot: ${width}x$height")
                     return@execute
                 }
-                val out = launchIn(svc, slot, component)
+                val out = first?.invoke(svc, slot) ?: launchIn(svc, slot, component)
                 SessionLog.log("Dividida slot $slot (display $id, ${width}x$height): ${out.lineSequence().lastOrNull().orEmpty()}")
             } catch (e: Exception) {
                 SessionLog.log("Dividida slot $slot: no se pudo abrir: $e")
@@ -1178,6 +1214,9 @@ class CarDisplay(private val context: Context, private val encoder: VideoEncoder
     private fun exitSplit() {
         if (!splitMode) return
         splitMode = false
+        railSlots = emptyList()
+        railPartner = null
+        railLaunch.clear()
         binderThread.execute { splitLaunched.clear() }
         splitEmpty.clear()
         presentation.hideSplit()
@@ -1265,14 +1304,186 @@ class CarDisplay(private val context: Context, private val encoder: VideoEncoder
     /** Vuelve al dashboard; la app sigue viva en su display (p. ej. el audio continúa). */
     private fun showDashboard() {
         leaveMirror()
-        if (appMode) {
-            appMode = false
-            val svc = ShizukuBridge.service
-            if (svc != null) binderThread.submit { quietly { svc.setSurface(null) } }.get()
-            createDashboard()
-        }
+        leaveAppMode()
         exitSplit()
         presentation.showHome()
+    }
+
+    /** De una app a pantalla completa (bolita) al dashboard: el encoder vuelve a recibir nuestra pantalla. */
+    private fun leaveAppMode() {
+        if (!appMode) return
+        appMode = false
+        val svc = ShizukuBridge.service
+        if (svc != null) binderThread.submit { quietly { svc.setSurface(null) } }.get()
+        createDashboard()
+    }
+
+    // ---- Barra lateral (AppMenu) ----
+
+    private fun pkgOf(component: String) = component.substringBefore('/')
+
+    /**
+     * Una app a pantalla completa junto a la barra. Si ya está a la vista se queda en su lado (y el otro se guarda
+     * como pareja para volver); si no, ocupa el lado a la vista (o el izquierdo). `launch` la abre de otra forma (con
+     * un enlace, una búsqueda…); `after` corre después en otro hilo (p. ej. [autoPlay]).
+     */
+    private fun railFull(
+        component: String,
+        launch: ((IAppDisplay, Int) -> String)? = null,
+        after: ((IAppDisplay, Int) -> Unit)? = null,
+    ) {
+        ShizukuBridge.withService { svc ->
+            if (svc == null) return@withService appsUnavailable()
+            val pkg = pkgOf(component)
+            DockApps.noteOpened(context, pkg)
+            ensureAwake()
+            leaveMirror()
+            leaveAppMode() // si se cambió de bolita a barra con una app abierta
+            presentation.showHome() // debajo de la barra queda el dashboard (al volver, se ve sin saltos)
+            val target = railSlots.firstOrNull { splitApps[it]?.let(::pkgOf) == pkg }
+                ?: railSlots.firstOrNull { it == lastSplitSlot } ?: railSlots.firstOrNull()
+                ?: railPartner?.takeIf { pkgOf(it.second) == pkg }?.first ?: SplitScreen.LEFT
+            val other = railSlots.firstOrNull { it != target }
+            railPartner = when {
+                other != null -> splitApps[other]?.let { other to it }
+                railOn -> railPartner
+                else -> null
+            }
+            other?.let { splitApps.remove(it) }
+            val replacing = splitApps[target]?.let(::pkgOf) != pkg
+            splitApps[target] = component
+            lastLaunchAt = SystemClock.uptimeMillis()
+            SessionLog.log("Barra lateral: $pkg a pantalla completa (slot $target)")
+            val task = { s: IAppDisplay, slot: Int ->
+                if (replacing) s.setSlotDpi(slot, dpiFor(component))
+                val out = launch?.invoke(s, slot) ?: launchIn(s, slot, component)
+                after?.let { a -> Thread({ quietly { a(s, slot) } }, "autoplay").start() }
+                out
+            }
+            if (target in railSlots) {
+                if (replacing || launch != null) appCall { s -> SessionLog.log("Barra lateral slot $target: ${task(s, target).lineSequence().lastOrNull().orEmpty()}") }
+                if (replacing) presentation.rail?.flash(target)
+            } else {
+                railPrepare(target, task)
+            }
+            railShow(listOf(target))
+        }
+    }
+
+    /** Dos apps junto a la barra (la pareja guardada, «Dividir» del dock…). */
+    private fun railPair(left: String, right: String) {
+        ShizukuBridge.withService { svc ->
+            if (svc == null) return@withService appsUnavailable()
+            ensureAwake()
+            leaveMirror()
+            leaveAppMode()
+            presentation.showHome()
+            SessionLog.log("Barra lateral: ${pkgOf(left)} | ${pkgOf(right)}")
+            lastLaunchAt = SystemClock.uptimeMillis()
+            for ((slot, component) in listOf(SplitScreen.LEFT to left, SplitScreen.RIGHT to right)) {
+                val same = slot in railSlots && splitApps[slot] == component
+                splitApps[slot] = component
+                if (!same) {
+                    if (slot in railSlots) launchSplit(slot) else railPrepare(slot, null)
+                }
+            }
+            railPartner = null
+            railShow(listOf(SplitScreen.LEFT, SplitScreen.RIGHT))
+        }
+    }
+
+    /** El panel de `slot` va a aparecer: al tener superficie se abre su app (o `task`). */
+    private fun railPrepare(slot: Int, task: ((IAppDisplay, Int) -> String)?) {
+        if (task != null) railLaunch[slot] = task else railLaunch.remove(slot)
+        binderThread.execute { splitLaunched.remove(slot) }
+    }
+
+    /**
+     * Toque en una app de la barra, como en Android Auto: con una app a pantalla completa, otra app la parte en dos y
+     * la misma vuelve a la pareja de antes; con dos, una de ellas pasa a pantalla completa y otra distinta reemplaza a
+     * la que no se usó por última vez.
+     */
+    private fun railTap(component: String) {
+        val pkg = pkgOf(component)
+        val onScreen = railSlots.firstOrNull { splitApps[it]?.let(::pkgOf) == pkg }
+        when {
+            railSlots.size == 1 && onScreen != null -> railRestorePair()
+            railSlots.size == 1 -> {
+                val other = if (railSlots[0] == SplitScreen.LEFT) SplitScreen.RIGHT else SplitScreen.LEFT
+                SessionLog.log("Barra lateral: $pkg a pantalla partida")
+                DockApps.noteOpened(context, pkg)
+                splitApps[other] = component
+                railPartner = null
+                lastLaunchAt = SystemClock.uptimeMillis()
+                railPrepare(other, null)
+                railShow(listOf(SplitScreen.LEFT, SplitScreen.RIGHT))
+            }
+            onScreen != null -> railFull(component)
+            else -> {
+                val slot = railSlots.firstOrNull { it != lastSplitSlot } ?: SplitScreen.RIGHT
+                SessionLog.log("Barra lateral: $pkg reemplaza al slot $slot")
+                DockApps.noteOpened(context, pkg)
+                splitApps[slot] = component
+                launchSplit(slot)
+                presentation.rail?.flash(slot)
+                railShow(railSlots)
+            }
+        }
+    }
+
+    /** Con una app a pantalla completa en la barra, vuelve la que la acompañaba; `false` si no había pareja. */
+    private fun railRestorePair(): Boolean {
+        val (slot, partner) = railPartner ?: return false
+        if (slot in railSlots) return false
+        SessionLog.log("Barra lateral: vuelve la pareja con ${pkgOf(partner)}")
+        splitApps[slot] = partner
+        railPartner = null
+        railPrepare(slot, null)
+        railShow(listOf(SplitScreen.LEFT, SplitScreen.RIGHT))
+        return true
+    }
+
+    /**
+     * Botón Dividir / Pantalla completa de la barra: con dos apps, la última que se tocó pasa a pantalla completa; con
+     * una, vuelve su pareja o, si no había, se parte con la última pareja usada (como el ◫ de la bolita).
+     */
+    private fun railSplitButton() {
+        if (railSlots.size > 1) {
+            val slot = lastSplitSlot.takeIf { it in railSlots } ?: railSlots.first()
+            splitApps[slot]?.let { railFull(it) }
+            return
+        }
+        if (railRestorePair()) return
+        val current = railSlots.firstOrNull()?.let { splitApps[it] } ?: return
+        val pair = pairWith(current)?.takeIf { pkgOf(it.first) != pkgOf(it.second) }
+            ?: return presentation.splitNotice(context.tr(R.string.session_split_no_apps)).let {}
+        SessionLog.log("Barra lateral: ${pkgOf(current)} a pantalla partida")
+        railPair(pair.first, pair.second)
+    }
+
+    private fun railShow(visible: List<Int>) {
+        val ratio = splitPrefs.getFloat("ratio", 0.5f).takeIf { it in SplitScreen.SNAPS } ?: 0.5f
+        val view = presentation.rail ?: RailScreen(
+            presentation.context, AppMenu.railOnRight(context), ::onSplitSurface, ::onSplitTouch,
+            onApp = ::railTap,
+            onSwap = { swapSplit() },
+            onRatio = { splitPrefs.edit().putFloat("ratio", it).apply(); SessionLog.log("Barra lateral: lados en $it") },
+            onFullscreen = { slot -> splitApps[slot]?.let { railFull(it) } },
+            onSplit = { railSplitButton() },
+            onSide = { right ->
+                AppMenu.set(context, if (right) AppMenu.Style.RAIL_RIGHT else AppMenu.Style.RAIL_LEFT)
+                SessionLog.log("Barra lateral: pasa a la ${if (right) "derecha" else "izquierda"}")
+            },
+            onSayTurn = { sayTurn() },
+            onVoice = { startVoice() },
+            onVoiceCancel = { cancelVoice() },
+            onHome = { showDashboard() },
+        ).also { presentation.showRail(it) }
+        railSlots = visible
+        splitMode = true
+        if (lastSplitSlot !in visible) lastSplitSlot = visible.first()
+        if (visible.size > 1) saveSplit()
+        view.show(visible, visible.associateWith { pkgOf(splitApps.getValue(it)) }, ratio)
     }
 
     /**
@@ -1447,6 +1658,13 @@ class CarDisplay(private val context: Context, private val encoder: VideoEncoder
         if (slot == 0 && appMode) {
             SessionLog.log("La app se cerró: vuelta al dashboard")
             showDashboard()
+        } else if (slot != 0 && railOn) {
+            val other = railSlots.firstOrNull { it != slot }
+            SessionLog.log("Barra lateral: la app del slot $slot se cerró")
+            if (other == null) return showDashboard()
+            splitApps.remove(slot)
+            railPartner = null
+            railShow(listOf(other))
         } else if (slot != 0 && splitMode) {
             SessionLog.log("Dividida slot $slot: la app se cerró, se abre el selector")
             splitEmpty += slot
@@ -1764,12 +1982,24 @@ class DashboardPresentation(
     }
 
     fun splitPicker(slot: Int) = split?.openPicker(slot)
-    fun splitVoice(text: String?) = split?.voice(text)
-    fun splitNotice(message: String) = split?.notice(message)
+    fun splitVoice(text: String?) = split?.voice(text) ?: rail?.voice(text)
+    fun splitNotice(message: String) = split?.notice(message) ?: rail?.notice(message)
 
     fun hideSplit() {
         split?.let { root.removeView(it) }
         split = null
+        rail?.let { root.removeView(it) }
+        rail = null
+    }
+
+    /** Apps con la barra lateral ([RailScreen]) encima de todo; al quitarla, sus paneles sueltan sus superficies. */
+    var rail: RailScreen? = null
+        private set
+
+    fun showRail(view: RailScreen) {
+        hideSplit()
+        rail = view
+        root.addView(view)
     }
 
     fun back() = showHome()

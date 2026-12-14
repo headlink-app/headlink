@@ -27,7 +27,11 @@ Waze, YouTube, Spotify, lo que tengas instalado. Funciona por **USB o Wi‑Fi**,
 
 - **Apps nativas en la pantalla del auto** (vía [Shizuku](https://shizuku.rikka.app/)): YouTube, Maps, Waze, Spotify…
   con toque, pellizco para hacer zoom y teclado en pantalla.
-- **Pantalla dividida**: dos apps lado a lado (navegación + música), divisor ⅓ · ½ · ⅔.
+- **Pantalla dividida**: dos apps lado a lado (navegación + música); arrastra el divisor a ⅓ · ½ · ⅔, o contra un
+  borde para dejar una app a pantalla completa.
+- **Dos formas de cambiar de app**, a elegir en el teléfono: una bolita flotante o una **barra lateral** fija como la
+  de Android Auto, con la hora, el próximo giro, tus apps, Dividir / Pantalla completa, voz e Inicio. Arrastra Inicio
+  por la pantalla para pasar la barra al otro lado.
 - **Panel del auto**: lo que está sonando con carátula y controles, tarjeta de giro a giro de Maps/Waze, dock de apps,
   temas.
 - **Voz desde el auto**: «navegar a…», «abre Spotify», «lee mis mensajes», «llama a Ana» (pregunta antes de llamar); mensajes leídos en voz alta con respuesta

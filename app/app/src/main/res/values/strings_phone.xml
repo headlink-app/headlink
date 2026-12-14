@@ -185,4 +185,8 @@
     <string name="phone_row_startup_music">Startup music</string>
     <string name="phone_startup_music_on">Synth theme in the car when it connects</string>
     <string name="phone_startup_music_off">Off: the car connects in silence</string>
+    <string name="phone_row_app_menu">App menu in the car</string>
+    <string name="phone_app_menu_ball">Floating ball</string>
+    <string name="phone_app_menu_rail_left">Side bar on the left</string>
+    <string name="phone_app_menu_rail_right">Side bar on the right</string>
 </resources>

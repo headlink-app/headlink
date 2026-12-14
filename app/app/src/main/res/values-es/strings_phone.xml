@@ -185,4 +185,8 @@
     <string name="phone_row_startup_music">Música de inicio</string>
     <string name="phone_startup_music_on">Tema de sintetizadores en el auto al conectarse</string>
     <string name="phone_startup_music_off">Apagada: el auto se conecta en silencio</string>
+    <string name="phone_row_app_menu">Menú de las apps en el auto</string>
+    <string name="phone_app_menu_ball">Bolita flotante</string>
+    <string name="phone_app_menu_rail_left">Barra lateral a la izquierda</string>
+    <string name="phone_app_menu_rail_right">Barra lateral a la derecha</string>
 </resources>

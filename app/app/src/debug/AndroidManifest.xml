@@ -1,6 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Solo en compilaciones debug: herramientas de prueba que se disparan por adb. -->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- DebugBrowseReceiver: ver los servicios de biblioteca de las apps de música (visibilidad de paquetes). -->
+    <queries>
+        <intent>
+            <action android:name="android.media.browse.MediaBrowserService" />
+        </intent>
+    </queries>
     <application>
         <!-- Pruebas por adb (ver DebugNavReceiver): notificación de navegación falsa y botón «Cerrar» de la notificación. -->
         <receiver
@@ -28,6 +34,15 @@
             android:permission="android.permission.DUMP">
             <intent-filter>
                 <action android:name="headlink.app.DEBUG_VOICE" />
+            </intent-filter>
+        </receiver>
+        <!-- ¿Deja una app de música recorrer su biblioteca? (ver DebugBrowseReceiver). -->
+        <receiver
+            android:name=".DebugBrowseReceiver"
+            android:exported="true"
+            android:permission="android.permission.DUMP">
+            <intent-filter>
+                <action android:name="headlink.app.DEBUG_BROWSE" />
             </intent-filter>
         </receiver>
     </application>

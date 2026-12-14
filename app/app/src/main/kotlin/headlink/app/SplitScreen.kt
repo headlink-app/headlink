@@ -420,22 +420,22 @@ class SplitScreen(
         const val LEFT = 1
         const val RIGHT = 2
         private const val DIVIDER_PX = 4
-        private const val DIVIDER_COLOR = 0xFF2A2D33.toInt()
+        const val DIVIDER_COLOR = 0xFF2A2D33.toInt()
         private const val ANIM_MS = BallStyle.ANIM_MS
         private const val STAGGER_MS = BallStyle.STAGGER_MS
         private const val PICKER_COLUMNS = 4
-        private const val GRIP_W_DP = 28
-        private const val GRIP_H_DP = 72
+        const val GRIP_W_DP = 28
+        const val GRIP_H_DP = 72
         /** Separación mínima entre la bolita y el asa del divisor. */
         private const val GRIP_GAP_DP = 12
         private const val KEY_BALL_Y = "ballY"
-        private const val GUIDE_DP = 6
-        private const val GUIDE_COLOR = 0xFF4C8DFF.toInt()
+        const val GUIDE_DP = 6
+        const val GUIDE_COLOR = 0xFF4C8DFF.toInt()
 
         /** Fracción del ancho junto a cada borde donde soltar el divisor pasa una app a pantalla completa. */
-        private const val EDGE = 0.12f
-        private const val EDGE_COLOR = 0xFFFFFFFF.toInt()
-        private val EDGE_SHADE = android.graphics.Color.argb(0xA0, 0, 0, 0)
+        const val EDGE = 0.12f
+        const val EDGE_COLOR = 0xFFFFFFFF.toInt()
+        val EDGE_SHADE = android.graphics.Color.argb(0xA0, 0, 0, 0)
 
         /** Posiciones del divisor: ⅓, ½, ⅔ (mapa grande + música, o al revés); contra un borde, pantalla completa. */
         val SNAPS = listOf(1f / 3, 0.5f, 2f / 3)

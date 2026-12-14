@@ -57,6 +57,7 @@ class MainActivity : Activity() {
     private lateinit var stats: PhoneUi.Row
     private lateinit var network: PhoneUi.Row
     private lateinit var calendar: PhoneUi.Row
+    private lateinit var appMenu: PhoneUi.Row
     private lateinit var dock: PhoneUi.Row
     private lateinit var language: PhoneUi.Row
     private lateinit var startupMusic: PhoneUi.Row
@@ -112,6 +113,8 @@ class MainActivity : Activity() {
                 places = row(R.drawable.ic_home, tr(R.string.phone_places_title)) { startActivity(Intent(this@MainActivity, PlacesActivity::class.java)) }
                     .also { addView(it.view) }
                 dock = row(R.drawable.ic_keep, tr(R.string.phone_dock_title)) { startActivity(Intent(this@MainActivity, DockActivity::class.java)) }
+                    .also { addView(it.view) }
+                appMenu = row(R.drawable.ic_side_navigation, tr(R.string.phone_row_app_menu)) { chooseAppMenu() }
                     .also { addView(it.view) }
                 calendar = row(R.drawable.ic_calendar, tr(R.string.phone_row_calendar)) { chooseCalendar() }
                     .also { addView(it.view) }
@@ -308,6 +311,7 @@ class MainActivity : Activity() {
         startupMusic.toggle(tr(if (Leitmotiv.enabled(this)) R.string.phone_startup_music_on else R.string.phone_startup_music_off), Leitmotiv.enabled(this))
         language.update(AppLocale.chosen(this)?.let { t -> AppLocale.LANGUAGES.first { it.tag == t }.name }
             ?: tr(R.string.phone_language_auto), State.OFF, tr(R.string.phone_action_change))
+        appMenu.update(AppMenu.label(this, AppMenu.style(this)), State.OFF, tr(R.string.phone_action_change))
         val calendars = CarCalendar.apps(this)
         val calendarApp = CarCalendar.preferred(this)
         when {
@@ -436,6 +440,20 @@ class MainActivity : Activity() {
                 AppLocale.setChosen(this, tags[i])
                 SessionLog.log("Idioma: ${tags[i] ?: "sistema"}")
                 recreate()
+            }
+            .setNegativeButton(tr(R.string.phone_action_cancel), null)
+            .show()
+    }
+
+    /** Bolita flotante o barra lateral (y su lado) para cambiar de app en el auto ([AppMenu]). */
+    private fun chooseAppMenu() {
+        val styles = AppMenu.Style.entries
+        AlertDialog.Builder(this)
+            .setTitle(tr(R.string.phone_row_app_menu))
+            .setSingleChoiceItems(styles.map { AppMenu.label(this, it) }.toTypedArray(), styles.indexOf(AppMenu.style(this))) { d, i ->
+                AppMenu.set(this, styles[i])
+                refresh()
+                d.dismiss()
             }
             .setNegativeButton(tr(R.string.phone_action_cancel), null)
             .show()
