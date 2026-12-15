@@ -62,6 +62,19 @@
 3. **USB：** 将手机连接到汽车。**Wi‑Fi：** 在车机的 Wi‑Fi 设置中连接一次 `DIRECT-hl-Headlink-XXXX` 网络（名称和密码在 **车载 Wi‑Fi 网络** 中），然后在车机上打开 Carbit 应用。
 4. 可选（默认关闭）：将 **自动启动** 与汽车蓝牙关联，让 Headlink 自动打开（适用于开机后仍在搜索 Wi‑Fi 的车机）。
 
+> [!IMPORTANT]
+> **被“Play 保护机制”拦截？** Headlink 是新应用，从 Google Play 以外安装，并且需要通知访问权限（用于朗读消息），所以
+> Play 保护机制可能会发出警告或拦截安装。Headlink 是开源软件，每个版本都使用
+> [Headlink 密钥](SECURITY.md#verifying-a-release-apk)签名。不需要安装任何证书：
+>
+> - 在警告中点按 **更多详情 → 仍然安装**。
+> - 如果没有这个选项：在 **Play 商店 → 个人资料 → Play 保护机制 → 设置** 中关闭 **使用 Play 保护机制扫描应用**，
+>   安装 Headlink 后再重新开启。
+> - 在部分国家，Android 会拦截从 Google Play 以外安装、且需要通知访问权限的应用，并且无法继续。此时请在电脑上用
+>   [adb](https://developer.android.com/tools/adb) 安装：`adb install headlink-<版本>.apk`。
+>
+> 我们正在请 Google 审核 Headlink，以消除这些警告。
+
 > [!TIP]
 > **Wi‑Fi：请在启动汽车之前打开 Headlink。** 车机在开机后会立即搜索已知网络，之后只会每隔几分钟搜索一次。如果网络已经开启，汽车大约 6 秒即可连接。如果等待时间较长，请打开车机的 Wi‑Fi 设置并停留在该页面，直到连接成功。
 

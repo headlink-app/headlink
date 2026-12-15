@@ -80,6 +80,21 @@ una pantalla virtual del tamaño de la pantalla del auto.
 4. Opcional, apagado por defecto: vincula **Arranque automático** con el Bluetooth de tu auto para que Headlink se
    abra solo (útil si tu radio sigue buscando el Wi‑Fi después de encender).
 
+> [!IMPORTANT]
+> **¿«Bloqueada por Play Protect»?** Headlink es nueva, se instala fuera de Google Play y pide acceso a las
+> notificaciones (para leer los mensajes en voz alta), así que Play Protect puede advertir o bloquearla. Headlink es de
+> código abierto y cada versión va firmada con la [llave de Headlink](SECURITY.md#verifying-a-release-apk). No hace
+> falta instalar ningún certificado:
+>
+> - En el aviso, toca **Más detalles → Instalar de todas formas**.
+> - Si no aparece esa opción: en **Play Store → tu perfil → Play Protect → Configuración**, desactiva **Analizar apps
+>   con Play Protect**, instala Headlink y vuelve a activarlo.
+> - En algunos países Android bloquea las apps de fuera de Google Play que piden acceso a las notificaciones, sin
+>   opción para seguir. Ahí, instálala desde una computadora con [adb](https://developer.android.com/tools/adb):
+>   `adb install headlink-<versión>.apk`.
+>
+> Estamos pidiendo a Google que revise Headlink para que estos avisos desaparezcan.
+
 > [!TIP]
 > **Wi‑Fi: abre Headlink antes de encender el auto.** Los radios buscan redes conocidas justo después de arrancar y
 > luego solo cada pocos minutos. Si la red ya está activa, el auto se conecta en unos 6 segundos. Si tarda, abre los

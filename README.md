@@ -77,6 +77,21 @@ its dashboard and your apps on a virtual display the size of the car screen.
 4. Optional, off by default: link **Auto start** with your car's Bluetooth so Headlink opens by itself (useful if
    your head unit keeps looking for Wi‑Fi after it boots).
 
+> [!IMPORTANT]
+> **"Blocked by Play Protect"?** Headlink is new, it is installed outside Google Play and it asks for notification
+> access (to read messages aloud), so Play Protect may warn about it or block it. Headlink is open source and every
+> release is signed with the [Headlink key](SECURITY.md#verifying-a-release-apk). You don't need to install any
+> certificate:
+>
+> - In the warning, tap **More details → Install anyway**.
+> - If that option isn't there: in **Play Store → your profile → Play Protect → Settings**, turn off **Scan apps with
+>   Play Protect**, install Headlink and turn it back on.
+> - In some countries Android blocks apps from outside Google Play that ask for notification access, with no way to
+>   continue. There, install it from a computer with [adb](https://developer.android.com/tools/adb):
+>   `adb install headlink-<version>.apk`.
+>
+> We are asking Google to review Headlink so these warnings go away.
+
 > [!TIP]
 > **Wi‑Fi: open Headlink before starting the car.** Head units look for known networks right after booting and then
 > only every few minutes. If the network is already up, the car connects in about 6 seconds. If it takes long, open
