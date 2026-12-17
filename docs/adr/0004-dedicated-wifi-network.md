@@ -29,3 +29,14 @@ cannot remember it.
 - Permission `NEARBY_WIFI_DEVICES` (Android 13+, no location) or location (Android 12 and lower).
 - Risks: the head unit might not accept `DIRECT-` networks or not reconnect by itself; the group might not coexist
   with an active hotspot (`BUSY`). In real-car tests the dashboard over Wi‑Fi and automatic reconnection worked.
+
+## Extension (2026-12-17): the head unit's network
+
+Some aftermarket head units create **their own** network and the phone is the one that joins (CarbitLink does it
+with the head unit's QR code, see [Wi‑Fi transport, wireless modes](../protocol/transport-wifi.md#wireless-modes-who-creates-the-network-static-analysis-2026-12-17)).
+It is added as a second mode, chosen on the phone (*Who creates the Wi‑Fi network*): `CarApLink` joins with a
+`WifiNetworkSpecifier` without internet (mobile data keeps working), binds its sockets to that network, greets the
+head unit on `:10930`, and `CarDiscovery.carNetwork` lets the head unit's connection back in. The network is set up by
+scanning the QR code (`QrScanActivity`), picking it from nearby networks (needs location, asked only then) or typing
+it. Until Android has approved a network once, Headlink does not retry joining by itself, because each attempt opens
+the system dialog. Headlink's own network stays the default; the phone's hotspot works in both modes.

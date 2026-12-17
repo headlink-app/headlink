@@ -25,7 +25,10 @@ import kotlin.concurrent.thread
  */
 fun main(args: Array<String>) {
     val opts = args.toList().windowed(2, 2).associate { (k, v) -> k.removePrefix("--") to v }
-    val host = opts["host"] ?: "127.0.0.1"
+    // --hello 1: como un radio por Wi‑Fi, espera el saludo del teléfono en :10930 (WIFI_HELLO), responde
+    // {"status":"true"} y se conecta de vuelta a la IP que saludó. Sirve para probar el modo «red del radio» con la
+    // Mac en la misma red que el teléfono.
+    val host = if (opts["hello"] == "1") waitHello() else opts["host"] ?: "127.0.0.1"
     val frames = opts["frames"]?.toInt() ?: 150 // 0 = sin límite
     val outName = opts["out"] ?: "fake-car.h264" // "-" = salida estándar (para ffplay)
     val view = opts["view"] == "1" // ventana en la Mac con clics → toques
@@ -213,4 +216,23 @@ fun main(args: Array<String>) {
     System.err.println("Frames: $received (+$empty vacíos) en %.1f s = %.1f fps, %d KB → $outName".format(secs, received / secs, bytes / 1024))
     data.close()
     control.close()
+}
+
+/** Espera el saludo del teléfono en :10930, lo responde y devuelve la IP del teléfono. */
+private fun waitHello(): String {
+    java.net.ServerSocket(10930).use { server ->
+        System.err.println("Esperando el saludo del teléfono en :10930…")
+        while (true) {
+            server.accept().use { s ->
+                s.soTimeout = 3_000
+                val hello = runCatching { EcpPacket.read(s.getInputStream()) }.getOrNull()
+                System.err.println("Conexión de ${s.inetAddress.hostAddress}: $hello")
+                if (hello?.cmd == EcpCommand.WIFI_HELLO) {
+                    EcpPacket.write(s.getOutputStream(), EcpPacket.json(EcpCommand.WIFI_HELLO + 1, "{\"status\":\"true\"}"))
+                    Thread.sleep(500)
+                    return s.inetAddress.hostAddress
+                }
+            }
+        }
+    }
 }

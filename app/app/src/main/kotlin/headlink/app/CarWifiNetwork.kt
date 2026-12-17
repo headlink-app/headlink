@@ -71,12 +71,16 @@ class CarWifiNetwork(private val context: Context) : AutoCloseable {
                 failures = 0
                 SessionLog.log("[p2p] Red para el radio activa: \"${credentials.ssid}\" clave \"${credentials.passphrase}\" (${band.log})")
                 logGroup(retries = 3)
+                watchClients()
             }
 
             override fun onFailure(reason: Int) {
-                val why = when (reason) {
-                    WifiP2pManager.P2P_UNSUPPORTED -> "no soportado"
-                    WifiP2pManager.BUSY -> "ocupado (¿hotspot o otra conexión Wi‑Fi Direct activa?)"
+                val why = when {
+                    reason == WifiP2pManager.P2P_UNSUPPORTED -> "no soportado"
+                    // Con el Wi‑Fi apagado Android responde BUSY: en los informes de la issue #10 la red se creaba justo
+                    // al encender el Wi‑Fi (2026-12-17). No hace falta estar conectado a ninguna red.
+                    !wifiEnabled() -> "el Wi‑Fi del teléfono está apagado (hay que encenderlo, sin conectarse a ninguna red)"
+                    reason == WifiP2pManager.BUSY -> "ocupado (¿hotspot del teléfono u otra conexión Wi‑Fi Direct activa?)"
                     else -> "error $reason"
                 }
                 // Pasa si el Wi‑Fi estaba apagado o con el hotspot encendido: se reintenta hasta lograrlo (antes se
@@ -87,6 +91,38 @@ class CarWifiNetwork(private val context: Context) : AutoCloseable {
                 if (!closed) handler.postDelayed(retry, RETRY_MS)
             }
         })
+    }
+
+    private fun wifiEnabled() =
+        runCatching { context.applicationContext.getSystemService(android.net.wifi.WifiManager::class.java)?.isWifiEnabled }
+            .getOrNull() != false
+
+    /**
+     * Cuántos equipos están unidos a la red: si el radio no aparece nunca, no llegó a unirse (clave, banda o el radio
+     * no acepta la red); si aparece pero no hay saludo, el problema está después (issue #10).
+     */
+    private val clientWatcher = object : android.content.BroadcastReceiver() {
+        @SuppressLint("MissingPermission")
+        override fun onReceive(c: Context, intent: android.content.Intent) {
+            val m = manager ?: return
+            m.requestGroupInfo(channel) { group ->
+                val n = group?.clientList?.size ?: return@requestGroupInfo
+                if (n == clients) return@requestGroupInfo
+                SessionLog.log(if (n > clients) "[p2p] Se unió un equipo a la red ($n conectado${if (n == 1) "" else "s"})"
+                    else "[p2p] Un equipo dejó la red ($n conectado${if (n == 1) "" else "s"})")
+                clients = n
+            }
+        }
+    }
+    private var clients = 0
+    private var watching = false
+
+    private fun watchClients() {
+        if (watching) return
+        watching = true
+        val filter = android.content.IntentFilter(WifiP2pManager.WIFI_P2P_CONNECTION_CHANGED_ACTION)
+        if (Build.VERSION.SDK_INT >= 33) context.registerReceiver(clientWatcher, filter, Context.RECEIVER_NOT_EXPORTED)
+        else context.registerReceiver(clientWatcher, filter)
     }
 
     /** Interfaz y frecuencia reales de la red (la banda pedida no siempre es la que queda); el grupo tarda un poco. */
@@ -107,6 +143,8 @@ class CarWifiNetwork(private val context: Context) : AutoCloseable {
     override fun close() {
         closed = true
         handler.removeCallbacks(retry)
+        if (watching) runCatching { context.unregisterReceiver(clientWatcher) }
+        watching = false
         val m = manager ?: return
         val c = channel ?: return
         m.removeGroup(c, null)

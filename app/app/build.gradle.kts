@@ -67,6 +67,8 @@ dependencies {
     // Shizuku: permisos de shell para abrir apps (YouTube, Maps…) en la pantalla del auto (ADR 0005).
     implementation(libs.shizuku.api)
     implementation(libs.shizuku.provider)
+    // Decodificador del código QR del radio (modo «red del radio», QrScanActivity): ZXing core, Apache 2.0, Java puro.
+    implementation(libs.zxing.core)
 
     testImplementation(libs.kotlin.test)
     testImplementation("junit:junit:4.13.2")

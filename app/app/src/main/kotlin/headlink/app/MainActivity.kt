@@ -46,6 +46,7 @@ class MainActivity : Activity() {
 
     private lateinit var carPill: TextView
     private lateinit var carDetail: TextView
+    private lateinit var wifiMode: PhoneUi.Row
     private lateinit var carWifi: PhoneUi.Row
     private lateinit var wifiBand: PhoneUi.Row
     private lateinit var shizuku: PhoneUi.Row
@@ -97,7 +98,10 @@ class MainActivity : Activity() {
 
             addView(section(tr(R.string.phone_section_settings)))
             addView(card {
-                carWifi = row(R.drawable.ic_wifi, tr(R.string.phone_row_car_wifi)) { showCarWifi() }.also { addView(it.view) }
+                wifiMode = row(R.drawable.ic_swap, tr(R.string.phone_row_wifi_mode)) { openCarNetwork() }.also { addView(it.view) }
+                carWifi = row(R.drawable.ic_wifi, tr(R.string.phone_row_car_wifi)) {
+                    if (CarApLink.enabled(this@MainActivity)) openCarNetwork() else showCarWifi()
+                }.also { addView(it.view) }
                 wifiBand = row(R.drawable.ic_wifi, tr(R.string.phone_row_wifi_band)) { chooseWifiBand() }.also { addView(it.view) }
                 shizuku = row(R.drawable.ic_extension, "Shizuku") { onShizukuRow() }.also { addView(it.view) }
                 basic = row(R.drawable.ic_apps, tr(R.string.phone_row_apps), toggle = true) { onAppsToggle() }
@@ -281,8 +285,18 @@ class MainActivity : Activity() {
             else -> tr(R.string.phone_status_detail_waiting)
         }
 
-        val creds = CarWifiNetwork.credentials(this)
-        carWifi.update(tr(R.string.phone_car_wifi_detail, creds.ssid, creds.passphrase), State.OFF, tr(R.string.phone_action_view))
+        val carMode = CarApLink.enabled(this)
+        wifiMode.update(tr(if (carMode) R.string.phone_wifi_mode_car else R.string.phone_wifi_mode_phone), State.OFF, tr(R.string.phone_action_change))
+        if (carMode) {
+            val ap = CarApLink.saved(this)
+            if (ap == null) carWifi.update(tr(R.string.phone_car_ap_none), State.TODO, tr(R.string.phone_action_configure))
+            else carWifi.update(tr(R.string.phone_car_ap_detail, ap.ssid), State.OFF, tr(R.string.phone_action_change))
+        } else {
+            val creds = CarWifiNetwork.credentials(this)
+            carWifi.update(tr(R.string.phone_car_wifi_detail, creds.ssid, creds.passphrase), State.OFF, tr(R.string.phone_action_view))
+        }
+        // La banda solo aplica a la red que crea el teléfono.
+        wifiBand.view.visibility = if (carMode) android.view.View.GONE else android.view.View.VISIBLE
         wifiBand.update(CarWifiNetwork.bandLabel(this, CarWifiNetwork.band(this)), State.OFF, tr(R.string.phone_action_change))
         when {
             !ShizukuBridge.isInstalled(this) -> shizuku.update(tr(R.string.phone_shizuku_install_detail), State.TODO, tr(R.string.phone_action_install))
@@ -451,6 +465,9 @@ class MainActivity : Activity() {
             .setNegativeButton(tr(R.string.phone_action_cancel), null)
             .show()
     }
+
+    /** Quién crea la red Wi‑Fi y la red del radio ([CarNetworkActivity]). */
+    private fun openCarNetwork() = startActivity(Intent(this, CarNetworkActivity::class.java))
 
     /** Banda de la red para el radio (5 GHz por defecto; 2,4 GHz para radios viejos). Se aplica al momento. */
     private fun chooseWifiBand() {

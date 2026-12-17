@@ -47,6 +47,7 @@ class MirrorService : Service() {
     private var pxc: PxcServer? = null
     private var wifi: WifiCarLinker? = null
     private var carNetwork: CarWifiNetwork? = null
+    private var carAp: CarApLink? = null
     @Volatile private var carConnected = false
 
     /** Para la pantalla del teléfono: si hay un autoradio conectado (USB o Wi‑Fi). */
@@ -286,16 +287,33 @@ class MirrorService : Service() {
         }
     }
 
-    /** Vuelve a crear la red con el nombre y la clave actuales (tras cambiarlos en el teléfono). */
-    fun restartCarNetwork() {
-        carNetwork?.let { mainHandler.post { it.start() } }
+    /**
+     * Vuelve a armar la red con lo elegido en el teléfono: quién la crea (el teléfono o el radio), nombre, clave o
+     * banda. Solo si el modo Wi‑Fi ya está en marcha.
+     */
+    fun restartCarNetwork() = mainHandler.post {
+        if (wifi == null) return@post
+        carNetwork?.close()
+        carNetwork = null
+        carAp?.close()
+        carAp = null
+        startCarNetwork()
     }
 
     private fun startWifiMode() {
         if (wifi != null || mirror == null) return
-        SessionLog.log("Modo Wi‑Fi: red propia para el radio (Wi‑Fi Direct) o hotspot del teléfono")
-        carNetwork = CarWifiNetwork(this).also { it.start() }
+        SessionLog.log("Modo Wi‑Fi: red propia para el radio (Wi‑Fi Direct), red del radio o hotspot del teléfono")
+        startCarNetwork()
         wifi = WifiCarLinker(this) { carConnected }.also { it.start() }
+    }
+
+    /**
+     * La red con el radio: la crea el teléfono ([CarWifiNetwork], el radio se une) o el radio ([CarApLink], el
+     * teléfono se une). El hotspot del teléfono sirve en ambos casos ([WifiCarLinker]).
+     */
+    private fun startCarNetwork() {
+        if (CarApLink.enabled(this)) carAp = CarApLink(this) { carConnected }.also { it.start() }
+        else carNetwork = CarWifiNetwork(this).also { it.start() }
     }
 
     /** Tras desenchufar el USB se sigue esperando al auto por Wi‑Fi un rato; si no llega, se detiene. */
@@ -369,6 +387,7 @@ class MirrorService : Service() {
         quietly { unregisterReceiver(detachReceiver) }
         wifi?.close()
         carNetwork?.close()
+        carAp?.close()
         daemon?.close()
         pxc?.close()
         quietly { accessoryFd?.close() }

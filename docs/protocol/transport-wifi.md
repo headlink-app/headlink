@@ -31,6 +31,36 @@ Its purpose is to let the car join the network immediately instead of waiting fo
 | B7 | The CarbitLink logs with this car contain **no BLE session at all** (only manual hotspot and USB): it is not confirmed that the head unit advertises the service | ✅ | CarbitLink logs from real-car sessions, 2026-12-04 (no `BleNetHelper`/`HudNSManager`) |
 | B8 | **The Jetour head unit does not have this channel**: it advertises neither the services nor an iBeacon, and its MAC does not accept GATT over BLE (`status 147`, 3 out of 3) | ✅ | `BleProbe`, real-car session log, 2026-12-06 |
 
+## Wireless modes: who creates the network (static analysis, 2026-12-17)
+
+CarbitLink knows four ways to set up the network. The head unit picks one, either over the BLE channel (B5) or with
+the **QR code** shown on its connection screen. Everything 🔎 unless stated otherwise.
+
+| # | Mode | Who creates the network | How the phone learns about it | Headlink | Source |
+|---|------|------|------|:-----:|------|
+| M1 | Phone's network (Wi‑Fi Direct or hotspot) | Phone; the head unit joins | The head unit saves it once (or gets it over BLE, B5 = `1`/`2`) | ✅ (Jetour) | `WifiHotspotUtils`; findings 1–7 |
+| M2 | **Head unit's network** | Head unit (access point); **the phone joins** | QR whose `action` has bit **512**, plus `ssid`, `pwd`, `ip` and `sn`; or BLE B5 = `0` + `0x53` | 🟡 (2026-12-17) | `fragment/HWQrFragment.m52566D0`, `utils/WifiApConnectHelper.connect`, `utils/WifiNetworkOwner` |
+| M3 | Wi‑Fi Direct towards the head unit | The head unit is a P2P peer; the phone connects with PBC | QR with `name` (P2P name) and `ip`, without bit 512; or P2P discovery | ⚪ | `C28006u2.m51680K` (`p2p_qr_ip_<name>`) |
+| M4 | BLE announcement | Any of the above | QR with bit **128** in `action` and `bm` (Bluetooth MAC) → GATT channel (B1–B6) | ⚪ (the Jetour lacks it, B8) | `HWQrFragment.m52603B0`, `BleConnectPresenter` |
+
+M2 in detail:
+
+- The QR is a link `http(s)://www.carbit.com.cn/…?action=…&ssid=…&pwd=…&ip=…&sn=…` (`action` = integers separated by
+  `|`). CarbitLink rejects other domains and requires `ssid` and `pwd`. `sn` becomes the car UUID
+  (`ClientVerify.setCarUUID`).
+- Needs Android 10+ (`ap_version_below` before that) and Wi‑Fi turned on (`cannot_open_wifi`).
+- Joins with `WifiNetworkSpecifier` (SSID + WPA2) and a `NetworkRequest` **without** `NET_CAPABILITY_INTERNET`, so the
+  phone keeps its mobile data. Android shows a dialog the first time.
+- Once the network is up, CarbitLink binds its sockets to it (`C29110t.m55389M(network)`) and greets
+  `<QR ip>:10930` through that network's interface (`connectByAp`). From then on it is the same as M1: the head unit
+  connects to 10922/10921/10920.
+- Saves `ap_reconnect_ssid/pwd/ip`; when the app comes back it opens a 5-minute window that scans every 3 s and
+  rejoins when it sees the SSID.
+
+Headlink (2026-12-17): **Who creates the Wi‑Fi network** row on the phone. With "The head unit", type the name and
+password, or paste the QR text (CarbitLink link or standard `WIFI:S:…;P:…;;` format). The head unit's IP comes from
+the QR, the gateway, or mDNS plus a subnet sweep (`CarApLink`). Not yet tested with such a head unit.
+
 ## Pending
 - ~~Confirm with a BLE scan in the car~~ → it does not have it (B8); path ruled out for this head unit.
 - MTU fragmentation and reassembly of received frames (`po/C30818s`, `po/C30806g`); real JSON keys for B5/B6.

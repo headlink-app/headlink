@@ -54,11 +54,20 @@ public object CarDiscovery {
         return result.sortedBy { if (isHotspot(it)) 0 else 1 }
     }
 
-    /** ¿[address] es loopback (túnel USB) o está en la subred del hotspot del propio teléfono? */
+    /**
+     * Red creada por el radio a la que se unió el teléfono (modo «red del radio»): su subred se acepta igual que la
+     * del hotspot propio. `null` si el teléfono no está unido a ninguna.
+     */
+    @Volatile public var carNetwork: LocalInterface? = null
+
+    /**
+     * ¿[address] es loopback (túnel USB), está en la subred del hotspot del propio teléfono o en la de la red del
+     * radio a la que se unió ([carNetwork])?
+     */
     public fun isTrustedPeer(address: InetAddress): Boolean {
         if (address.isLoopbackAddress) return true
         val ip = (address as? Inet4Address)?.address?.toInt() ?: return false
-        return candidateInterfaces().filter(::isHotspot).any { iface ->
+        return (candidateInterfaces().filter(::isHotspot) + listOfNotNull(carNetwork)).any { iface ->
             val mask = if (iface.prefixLength == 0) 0 else -1 shl (32 - iface.prefixLength)
             (ip and mask) == (iface.address.address.toInt() and mask)
         }
@@ -77,18 +86,49 @@ public object CarDiscovery {
     /**
      * Busca el auto en [iface]: consulta mDNS (respuesta unicast) y, si nadie responde en [mdnsTimeoutMs],
      * barre el puerto [HELLO_PORT] en la subred. El barrido solo se hace en la red del hotspot del propio
-     * teléfono (nunca en redes ajenas, p. ej. el Wi‑Fi de casa) y con prefijos /22 o más chicos.
+     * teléfono o en la del radio ([sweep]; nunca en redes ajenas, p. ej. el Wi‑Fi de casa) y con prefijos /22 o
+     * más chicos. [prepare] se aplica a cada socket antes de conectar (en Android, atarlo a la red del radio).
      */
-    public fun find(iface: LocalInterface, mdnsTimeoutMs: Int = 3_000, log: (String) -> Unit = {}): InetAddress? {
+    public fun find(
+        iface: LocalInterface,
+        mdnsTimeoutMs: Int = 3_000,
+        sweep: Boolean = isHotspot(iface),
+        prepare: (Socket) -> Unit = {},
+        log: (String) -> Unit = {},
+    ): InetAddress? {
         mdnsQuery(iface, mdnsTimeoutMs, log)?.let { return it }
-        if (!isHotspot(iface)) return null
+        if (!sweep) return null
         log("mDNS sin respuesta en ${iface.name}; barriendo :$HELLO_PORT en ${iface.address.hostAddress}/${iface.prefixLength}")
-        return scanSubnet(iface, log)
+        return scanSubnet(iface, prepare, log)
     }
 
-    /** Saluda al auto. Devuelve `true` si respondió `status=true`. */
-    public fun hello(car: InetAddress, packageName: String, local: InetAddress? = null, timeoutMs: Int = 3_000, log: (String) -> Unit = {}): Boolean {
+    /** ¿Responde algo en `[car]:10930`? Para probar una IP conocida (la del código QR o la puerta de enlace). */
+    public fun listening(car: InetAddress, local: InetAddress? = null, timeoutMs: Int = 1_500, prepare: (Socket) -> Unit = {}): Boolean =
+        try {
+            Socket().use { s ->
+                prepare(s)
+                if (local != null) s.bind(InetSocketAddress(local, 0))
+                s.connect(InetSocketAddress(car, HELLO_PORT), timeoutMs)
+                true
+            }
+        } catch (_: IOException) {
+            false
+        }
+
+    /**
+     * Saluda al auto. Devuelve `true` si respondió `status=true`. [prepare] se aplica al socket antes de conectar
+     * (en Android, atarlo a la red del radio cuando no es la red por defecto del teléfono).
+     */
+    public fun hello(
+        car: InetAddress,
+        packageName: String,
+        local: InetAddress? = null,
+        timeoutMs: Int = 3_000,
+        prepare: (Socket) -> Unit = {},
+        log: (String) -> Unit = {},
+    ): Boolean {
         Socket().use { socket ->
+            prepare(socket)
             if (local != null) socket.bind(InetSocketAddress(local, 0))
             socket.connect(InetSocketAddress(car, HELLO_PORT), timeoutMs)
             socket.soTimeout = timeoutMs
@@ -156,7 +196,7 @@ public object CarDiscovery {
 
     // --- Barrido de subred -------------------------------------------------------------------------
 
-    private fun scanSubnet(iface: LocalInterface, log: (String) -> Unit): InetAddress? {
+    private fun scanSubnet(iface: LocalInterface, prepare: (Socket) -> Unit, log: (String) -> Unit): InetAddress? {
         if (iface.prefixLength < 22 || iface.prefixLength > 30) {
             log("Subred /${iface.prefixLength} fuera de rango para barrer")
             return null
@@ -173,6 +213,7 @@ public object CarDiscovery {
                 val addr = InetAddress.getByAddress(byteArrayOf((ip ushr 24).toByte(), (ip ushr 16).toByte(), (ip ushr 8).toByte(), ip.toByte()))
                 try {
                     Socket().use { s ->
+                        prepare(s)
                         s.bind(InetSocketAddress(iface.address, 0))
                         s.connect(InetSocketAddress(addr, HELLO_PORT), 400)
                         found.compareAndSet(null, addr)
