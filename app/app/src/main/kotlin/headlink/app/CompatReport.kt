@@ -144,7 +144,7 @@ object CompatReport {
 
     /** Prefijos (sin la hora) de las líneas técnicas que entran al informe. */
     private val KEEP = listOf(
-        "[pxc]", "[wifi]", "[p2p]", "[stats]", "[compat]", "Config del auto", "Codecs soportados", "Pantalla del auto",
+        "[pxc]", "[wifi]", "[p2p]", "[hotspot]", "[radio]", "[stats]", "[compat]", "Config del auto", "Codecs soportados", "Pantalla del auto",
         "Encoder", "SPS/PPS", "Auto inició", "Auto reconectado", "Control", "Datos", "Canal", "Escuchando", "Modo Wi",
         "USB", "Autoradio", "Bluetooth del auto", "Servicio", "Esperando autoradio", "Sin imagen", "Informe de compat",
     )

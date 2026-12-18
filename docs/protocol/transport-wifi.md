@@ -72,7 +72,9 @@ no default route; so only networks with a default route and without `LOCAL_NETWO
 clashed with the hotspot: "busy"), `:10930` is swept on the hotspot subnet and the log counts the devices that answer,
 to tell "nobody joined" from "devices joined but none listens on 10930". The other two modes are unchanged.
 ✅ fake-car with a Mac on the phone's hotspot (sweep, hello and video at ~26 fps), and the phone-network mode
-unchanged (2026-12-18); not yet tested with a real head unit.
+unchanged (2026-12-18). ✅ **Real head unit** ([#10](https://github.com/headlink-app/headlink/issues/10): aftermarket
+Android 8.1, 1024×600, Xiaomi phone on Android 17, `wlan2`): PXC, control and data over the hotspot, steady 30 fps
+after a first minute with send stalls; Wi‑Fi Direct and the head unit's network did not work with it (2026-12-18).
 
 ## Pending
 - ~~Confirm with a BLE scan in the car~~ → it does not have it (B8); path ruled out for this head unit.
