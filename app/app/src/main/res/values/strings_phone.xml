@@ -216,6 +216,25 @@
     <string name="phone_net_status_joined">Joined %1$s · waiting for the head unit</string>
     <string name="phone_net_status_car">Connected to the head unit through %1$s</string>
     <string name="phone_net_status_failed">Couldn\'t join %1$s. Check that the head unit is on and the password, then tap Save and connect.</string>
+    <string name="phone_wifi_mode_hotspot">The phone\'s hotspot (the head unit joins it)</string>
+    <string name="phone_net_mode_hotspot_title">The phone\'s hotspot</string>
+    <string name="phone_net_mode_hotspot_detail">The head unit joins the phone\'s usual hotspot. For older head units that don\'t find Headlink\'s network.</string>
+    <string name="phone_net_hotspot_section">Phone hotspot</string>
+    <string name="phone_net_hotspot_step1">Turn on the phone\'s hotspot (from quick settings or with the button below).</string>
+    <string name="phone_net_hotspot_step2">The first time only: on the head unit, open Settings → Wi‑Fi and join the phone\'s hotspot. It will remember it.</string>
+    <string name="phone_net_hotspot_step3">If the head unit\'s phone-link app has a wireless or Wi‑Fi mode, open it. Headlink finds the head unit by itself.</string>
+    <string name="phone_net_hotspot_open_settings">Open hotspot settings</string>
+    <string name="phone_net_hotspot_note">Android doesn\'t let apps turn the hotspot on, so turn it on before each trip. While connected, the head unit can use the phone\'s mobile data. If the phone turns the hotspot off when idle, turn that option off.</string>
+    <string name="phone_net_hotspot_status_idle">Not looking yet: Headlink isn\'t running</string>
+    <string name="phone_net_hotspot_status_off">The hotspot is off. Turn it on.</string>
+    <string name="phone_net_hotspot_status_searching">Hotspot on · looking for the head unit…</string>
+    <string name="phone_net_hotspot_status_empty">Hotspot on · no device has joined it yet</string>
+    <string name="phone_net_hotspot_status_found">Head unit found at %1$s · connecting…</string>
+    <string name="phone_net_hotspot_status_car">Connected to the head unit through the hotspot</string>
+    <plurals name="phone_net_hotspot_status_devices">
+        <item quantity="one">Hotspot on · %1$d device joined, but it doesn\'t answer as a head unit</item>
+        <item quantity="other">Hotspot on · %1$d devices joined, but none answers as a head unit</item>
+    </plurals>
     <string name="phone_net_qr_read">Read from the QR code. Check the details and save.</string>
     <string name="phone_net_picked">%1$s selected. Enter its password and save.</string>
     <string name="phone_band_short_2_4">2.4 GHz</string>

@@ -216,6 +216,25 @@
     <string name="phone_net_status_joined">Unido a %1$s · esperando al radio</string>
     <string name="phone_net_status_car">Conectado al radio por %1$s</string>
     <string name="phone_net_status_failed">No se pudo unir a %1$s. Revisa que el radio esté encendido y la clave, y toca Guardar y conectar.</string>
+    <string name="phone_wifi_mode_hotspot">El hotspot del teléfono (el radio se une)</string>
+    <string name="phone_net_mode_hotspot_title">El hotspot del teléfono</string>
+    <string name="phone_net_mode_hotspot_detail">El radio se une al hotspot de siempre del teléfono. Para radios viejos que no encuentran la red de Headlink.</string>
+    <string name="phone_net_hotspot_section">Hotspot del teléfono</string>
+    <string name="phone_net_hotspot_step1">Enciende el hotspot del teléfono (desde los ajustes rápidos o con el botón de abajo).</string>
+    <string name="phone_net_hotspot_step2">Solo la primera vez: en el radio, abre Ajustes → Wi‑Fi y únete al hotspot del teléfono. Lo recordará.</string>
+    <string name="phone_net_hotspot_step3">Si la app de enlace con el teléfono del radio tiene un modo inalámbrico o Wi‑Fi, ábrelo. Headlink encuentra al radio solo.</string>
+    <string name="phone_net_hotspot_open_settings">Abrir ajustes del hotspot</string>
+    <string name="phone_net_hotspot_note">Android no deja que las apps enciendan el hotspot, así que hay que encenderlo antes de cada viaje. Mientras está conectado, el radio puede usar los datos móviles del teléfono. Si el teléfono apaga el hotspot cuando no se usa, desactiva esa opción.</string>
+    <string name="phone_net_hotspot_status_idle">Aún no se busca: Headlink no está en marcha</string>
+    <string name="phone_net_hotspot_status_off">El hotspot está apagado. Enciéndelo.</string>
+    <string name="phone_net_hotspot_status_searching">Hotspot encendido · buscando el radio…</string>
+    <string name="phone_net_hotspot_status_empty">Hotspot encendido · todavía no se unió ningún equipo</string>
+    <string name="phone_net_hotspot_status_found">Radio encontrado en %1$s · conectando…</string>
+    <string name="phone_net_hotspot_status_car">Conectado al radio por el hotspot</string>
+    <plurals name="phone_net_hotspot_status_devices">
+        <item quantity="one">Hotspot encendido · se unió %1$d equipo, pero no responde como radio</item>
+        <item quantity="other">Hotspot encendido · se unieron %1$d equipos, pero ninguno responde como radio</item>
+    </plurals>
     <string name="phone_net_qr_read">Leído del código QR. Revisa los datos y guarda.</string>
     <string name="phone_net_picked">%1$s elegida. Escribe su clave y guarda.</string>
     <string name="phone_band_short_2_4">2,4 GHz</string>

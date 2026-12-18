@@ -218,6 +218,27 @@
     <string name="phone_net_status_joined">Подключено к %1$s · ожидание магнитолы</string>
     <string name="phone_net_status_car">Связь с магнитолой через %1$s</string>
     <string name="phone_net_status_failed">Не удалось подключиться к %1$s. Проверьте, что магнитола включена, и пароль, затем нажмите «Сохранить и подключить».</string>
+    <string name="phone_wifi_mode_hotspot">Точка доступа телефона (магнитола подключается к ней)</string>
+    <string name="phone_net_mode_hotspot_title">Точка доступа телефона</string>
+    <string name="phone_net_mode_hotspot_detail">Магнитола подключается к обычной точке доступа телефона. Для старых магнитол, которые не находят сеть Headlink.</string>
+    <string name="phone_net_hotspot_section">Точка доступа телефона</string>
+    <string name="phone_net_hotspot_step1">Включите точку доступа на телефоне (в быстрых настройках или кнопкой ниже).</string>
+    <string name="phone_net_hotspot_step2">Только в первый раз: на магнитоле откройте Настройки → Wi‑Fi и подключитесь к точке доступа телефона. Она её запомнит.</string>
+    <string name="phone_net_hotspot_step3">Если в приложении связи с телефоном на магнитоле есть беспроводной режим или Wi‑Fi, откройте его. Headlink найдёт магнитолу сам.</string>
+    <string name="phone_net_hotspot_open_settings">Открыть настройки точки доступа</string>
+    <string name="phone_net_hotspot_note">Android не позволяет приложениям включать точку доступа, поэтому включайте её перед каждой поездкой. Пока магнитола подключена, она может использовать мобильный интернет телефона. Если телефон выключает точку доступа без подключений, отключите эту опцию.</string>
+    <string name="phone_net_hotspot_status_idle">Поиск ещё не начат: Headlink не запущен</string>
+    <string name="phone_net_hotspot_status_off">Точка доступа выключена. Включите её.</string>
+    <string name="phone_net_hotspot_status_searching">Точка доступа включена · ищем магнитолу…</string>
+    <string name="phone_net_hotspot_status_empty">Точка доступа включена · к ней ещё никто не подключился</string>
+    <string name="phone_net_hotspot_status_found">Магнитола найдена по адресу %1$s · подключение…</string>
+    <string name="phone_net_hotspot_status_car">Подключено к магнитоле через точку доступа</string>
+    <plurals name="phone_net_hotspot_status_devices">
+        <item quantity="one">Точка доступа включена · подключено %1$d устройство, но оно не отвечает как магнитола</item>
+        <item quantity="few">Точка доступа включена · подключено %1$d устройства, но ни одно не отвечает как магнитола</item>
+        <item quantity="many">Точка доступа включена · подключено %1$d устройств, но ни одно не отвечает как магнитола</item>
+        <item quantity="other">Точка доступа включена · подключено %1$d устройства, но ни одно не отвечает как магнитола</item>
+    </plurals>
     <string name="phone_net_qr_read">Считано с QR-кода. Проверьте данные и сохраните.</string>
     <string name="phone_net_picked">Выбрана %1$s. Введите её пароль и сохраните.</string>
     <string name="phone_band_short_2_4">2,4 ГГц</string>

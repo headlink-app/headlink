@@ -61,6 +61,19 @@ Headlink (2026-12-17): **Who creates the Wi‑Fi network** row on the phone. Wit
 password, or paste the QR text (CarbitLink link or standard `WIFI:S:…;P:…;;` format). The head unit's IP comes from
 the QR, the gateway, or mDNS plus a subnet sweep (`CarApLink`). Not yet tested with such a head unit.
 
+Headlink (2026-12-18): third mode, **the phone's hotspot** (M1 with the phone's regular hotspot, for older
+aftermarket head units). Android does not let an app turn that hotspot on (`startLocalOnlyHotspot` changes name and
+password every time), so the user turns it on and the head unit saves it once. The hotspot is recognized **without
+relying on the interface name** (on Xiaomi it is `wlan2` with a random `10.x.x.x/24` subnet, which the
+`swlan`/`ap`/`softap` name filter missed): it is a Wi‑Fi interface with IPv4 that is not the link of a network the
+phone joined (`CarDiscovery.hotspotsAmong`). Note: since Android 15 the phone's own hotspot **is also listed as a
+`ConnectivityManager` network** (✅ `swlan0` on the test phone, Android 17), with the `LOCAL_NETWORK` capability and
+no default route; so only networks with a default route and without `LOCAL_NETWORK` count as joined. In this mode no Wi‑Fi Direct group is created (it
+clashed with the hotspot: "busy"), `:10930` is swept on the hotspot subnet and the log counts the devices that answer,
+to tell "nobody joined" from "devices joined but none listens on 10930". The other two modes are unchanged.
+✅ fake-car with a Mac on the phone's hotspot (sweep, hello and video at ~26 fps), and the phone-network mode
+unchanged (2026-12-18); not yet tested with a real head unit.
+
 ## Pending
 - ~~Confirm with a BLE scan in the car~~ → it does not have it (B8); path ruled out for this head unit.
 - MTU fragmentation and reassembly of received frames (`po/C30818s`, `po/C30806g`); real JSON keys for B5/B6.

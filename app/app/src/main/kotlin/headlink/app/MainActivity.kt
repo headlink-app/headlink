@@ -285,8 +285,13 @@ class MainActivity : Activity() {
             else -> tr(R.string.phone_status_detail_waiting)
         }
 
-        val carMode = CarApLink.enabled(this)
-        wifiMode.update(tr(if (carMode) R.string.phone_wifi_mode_car else R.string.phone_wifi_mode_phone), State.OFF, tr(R.string.phone_action_change))
+        val mode = WifiMode.get(this)
+        val carMode = mode == WifiMode.CAR
+        wifiMode.update(tr(when (mode) {
+            WifiMode.CAR -> R.string.phone_wifi_mode_car
+            WifiMode.PHONE -> R.string.phone_wifi_mode_phone
+            WifiMode.HOTSPOT -> R.string.phone_wifi_mode_hotspot
+        }), State.OFF, tr(R.string.phone_action_change))
         if (carMode) {
             val ap = CarApLink.saved(this)
             if (ap == null) carWifi.update(tr(R.string.phone_car_ap_none), State.TODO, tr(R.string.phone_action_configure))
@@ -295,8 +300,9 @@ class MainActivity : Activity() {
             val creds = CarWifiNetwork.credentials(this)
             carWifi.update(tr(R.string.phone_car_wifi_detail, creds.ssid, creds.passphrase), State.OFF, tr(R.string.phone_action_view))
         }
-        // La banda solo aplica a la red que crea el teléfono.
-        wifiBand.view.visibility = if (carMode) android.view.View.GONE else android.view.View.VISIBLE
+        // La red de Headlink y su banda solo aplican cuando el teléfono crea la red Wi‑Fi Direct.
+        carWifi.view.visibility = if (mode == WifiMode.HOTSPOT) android.view.View.GONE else android.view.View.VISIBLE
+        wifiBand.view.visibility = if (mode == WifiMode.PHONE) android.view.View.VISIBLE else android.view.View.GONE
         wifiBand.update(CarWifiNetwork.bandLabel(this, CarWifiNetwork.band(this)), State.OFF, tr(R.string.phone_action_change))
         when {
             !ShizukuBridge.isInstalled(this) -> shizuku.update(tr(R.string.phone_shizuku_install_detail), State.TODO, tr(R.string.phone_action_install))

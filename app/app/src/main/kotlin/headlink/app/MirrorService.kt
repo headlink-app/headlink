@@ -288,32 +288,49 @@ class MirrorService : Service() {
     }
 
     /**
-     * Vuelve a armar la red con lo elegido en el teléfono: quién la crea (el teléfono o el radio), nombre, clave o
-     * banda. Solo si el modo Wi‑Fi ya está en marcha.
+     * Vuelve a armar la red con lo elegido en el teléfono: el modo ([WifiMode]), nombre, clave o banda. Solo si el
+     * modo Wi‑Fi ya está en marcha. Al cambiar de o hacia el modo hotspot también se rehace la búsqueda.
      */
     fun restartCarNetwork() = mainHandler.post {
-        if (wifi == null) return@post
+        val linker = wifi ?: return@post
         carNetwork?.close()
         carNetwork = null
         carAp?.close()
         carAp = null
+        val hotspot = WifiMode.get(this) == WifiMode.HOTSPOT
+        if (hotspot != wifiHotspotMode) {
+            linker.close()
+            wifi = startLinker()
+        }
         startCarNetwork()
+    }
+
+    /** ¿El [wifi] en marcha busca solo en el hotspot del teléfono ([WifiMode.HOTSPOT])? */
+    private var wifiHotspotMode = false
+
+    private fun startLinker(): WifiCarLinker {
+        wifiHotspotMode = WifiMode.get(this) == WifiMode.HOTSPOT
+        return WifiCarLinker(this, wifiHotspotMode) { carConnected }.also { it.start() }
     }
 
     private fun startWifiMode() {
         if (wifi != null || mirror == null) return
         SessionLog.log("Modo Wi‑Fi: red propia para el radio (Wi‑Fi Direct), red del radio o hotspot del teléfono")
         startCarNetwork()
-        wifi = WifiCarLinker(this) { carConnected }.also { it.start() }
+        wifi = startLinker()
     }
 
     /**
      * La red con el radio: la crea el teléfono ([CarWifiNetwork], el radio se une) o el radio ([CarApLink], el
-     * teléfono se une). El hotspot del teléfono sirve en ambos casos ([WifiCarLinker]).
+     * teléfono se une). En [WifiMode.HOTSPOT] no se crea nada: la pone el usuario y [WifiCarLinker] busca dentro.
+     * En los otros dos modos el hotspot del teléfono sigue sirviendo como antes ([WifiCarLinker]).
      */
     private fun startCarNetwork() {
-        if (CarApLink.enabled(this)) carAp = CarApLink(this) { carConnected }.also { it.start() }
-        else carNetwork = CarWifiNetwork(this).also { it.start() }
+        when (WifiMode.get(this)) {
+            WifiMode.CAR -> carAp = CarApLink(this) { carConnected }.also { it.start() }
+            WifiMode.PHONE -> carNetwork = CarWifiNetwork(this).also { it.start() }
+            WifiMode.HOTSPOT -> SessionLog.log("[hotspot] Modo hotspot del teléfono: no se crea red propia; el radio se une al hotspot")
+        }
     }
 
     /** Tras desenchufar el USB se sigue esperando al auto por Wi‑Fi un rato; si no llega, se detiene. */

@@ -78,7 +78,9 @@ una pantalla virtual del tamaño de la pantalla del auto.
 3. **USB:** conecta el teléfono al auto. **Wi‑Fi:** en los ajustes de Wi‑Fi del radio, únete una vez a la red
    `DIRECT-hl-Headlink-XXXX` (nombre y contraseña están en **Red Wi‑Fi para el auto**) y luego abre la app Carbit en el radio.
    Si en cambio tu radio crea **su propia** red Wi‑Fi (su pantalla de conexión muestra un nombre y una clave, o un
-   código QR), elige **Quién crea la red Wi‑Fi → El radio** y escribe esa red (experimental).
+   código QR), elige **Quién crea la red Wi‑Fi → El radio** y escribe esa red (experimental). Radios viejos que solo
+   se unen al hotspot de un teléfono: elige **El hotspot del teléfono**, enciende el hotspot del teléfono y únete a él
+   una vez desde los ajustes de Wi‑Fi del radio (experimental).
 4. Opcional, apagado por defecto: vincula **Arranque automático** con el Bluetooth de tu auto para que Headlink se
    abra solo (útil si tu radio sigue buscando el Wi‑Fi después de encender).
 

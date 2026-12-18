@@ -219,11 +219,8 @@ class CarApLink(
 
         private fun prefs(context: Context) = context.getSharedPreferences("headlink", Context.MODE_PRIVATE)
 
-        /** ¿Quién crea la red? `true` = el radio (el teléfono se une); `false` = el teléfono ([CarWifiNetwork]). */
-        fun enabled(context: Context) = prefs(context).getString(KEY_MODE, null) == MODE_CAR
-
-        fun setEnabled(context: Context, on: Boolean) =
-            prefs(context).edit().putString(KEY_MODE, if (on) MODE_CAR else MODE_PHONE).apply()
+        /** ¿La red la crea el radio (el teléfono se une)? Ver [WifiMode]. */
+        fun enabled(context: Context) = WifiMode.get(context) == WifiMode.CAR
 
         fun saved(context: Context): CarAp? {
             val p = prefs(context)
@@ -292,12 +289,9 @@ class CarApLink(
             return out
         }
 
-        private const val KEY_MODE = "wifiMode"
         private const val KEY_SSID = "carApSsid"
         private const val KEY_PASS = "carApPass"
         private const val KEY_IP = "carApIp"
         private const val KEY_APPROVED = "carApApproved"
-        private const val MODE_CAR = "car"
-        private const val MODE_PHONE = "phone"
     }
 }

@@ -43,9 +43,9 @@ import headlink.app.PhoneUi.text
 import headlink.transport.wifi.CarDiscovery
 
 /**
- * Conexión Wi‑Fi con el auto: quién crea la red (el teléfono, el radio se une; o el radio, el teléfono se une) y,
- * en el segundo caso, la red del radio: escaneando su código QR ([QrScanActivity]), eligiéndola de las redes
- * cercanas o escribiéndola. Se configura con el auto detenido.
+ * Conexión Wi‑Fi con el auto ([WifiMode]): la red Wi‑Fi Direct de Headlink (el radio se une), la red del radio (el
+ * teléfono se une: código QR con [QrScanActivity], redes cercanas o a mano) o el hotspot del teléfono (lo enciende el
+ * usuario, el radio lo guarda y Headlink lo encuentra solo). Se configura con el auto detenido.
  */
 class CarNetworkActivity : Activity() {
 
@@ -53,8 +53,11 @@ class CarNetworkActivity : Activity() {
 
     private lateinit var phoneMode: LinearLayout
     private lateinit var carMode: LinearLayout
+    private lateinit var hotspotMode: LinearLayout
     private lateinit var phoneSection: View
     private lateinit var carSection: View
+    private lateinit var hotspotSection: View
+    private lateinit var hotspotStatus: TextView
     private lateinit var status: TextView
     private lateinit var name: EditText
     private lateinit var pass: EditText
@@ -79,10 +82,12 @@ class CarNetworkActivity : Activity() {
             addView(text(tr(R.string.phone_net_intro), 14f, MUTED).apply { setPadding(dp(4), 0, dp(4), 0) })
 
             addView(section(tr(R.string.phone_row_wifi_mode)))
-            phoneMode = modeCard(R.drawable.ic_smartphone, tr(R.string.phone_net_mode_phone_title), tr(R.string.phone_net_mode_phone_detail)) { setMode(false) }
+            phoneMode = modeCard(R.drawable.ic_smartphone, tr(R.string.phone_net_mode_phone_title), tr(R.string.phone_net_mode_phone_detail)) { setMode(WifiMode.PHONE) }
             addView(phoneMode, matchWidth())
-            carMode = modeCard(R.drawable.ic_directions_car, tr(R.string.phone_net_mode_car_title), tr(R.string.phone_net_mode_car_detail)) { setMode(true) }
+            carMode = modeCard(R.drawable.ic_directions_car, tr(R.string.phone_net_mode_car_title), tr(R.string.phone_net_mode_car_detail)) { setMode(WifiMode.CAR) }
             addView(carMode, matchWidth().apply { topMargin = dp(10) })
+            hotspotMode = modeCard(R.drawable.ic_wifi_tethering, tr(R.string.phone_net_mode_hotspot_title), tr(R.string.phone_net_mode_hotspot_detail)) { setMode(WifiMode.HOTSPOT) }
+            addView(hotspotMode, matchWidth().apply { topMargin = dp(10) })
 
             // Modo teléfono: la red de Headlink se ve y se cambia en la pantalla principal.
             phoneSection = card {
@@ -143,6 +148,25 @@ class CarNetworkActivity : Activity() {
                 }, matchWidth())
             }
             addView(carSection, matchWidth())
+
+            // Modo hotspot: Android no deja a las apps encenderlo; se explica cómo y se muestra lo que se encuentra.
+            hotspotSection = LinearLayout(this@CarNetworkActivity).apply {
+                orientation = LinearLayout.VERTICAL
+                addView(section(tr(R.string.phone_net_hotspot_section)))
+                hotspotStatus = text("", 13f, bold = true).apply {
+                    setPadding(dp(12), dp(6), dp(12), dp(6))
+                    compoundDrawablePadding = dp(8)
+                }
+                addView(hotspotStatus, PhoneUi.wrap().apply { bottomMargin = dp(12) })
+                addView(card {
+                    setPadding(dp(18), dp(14), dp(18), dp(16))
+                    listOf(R.string.phone_net_hotspot_step1, R.string.phone_net_hotspot_step2, R.string.phone_net_hotspot_step3)
+                        .forEachIndexed { i, step -> addView(stepRow(i + 1, tr(step)), matchWidth()) }
+                }, matchWidth())
+                addView(button(tr(R.string.phone_net_hotspot_open_settings)) { openHotspotSettings() }, matchWidth().apply { topMargin = dp(16) })
+                addView(text(tr(R.string.phone_net_hotspot_note), 13f, MUTED).apply { setPadding(dp(4), dp(12), dp(4), 0) }, matchWidth())
+            }
+            addView(hotspotSection, matchWidth())
         })
         applyMode()
     }
@@ -159,26 +183,63 @@ class CarNetworkActivity : Activity() {
 
     // --- Modo --------------------------------------------------------------------------------------
 
-    private fun setMode(car: Boolean) {
-        if (car == CarApLink.enabled(this)) return
-        if (car && Build.VERSION.SDK_INT < 29) {
+    private fun setMode(mode: WifiMode) {
+        if (mode == WifiMode.get(this)) return
+        if (mode == WifiMode.CAR && Build.VERSION.SDK_INT < 29) {
             Toast.makeText(this, tr(R.string.phone_car_ap_err_old), Toast.LENGTH_LONG).show()
             return
         }
-        CarApLink.setEnabled(this, car)
-        SessionLog.log(if (car) "[radio] Modo red del radio (el teléfono se une) elegido en el teléfono"
-            else "[p2p] Modo red del teléfono (el radio se une) elegido en el teléfono")
+        WifiMode.set(this, mode)
+        SessionLog.log(when (mode) {
+            WifiMode.CAR -> "[radio] Modo red del radio (el teléfono se une) elegido en el teléfono"
+            WifiMode.PHONE -> "[p2p] Modo red del teléfono (el radio se une) elegido en el teléfono"
+            WifiMode.HOTSPOT -> "[hotspot] Modo hotspot del teléfono (el radio se une al hotspot) elegido en el teléfono"
+        })
         MirrorService.instance?.restartCarNetwork()
         applyMode()
     }
 
     private fun applyMode() {
-        val car = CarApLink.enabled(this)
-        markMode(phoneMode, !car)
-        markMode(carMode, car)
-        phoneSection.visibility = if (car) View.GONE else View.VISIBLE
-        carSection.visibility = if (car) View.VISIBLE else View.GONE
+        val mode = WifiMode.get(this)
+        markMode(phoneMode, mode == WifiMode.PHONE)
+        markMode(carMode, mode == WifiMode.CAR)
+        markMode(hotspotMode, mode == WifiMode.HOTSPOT)
+        phoneSection.visibility = if (mode == WifiMode.PHONE) View.VISIBLE else View.GONE
+        carSection.visibility = if (mode == WifiMode.CAR) View.VISIBLE else View.GONE
+        hotspotSection.visibility = if (mode == WifiMode.HOTSPOT) View.VISIBLE else View.GONE
         refreshStatus()
+    }
+
+    /** Paso numerado de las instrucciones del hotspot. */
+    private fun stepRow(n: Int, value: String) = LinearLayout(this).apply {
+        gravity = Gravity.TOP
+        setPadding(0, dp(6), 0, dp(6))
+        addView(text(n.toString(), 13f, Color.WHITE, bold = true).apply {
+            gravity = Gravity.CENTER
+            background = GradientDrawable().apply { shape = GradientDrawable.OVAL; setColor(BLUE) }
+        }, LinearLayout.LayoutParams(dp(24), dp(24)).apply { marginEnd = dp(12) })
+        addView(text(value, 14f), LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+    }
+
+    /**
+     * Ajustes del hotspot. No hay una acción pública para esa pantalla: se prueba la de la mayoría de los teléfonos y,
+     * si no existe, la de redes o los ajustes generales.
+     */
+    private fun openHotspotSettings() {
+        val intents = listOf(
+            Intent("android.settings.TETHER_SETTINGS"),
+            Intent().setClassName("com.android.settings", "com.android.settings.TetherSettings"),
+            Intent(android.provider.Settings.ACTION_WIRELESS_SETTINGS),
+            Intent(android.provider.Settings.ACTION_SETTINGS),
+        )
+        for (intent in intents) {
+            try {
+                startActivity(intent)
+                return
+            } catch (_: android.content.ActivityNotFoundException) {
+            } catch (_: SecurityException) {
+            }
+        }
     }
 
     private fun modeCard(icon: Int, title: String, detail: String, onClick: () -> Unit) = LinearLayout(this).apply {
@@ -215,6 +276,7 @@ class CarNetworkActivity : Activity() {
 
     private fun refreshStatus() {
         if (!::status.isInitialized) return
+        if (WifiMode.get(this) == WifiMode.HOTSPOT) return refreshHotspotStatus()
         val saved = CarApLink.saved(this)
         val joined = CarDiscovery.carNetwork != null
         val car = MirrorService.instance?.isCarConnected == true
@@ -225,10 +287,30 @@ class CarNetworkActivity : Activity() {
             CarApLink.failed == saved.ssid -> tr(R.string.phone_net_status_failed, saved.ssid) to PhoneUi.RED
             else -> tr(R.string.phone_net_status_searching, saved.ssid) to AMBER
         }
-        status.text = label
-        status.setTextColor(color)
-        status.background = rounded(Color.argb(0x26, Color.red(color), Color.green(color), Color.blue(color)), dp(14).toFloat())
-        status.setCompoundDrawablesRelative(GradientDrawable().apply {
+        showStatus(status, label, color)
+    }
+
+    private fun refreshHotspotStatus() {
+        val service = MirrorService.instance
+        val state = WifiCarLinker.hotspot
+        val (label, color) = when {
+            service?.isCarConnected == true && state is WifiCarLinker.HotspotState.Found -> tr(R.string.phone_net_hotspot_status_car) to GREEN
+            service == null || state == WifiCarLinker.HotspotState.Idle -> tr(R.string.phone_net_hotspot_status_idle) to MUTED
+            state == WifiCarLinker.HotspotState.Off -> tr(R.string.phone_net_hotspot_status_off) to AMBER
+            state is WifiCarLinker.HotspotState.Found -> tr(R.string.phone_net_hotspot_status_found, state.ip) to GREEN
+            state is WifiCarLinker.HotspotState.Searching && state.devices == 0 -> tr(R.string.phone_net_hotspot_status_empty) to AMBER
+            state is WifiCarLinker.HotspotState.Searching && state.devices != null ->
+                trPlural(R.plurals.phone_net_hotspot_status_devices, state.devices, state.devices) to AMBER
+            else -> tr(R.string.phone_net_hotspot_status_searching) to AMBER
+        }
+        showStatus(hotspotStatus, label, color)
+    }
+
+    private fun showStatus(view: TextView, label: String, color: Int) {
+        view.text = label
+        view.setTextColor(color)
+        view.background = rounded(Color.argb(0x26, Color.red(color), Color.green(color), Color.blue(color)), dp(14).toFloat())
+        view.setCompoundDrawablesRelative(GradientDrawable().apply {
             shape = GradientDrawable.OVAL
             setColor(color)
             setBounds(0, 0, dp(8), dp(8))

@@ -215,6 +215,24 @@
     <string name="phone_net_status_joined">已连接 %1$s · 等待车机</string>
     <string name="phone_net_status_car">已通过 %1$s 与车机连接</string>
     <string name="phone_net_status_failed">无法连接 %1$s。请确认车机已开启并检查密码，然后点按“保存并连接”。</string>
+    <string name="phone_wifi_mode_hotspot">手机热点（车机连接手机）</string>
+    <string name="phone_net_mode_hotspot_title">手机热点</string>
+    <string name="phone_net_mode_hotspot_detail">车机连接手机平时使用的热点。适用于找不到 Headlink 网络的旧款车机。</string>
+    <string name="phone_net_hotspot_section">手机热点</string>
+    <string name="phone_net_hotspot_step1">打开手机热点（在快捷设置中或用下方按钮）。</string>
+    <string name="phone_net_hotspot_step2">仅第一次：在车机上打开 设置 → Wi‑Fi，连接手机热点。车机会记住它。</string>
+    <string name="phone_net_hotspot_step3">如果车机的手机互联应用有无线或 Wi‑Fi 模式，请打开它。Headlink 会自动找到车机。</string>
+    <string name="phone_net_hotspot_open_settings">打开热点设置</string>
+    <string name="phone_net_hotspot_note">Android 不允许应用打开热点，所以每次出行前都要手动打开。连接期间，车机可能会使用手机的移动数据。如果手机会在空闲时自动关闭热点，请关闭该选项。</string>
+    <string name="phone_net_hotspot_status_idle">尚未开始查找：Headlink 未运行</string>
+    <string name="phone_net_hotspot_status_off">热点已关闭。请打开。</string>
+    <string name="phone_net_hotspot_status_searching">热点已开启 · 正在查找车机…</string>
+    <string name="phone_net_hotspot_status_empty">热点已开启 · 还没有设备连接</string>
+    <string name="phone_net_hotspot_status_found">已在 %1$s 找到车机 · 正在连接…</string>
+    <string name="phone_net_hotspot_status_car">已通过热点连接到车机</string>
+    <plurals name="phone_net_hotspot_status_devices">
+        <item quantity="other">热点已开启 · 已连接 %1$d 台设备，但没有一台作为车机响应</item>
+    </plurals>
     <string name="phone_net_qr_read">已从二维码读取。请检查信息后保存。</string>
     <string name="phone_net_picked">已选择 %1$s。请输入密码并保存。</string>
     <string name="phone_band_short_2_4">2.4 GHz</string>

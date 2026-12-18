@@ -8,7 +8,9 @@ import kotlin.concurrent.thread
 import kotlin.test.Test
 import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertTrue
+import java.net.Inet4Address
 
 class CarDiscoveryTest {
 
@@ -37,5 +39,40 @@ class CarDiscoveryTest {
         assertTrue(ok)
         assertEquals(EcpCommand.WIFI_HELLO, received!!.cmd)
         assertEquals("{\"phoneType\":\"Android\",\"packageName\":\"headlink.app\"}", received!!.bodyText)
+    }
+
+    private fun iface(name: String, ip: String, prefix: Int = 24) =
+        LocalInterface(name, InetAddress.getByName(ip) as Inet4Address, prefix)
+
+    @Test
+    fun `hotspot del Xiaomi en wlan2 se reconoce y el Wi-Fi de casa no`() {
+        val home = iface("wlan0", "192.168.1.14")
+        val hotspot = iface("wlan2", "10.198.73.108")
+        val p2p = iface("p2p0", "192.168.49.1")
+        val samsung = iface("swlan0", "192.168.250.1")
+        val found = CarDiscovery.hotspotsAmong(listOf(home, hotspot, p2p, samsung), networkInterfaces = setOf("wlan0"))
+        assertEquals(listOf("wlan2", "swlan0"), found.map { it.name })
+    }
+
+    @Test
+    fun `sin hotspots del modo nuevo la confianza no cambia`() {
+        CarDiscovery.phoneHotspots = emptyList()
+        assertFalse(CarDiscovery.isHotspot(iface("wlan2", "10.198.73.108")))
+        assertFalse(CarDiscovery.isTrustedPeer(InetAddress.getByName("10.198.73.50")))
+        assertTrue(CarDiscovery.isTrustedPeer(InetAddress.getByName("127.0.0.1")))
+    }
+
+    @Test
+    fun `con el hotspot del modo nuevo se barre y se acepta solo su subred`() {
+        val hotspot = iface("wlan2", "10.198.73.108")
+        CarDiscovery.phoneHotspots = listOf(hotspot)
+        try {
+            assertTrue(CarDiscovery.isHotspot(hotspot))
+            assertTrue(CarDiscovery.isTrustedPeer(InetAddress.getByName("10.198.73.50")))
+            assertFalse(CarDiscovery.isTrustedPeer(InetAddress.getByName("10.198.74.50")))
+            assertFalse(CarDiscovery.isTrustedPeer(InetAddress.getByName("192.168.1.20")))
+        } finally {
+            CarDiscovery.phoneHotspots = emptyList()
+        }
     }
 }

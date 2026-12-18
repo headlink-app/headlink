@@ -61,13 +61,34 @@ public object CarDiscovery {
     @Volatile public var carNetwork: LocalInterface? = null
 
     /**
+     * Hotspot del propio teléfono encontrado por [hotspotsAmong] (modo «hotspot del teléfono»). Sirve cuando el
+     * fabricante le pone a la interfaz un nombre que [isHotspot] no reconoce (en Xiaomi, `wlan2`). Vacío en los
+     * demás modos, que siguen igual que antes.
+     */
+    @Volatile public var phoneHotspots: List<LocalInterface> = emptyList()
+
+    /**
+     * Interfaces de [ifaces] que son el hotspot del teléfono: Wi‑Fi (`wlan*`, `swlan*`, `ap*`, `*softap*`), con IPv4,
+     * y que **no** son el enlace de una red a la que se unió el teléfono ([networkInterfaces]: redes de
+     * `ConnectivityManager` con ruta por defecto y sin `LOCAL_NETWORK`). El Wi‑Fi de casa o la red del radio tienen
+     * ruta por defecto; el hotspot propio no (desde Android 15 figura como red `LOCAL_NETWORK`).
+     * Wi‑Fi Direct (`p2p*`) queda fuera: tiene su propio modo.
+     */
+    public fun hotspotsAmong(ifaces: List<LocalInterface>, networkInterfaces: Set<String>): List<LocalInterface> =
+        ifaces.filter { iface ->
+            val n = iface.name.lowercase()
+            (n.startsWith("wlan") || n.startsWith("swlan") || n.startsWith("ap") || n.contains("softap")) &&
+                iface.name !in networkInterfaces
+        }
+
+    /**
      * ¿[address] es loopback (túnel USB), está en la subred del hotspot del propio teléfono o en la de la red del
      * radio a la que se unió ([carNetwork])?
      */
     public fun isTrustedPeer(address: InetAddress): Boolean {
         if (address.isLoopbackAddress) return true
         val ip = (address as? Inet4Address)?.address?.toInt() ?: return false
-        return (candidateInterfaces().filter(::isHotspot) + listOfNotNull(carNetwork)).any { iface ->
+        return (candidateInterfaces().filter(::isHotspot) + listOfNotNull(carNetwork) + phoneHotspots).any { iface ->
             val mask = if (iface.prefixLength == 0) 0 else -1 shl (32 - iface.prefixLength)
             (ip and mask) == (iface.address.address.toInt() and mask)
         }
@@ -81,7 +102,7 @@ public object CarDiscovery {
      */
     public fun isHotspot(iface: LocalInterface): Boolean =
         iface.name.startsWith("swlan") || iface.name.startsWith("ap") || iface.name.contains("softap") ||
-            iface.name.startsWith("p2p")
+            iface.name.startsWith("p2p") || phoneHotspots.any { it.name == iface.name }
 
     /**
      * Busca el auto en [iface]: consulta mDNS (respuesta unicast) y, si nadie responde en [mdnsTimeoutMs],
@@ -95,11 +116,12 @@ public object CarDiscovery {
         sweep: Boolean = isHotspot(iface),
         prepare: (Socket) -> Unit = {},
         log: (String) -> Unit = {},
+        onSweep: (devices: Int) -> Unit = {},
     ): InetAddress? {
         mdnsQuery(iface, mdnsTimeoutMs, log)?.let { return it }
         if (!sweep) return null
         log("mDNS sin respuesta en ${iface.name}; barriendo :$HELLO_PORT en ${iface.address.hostAddress}/${iface.prefixLength}")
-        return scanSubnet(iface, prepare, log)
+        return scanSubnet(iface, prepare, log, onSweep)
     }
 
     /** ¿Responde algo en `[car]:10930`? Para probar una IP conocida (la del código QR o la puerta de enlace). */
@@ -196,7 +218,16 @@ public object CarDiscovery {
 
     // --- Barrido de subred -------------------------------------------------------------------------
 
-    private fun scanSubnet(iface: LocalInterface, prepare: (Socket) -> Unit, log: (String) -> Unit): InetAddress? {
+    /**
+     * Barre `:`[HELLO_PORT] en la subred de [iface]. Si nadie escucha, [onSweep] recibe cuántos equipos contestaron
+     * algo (conexión rechazada): así se distingue «no hay nadie en la red» de «hay equipos pero ninguno escucha en 10930».
+     */
+    private fun scanSubnet(
+        iface: LocalInterface,
+        prepare: (Socket) -> Unit,
+        log: (String) -> Unit,
+        onSweep: (devices: Int) -> Unit,
+    ): InetAddress? {
         if (iface.prefixLength < 22 || iface.prefixLength > 30) {
             log("Subred /${iface.prefixLength} fuera de rango para barrer")
             return null
@@ -206,6 +237,7 @@ public object CarDiscovery {
         val network = base and mask
         val hosts = (1 until (1 shl (32 - iface.prefixLength)) - 1).map { network or it }.filter { it != base }
         val found = AtomicReference<InetAddress?>(null)
+        val devices = java.util.concurrent.atomic.AtomicInteger(0)
         val pool = Executors.newFixedThreadPool(64)
         hosts.forEach { ip ->
             pool.execute {
@@ -217,14 +249,18 @@ public object CarDiscovery {
                         s.bind(InetSocketAddress(iface.address, 0))
                         s.connect(InetSocketAddress(addr, HELLO_PORT), 400)
                         found.compareAndSet(null, addr)
+                        devices.incrementAndGet()
                     }
+                } catch (e: java.net.ConnectException) {
+                    // Rechazada al momento: hay un equipo en esa IP, pero no escucha en 10930.
+                    if (e.message?.contains("refused", ignoreCase = true) == true) devices.incrementAndGet()
                 } catch (_: IOException) {
                 }
             }
         }
         pool.shutdown()
         pool.awaitTermination(30, TimeUnit.SECONDS)
-        found.get()?.let { log("Barrido: ${it.hostAddress} tiene :$HELLO_PORT abierto") }
+        found.get()?.let { log("Barrido: ${it.hostAddress} tiene :$HELLO_PORT abierto") } ?: onSweep(devices.get())
         return found.get()
     }
 }
