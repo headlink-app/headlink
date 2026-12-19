@@ -223,7 +223,11 @@
     <string name="phone_net_hotspot_step2">仅第一次：在车机上打开 设置 → Wi‑Fi，连接手机热点。车机会记住它。</string>
     <string name="phone_net_hotspot_step3">如果车机的手机互联应用有无线或 Wi‑Fi 模式，请打开它。Headlink 会自动找到车机。</string>
     <string name="phone_net_hotspot_open_settings">打开热点设置</string>
-    <string name="phone_net_hotspot_note">Android 不允许应用打开热点，所以每次出行前都要手动打开。连接期间，车机可能会使用手机的移动数据。如果手机会在空闲时自动关闭热点，请关闭该选项。</string>
+    <string name="phone_net_hotspot_note">Android 不允许应用打开热点，所以每次出行前都要手动打开（或在有 Shizuku 时开启上面的选项）。连接期间，车机可能会使用手机的移动数据。如果手机会在空闲时自动关闭热点，请关闭该选项。</string>
+    <string name="phone_net_hotspot_auto_title">自动打开热点</string>
+    <string name="phone_net_hotspot_auto_on">Headlink 启动时打开热点，关闭时再关掉（仅限由 Headlink 打开的情况）。需要 Shizuku。</string>
+    <string name="phone_net_hotspot_auto_off">已关闭：每次出行前请自己打开热点。</string>
+    <string name="phone_net_hotspot_auto_needs_shizuku">需要 Shizuku。没有 Shizuku 时请自己打开热点。</string>
     <string name="phone_net_hotspot_status_idle">尚未开始查找：Headlink 未运行</string>
     <string name="phone_net_hotspot_status_off">热点已关闭。请打开。</string>
     <string name="phone_net_hotspot_status_searching">热点已开启 · 正在查找车机…</string>

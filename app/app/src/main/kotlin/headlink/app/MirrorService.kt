@@ -298,6 +298,7 @@ class MirrorService : Service() {
         carAp?.close()
         carAp = null
         val hotspot = WifiMode.get(this) == WifiMode.HOTSPOT
+        if (!hotspot || !PhoneHotspot.enabled(this)) PhoneHotspot.turnOffIfOurs()
         if (hotspot != wifiHotspotMode) {
             linker.close()
             wifi = startLinker()
@@ -329,7 +330,10 @@ class MirrorService : Service() {
         when (WifiMode.get(this)) {
             WifiMode.CAR -> carAp = CarApLink(this) { carConnected }.also { it.start() }
             WifiMode.PHONE -> carNetwork = CarWifiNetwork(this).also { it.start() }
-            WifiMode.HOTSPOT -> SessionLog.log("[hotspot] Modo hotspot del teléfono: no se crea red propia; el radio se une al hotspot")
+            WifiMode.HOTSPOT -> {
+                SessionLog.log("[hotspot] Modo hotspot del teléfono: no se crea red propia; el radio se une al hotspot")
+                PhoneHotspot.turnOnIfWanted(this)
+            }
         }
     }
 
@@ -402,6 +406,7 @@ class MirrorService : Service() {
         mainHandler.removeCallbacks(idleClose)
         mainHandler.removeCallbacks(stopIfNoWifiCar)
         quietly { unregisterReceiver(detachReceiver) }
+        PhoneHotspot.turnOffIfOurs()
         wifi?.close()
         carNetwork?.close()
         carAp?.close()

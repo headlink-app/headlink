@@ -224,7 +224,11 @@
     <string name="phone_net_hotspot_step2">The first time only: on the head unit, open Settings → Wi‑Fi and join the phone\'s hotspot. It will remember it.</string>
     <string name="phone_net_hotspot_step3">If the head unit\'s phone-link app has a wireless or Wi‑Fi mode, open it. Headlink finds the head unit by itself.</string>
     <string name="phone_net_hotspot_open_settings">Open hotspot settings</string>
-    <string name="phone_net_hotspot_note">Android doesn\'t let apps turn the hotspot on, so turn it on before each trip. While connected, the head unit can use the phone\'s mobile data. If the phone turns the hotspot off when idle, turn that option off.</string>
+    <string name="phone_net_hotspot_note">Android doesn\'t let apps turn the hotspot on, so turn it on before each trip (or, with Shizuku, turn on the option above). While connected, the head unit can use the phone\'s mobile data. If the phone turns the hotspot off when idle, turn that option off.</string>
+    <string name="phone_net_hotspot_auto_title">Turn the hotspot on automatically</string>
+    <string name="phone_net_hotspot_auto_on">Headlink turns the hotspot on when it starts and off when it closes (only if Headlink turned it on). Uses Shizuku.</string>
+    <string name="phone_net_hotspot_auto_off">Off: turn the hotspot on yourself before each trip.</string>
+    <string name="phone_net_hotspot_auto_needs_shizuku">Needs Shizuku. Without it, turn the hotspot on yourself.</string>
     <string name="phone_net_hotspot_status_idle">Not looking yet: Headlink isn\'t running</string>
     <string name="phone_net_hotspot_status_off">The hotspot is off. Turn it on.</string>
     <string name="phone_net_hotspot_status_searching">Hotspot on · looking for the head unit…</string>

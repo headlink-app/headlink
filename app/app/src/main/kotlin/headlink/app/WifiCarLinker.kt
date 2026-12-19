@@ -97,7 +97,7 @@ class WifiCarLinker(
     }
 
     private fun attemptHotspot() {
-        val found = CarDiscovery.hotspotsAmong(CarDiscovery.candidateInterfaces(), joinedInterfaces())
+        val found = CarDiscovery.hotspotsAmong(CarDiscovery.candidateInterfaces(), joinedInterfaces(context))
         CarDiscovery.phoneHotspots = found
         val desc = found.joinToString { "${it.name}=${it.address.hostAddress}/${it.prefixLength}" }
         if (desc != lastHotspot) {
@@ -143,24 +143,6 @@ class WifiCarLinker(
     /** Último hotspot escrito en el registro (`null` = todavía ninguno, para que «apagado» también se escriba). */
     private var lastHotspot: String? = null
 
-    /**
-     * Interfaces de las redes a las que **se unió** el teléfono (Wi‑Fi de casa, la red de otro equipo): tienen ruta por
-     * defecto. Desde Android 15 el hotspot propio también figura como red (`swlan0` en Samsung), pero con la capacidad
-     * `LOCAL_NETWORK` y sin ruta por defecto: esas no cuentan, así que el hotspot queda fuera de esta lista.
-     */
-    private fun joinedInterfaces(): Set<String> {
-        val cm = context.getSystemService(ConnectivityManager::class.java) ?: return emptySet()
-        @Suppress("DEPRECATION")
-        return runCatching {
-            cm.allNetworks.mapNotNull { n ->
-                val lp = cm.getLinkProperties(n) ?: return@mapNotNull null
-                val local = android.os.Build.VERSION.SDK_INT >= 35 &&
-                    cm.getNetworkCapabilities(n)?.hasCapability(android.net.NetworkCapabilities.NET_CAPABILITY_LOCAL_NETWORK) == true
-                lp.interfaceName.takeIf { !local && lp.routes.any { it.isDefaultRoute } }
-            }.toSet()
-        }.getOrDefault(emptySet())
-    }
-
     /** Estado del modo hotspot, para la pantalla «Wi‑Fi con el auto». */
     sealed interface HotspotState {
         data object Idle : HotspotState
@@ -176,5 +158,23 @@ class WifiCarLinker(
 
         @Volatile var hotspot: HotspotState = HotspotState.Idle
             private set
+
+        /**
+         * Interfaces de las redes a las que **se unió** el teléfono (Wi‑Fi de casa, la red de otro equipo): tienen ruta por
+         * defecto. Desde Android 15 el hotspot propio también figura como red (`swlan0` en Samsung), pero con la capacidad
+         * `LOCAL_NETWORK` y sin ruta por defecto: esas no cuentan, así que el hotspot queda fuera de esta lista.
+         */
+        fun joinedInterfaces(context: Context): Set<String> {
+            val cm = context.getSystemService(ConnectivityManager::class.java) ?: return emptySet()
+            @Suppress("DEPRECATION")
+            return runCatching {
+                cm.allNetworks.mapNotNull { n ->
+                    val lp = cm.getLinkProperties(n) ?: return@mapNotNull null
+                    val local = android.os.Build.VERSION.SDK_INT >= 35 &&
+                        cm.getNetworkCapabilities(n)?.hasCapability(android.net.NetworkCapabilities.NET_CAPABILITY_LOCAL_NETWORK) == true
+                    lp.interfaceName.takeIf { !local && lp.routes.any { it.isDefaultRoute } }
+                }.toSet()
+            }.getOrDefault(emptySet())
+        }
     }
 }

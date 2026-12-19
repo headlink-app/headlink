@@ -74,7 +74,7 @@ to tell "nobody joined" from "devices joined but none listens on 10930". The oth
 ✅ fake-car with a Mac on the phone's hotspot (sweep, hello and video at ~26 fps), and the phone-network mode
 unchanged (2026-12-18). ✅ **Real head unit** ([#10](https://github.com/headlink-app/headlink/issues/10): aftermarket
 Android 8.1, 1024×600, Xiaomi phone on Android 17, `wlan2`): PXC, control and data over the hotspot, steady 30 fps
-after a first minute with send stalls; Wi‑Fi Direct and the head unit's network did not work with it (2026-12-18).
+after a first minute with send stalls; Wi‑Fi Direct and the head unit's network did not work with it (2026-12-18). That head unit **does not listen on :10930**: it connects by itself to the hotspot gateway (the phone) on 10922/10921/10920, with no mDNS or hello ✅. With Shizuku, Headlink can turn the hotspot on (the `tethering` binder, `ITetheringConnector.startTethering`, the shell's `TETHER_PRIVILEGED` permission; it uses the saved configuration) ✅ on the test phone.
 
 ## Pending
 - ~~Confirm with a BLE scan in the car~~ → it does not have it (B8); path ruled out for this head unit.

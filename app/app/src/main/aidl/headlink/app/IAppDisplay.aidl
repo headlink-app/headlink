@@ -67,5 +67,9 @@ interface IAppDisplay {
     // Toque con varios dedos (pellizco): action con índice (MotionEvent), un id y posición por dedo.
     // target: slot del display (0 = pantalla completa, 1/2 = dividida) o -1 = espejo del teléfono.
     oneway void touchPointers(int target, int action, in int[] ids, in float[] xs, in float[] ys, long downTime) = 30;
+    // Enciende o apaga el hotspot del teléfono (el de siempre: su nombre y clave guardados) con el servicio de
+    // tethering, como la tecla de Ajustes rápidos. Encender espera el resultado (0 = sin error, códigos TETHER_ERROR_*;
+    // -1 = sin respuesta); apagar no espera y devuelve -1.
+    int setHotspot(boolean on) = 31;
     void destroy() = 16777114;
 }

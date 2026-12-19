@@ -36,6 +36,7 @@ import headlink.app.PhoneUi.card
 import headlink.app.PhoneUi.dp
 import headlink.app.PhoneUi.matchWidth
 import headlink.app.PhoneUi.pressable
+import headlink.app.PhoneUi.row
 import headlink.app.PhoneUi.rounded
 import headlink.app.PhoneUi.screen
 import headlink.app.PhoneUi.section
@@ -58,6 +59,7 @@ class CarNetworkActivity : Activity() {
     private lateinit var carSection: View
     private lateinit var hotspotSection: View
     private lateinit var hotspotStatus: TextView
+    private lateinit var hotspotAuto: PhoneUi.Row
     private lateinit var status: TextView
     private lateinit var name: EditText
     private lateinit var pass: EditText
@@ -158,6 +160,10 @@ class CarNetworkActivity : Activity() {
                     compoundDrawablePadding = dp(8)
                 }
                 addView(hotspotStatus, PhoneUi.wrap().apply { bottomMargin = dp(12) })
+                addView(card {
+                    hotspotAuto = row(R.drawable.ic_power, tr(R.string.phone_net_hotspot_auto_title), divider = false, toggle = true) { toggleHotspotAuto() }
+                    addView(hotspotAuto.view, matchWidth())
+                }, matchWidth().apply { bottomMargin = dp(12) })
                 addView(card {
                     setPadding(dp(18), dp(14), dp(18), dp(16))
                     listOf(R.string.phone_net_hotspot_step1, R.string.phone_net_hotspot_step2, R.string.phone_net_hotspot_step3)
@@ -290,11 +296,38 @@ class CarNetworkActivity : Activity() {
         showStatus(status, label, color)
     }
 
+    /** Opción «Encender el hotspot automáticamente» ([PhoneHotspot]): pide Shizuku. */
+    private fun toggleHotspotAuto() {
+        val on = !PhoneHotspot.enabled(this)
+        PhoneHotspot.setEnabled(this, on)
+        SessionLog.log("[hotspot] Encendido automático del hotspot ${if (on) "activado" else "desactivado"} en el teléfono")
+        if (on && !ShizukuBridge.granted()) Toast.makeText(this, tr(R.string.phone_net_hotspot_auto_needs_shizuku), Toast.LENGTH_LONG).show()
+        MirrorService.instance?.restartCarNetwork()
+        refreshHotspotAuto()
+    }
+
+    private fun refreshHotspotAuto() {
+        val on = PhoneHotspot.enabled(this)
+        val shizuku = ShizukuBridge.granted()
+        hotspotAuto.toggle(
+            tr(when {
+                !shizuku -> R.string.phone_net_hotspot_auto_needs_shizuku
+                on -> R.string.phone_net_hotspot_auto_on
+                else -> R.string.phone_net_hotspot_auto_off
+            }),
+            on,
+            locked = !shizuku,
+        )
+    }
+
     private fun refreshHotspotStatus() {
+        refreshHotspotAuto()
         val service = MirrorService.instance
         val state = WifiCarLinker.hotspot
         val (label, color) = when {
-            service?.isCarConnected == true && state is WifiCarLinker.HotspotState.Found -> tr(R.string.phone_net_hotspot_status_car) to GREEN
+            // Algunos radios no escuchan en :10930 y se conectan solos al teléfono (issue #10): el barrido no los «encuentra».
+            service?.isCarConnected == true && (state is WifiCarLinker.HotspotState.Found || state is WifiCarLinker.HotspotState.Searching) ->
+                tr(R.string.phone_net_hotspot_status_car) to GREEN
             service == null || state == WifiCarLinker.HotspotState.Idle -> tr(R.string.phone_net_hotspot_status_idle) to MUTED
             state == WifiCarLinker.HotspotState.Off -> tr(R.string.phone_net_hotspot_status_off) to AMBER
             state is WifiCarLinker.HotspotState.Found -> tr(R.string.phone_net_hotspot_status_found, state.ip) to GREEN

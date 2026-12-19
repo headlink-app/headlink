@@ -226,7 +226,11 @@
     <string name="phone_net_hotspot_step2">Только в первый раз: на магнитоле откройте Настройки → Wi‑Fi и подключитесь к точке доступа телефона. Она её запомнит.</string>
     <string name="phone_net_hotspot_step3">Если в приложении связи с телефоном на магнитоле есть беспроводной режим или Wi‑Fi, откройте его. Headlink найдёт магнитолу сам.</string>
     <string name="phone_net_hotspot_open_settings">Открыть настройки точки доступа</string>
-    <string name="phone_net_hotspot_note">Android не позволяет приложениям включать точку доступа, поэтому включайте её перед каждой поездкой. Пока магнитола подключена, она может использовать мобильный интернет телефона. Если телефон выключает точку доступа без подключений, отключите эту опцию.</string>
+    <string name="phone_net_hotspot_note">Android не позволяет приложениям включать точку доступа, поэтому включайте её перед каждой поездкой (или, с Shizuku, включите опцию выше). Пока магнитола подключена, она может использовать мобильный интернет телефона. Если телефон выключает точку доступа без подключений, отключите эту опцию.</string>
+    <string name="phone_net_hotspot_auto_title">Включать точку доступа автоматически</string>
+    <string name="phone_net_hotspot_auto_on">Headlink включает точку доступа при запуске и выключает при закрытии (только если включил её сам). Нужен Shizuku.</string>
+    <string name="phone_net_hotspot_auto_off">Выключено: включайте точку доступа сами перед каждой поездкой.</string>
+    <string name="phone_net_hotspot_auto_needs_shizuku">Нужен Shizuku. Без него включайте точку доступа сами.</string>
     <string name="phone_net_hotspot_status_idle">Поиск ещё не начат: Headlink не запущен</string>
     <string name="phone_net_hotspot_status_off">Точка доступа выключена. Включите её.</string>
     <string name="phone_net_hotspot_status_searching">Точка доступа включена · ищем магнитолу…</string>

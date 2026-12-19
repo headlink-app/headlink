@@ -30,6 +30,9 @@ object ShizukuBridge {
     /** Servicio de apps conectado; `null` sin Shizuku o en [forcedBasic]. */
     val service: IAppDisplay? get() = if (forcedBasic) null else connected
 
+    /** Servicio conectado aunque esté el modo básico (para lo que no son apps en el auto, como [PhoneHotspot]). */
+    val connectedService: IAppDisplay? get() = connected
+
     /**
      * **Modo básico** (por defecto, ADR 0009): toda la app se comporta como si Shizuku no estuviera. Las apps del
      * teléfono en el auto se activan a mano en el teléfono («Apps del teléfono en el auto»), y solo con Shizuku listo
@@ -180,9 +183,12 @@ object ShizukuBridge {
         }
     }
 
-    /** Entrega el servicio (en el hilo principal), o null si Shizuku no está activo/permitido. */
-    fun withService(callback: (IAppDisplay?) -> Unit) {
-        if (forcedBasic) return callback(null)
+    /**
+     * Entrega el servicio (en el hilo principal), o null si Shizuku no está activo/permitido. Con [anyMode] también en el
+     * modo básico: para lo que no son apps en el auto (encender el hotspot, [PhoneHotspot]).
+     */
+    fun withService(anyMode: Boolean = false, callback: (IAppDisplay?) -> Unit) {
+        if (forcedBasic && !anyMode) return callback(null)
         connected?.let { return callback(it) }
         if (!granted()) {
             SessionLog.log(if (running()) "Shizuku: falta permitir a Headlink" else "Shizuku no está en ejecución")

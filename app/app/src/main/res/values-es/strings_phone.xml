@@ -224,7 +224,11 @@
     <string name="phone_net_hotspot_step2">Solo la primera vez: en el radio, abre Ajustes → Wi‑Fi y únete al hotspot del teléfono. Lo recordará.</string>
     <string name="phone_net_hotspot_step3">Si la app de enlace con el teléfono del radio tiene un modo inalámbrico o Wi‑Fi, ábrelo. Headlink encuentra al radio solo.</string>
     <string name="phone_net_hotspot_open_settings">Abrir ajustes del hotspot</string>
-    <string name="phone_net_hotspot_note">Android no deja que las apps enciendan el hotspot, así que hay que encenderlo antes de cada viaje. Mientras está conectado, el radio puede usar los datos móviles del teléfono. Si el teléfono apaga el hotspot cuando no se usa, desactiva esa opción.</string>
+    <string name="phone_net_hotspot_note">Android no deja que las apps enciendan el hotspot, así que hay que encenderlo antes de cada viaje (o, con Shizuku, activar la opción de arriba). Mientras está conectado, el radio puede usar los datos móviles del teléfono. Si el teléfono apaga el hotspot cuando no se usa, desactiva esa opción.</string>
+    <string name="phone_net_hotspot_auto_title">Encender el hotspot automáticamente</string>
+    <string name="phone_net_hotspot_auto_on">Headlink enciende el hotspot al arrancar y lo apaga al cerrar (solo si lo encendió Headlink). Usa Shizuku.</string>
+    <string name="phone_net_hotspot_auto_off">Apagado: enciende el hotspot tú antes de cada viaje.</string>
+    <string name="phone_net_hotspot_auto_needs_shizuku">Necesita Shizuku. Sin Shizuku, enciende el hotspot tú.</string>
     <string name="phone_net_hotspot_status_idle">Aún no se busca: Headlink no está en marcha</string>
     <string name="phone_net_hotspot_status_off">El hotspot está apagado. Enciéndelo.</string>
     <string name="phone_net_hotspot_status_searching">Hotspot encendido · buscando el radio…</string>
