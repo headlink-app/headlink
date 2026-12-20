@@ -405,46 +405,53 @@ class AppDisplayService : IAppDisplay.Stub() {
      * sistema). Sin `softApConfig` usa la configuración guardada del hotspot (mismo nombre y clave).
      */
     @SuppressLint("PrivateApi", "DiscouragedPrivateApi")
-    override fun setHotspot(on: Boolean): Int = try {
-        val binder = Class.forName("android.os.ServiceManager").getMethod("getService", String::class.java)
-            .invoke(null, "tethering") as android.os.IBinder
-        val connector = Class.forName("android.net.ITetheringConnector\$Stub").getMethod("asInterface", android.os.IBinder::class.java)
-            .invoke(null, binder)
-        val result = java.util.concurrent.LinkedBlockingQueue<Int>(1)
-        val listenerBinder = object : android.os.Binder() {
-            override fun onTransact(code: Int, data: android.os.Parcel, reply: android.os.Parcel?, flags: Int): Boolean {
-                if (code == FIRST_CALL_TRANSACTION) {
-                    data.enforceInterface("android.net.IIntResultListener")
-                    result.offer(data.readInt())
+    override fun setHotspot(on: Boolean, local: Boolean): Int {
+        return try {
+            val binder = Class.forName("android.os.ServiceManager").getMethod("getService", String::class.java)
+                .invoke(null, "tethering") as android.os.IBinder
+            val connector = Class.forName("android.net.ITetheringConnector\$Stub").getMethod("asInterface", android.os.IBinder::class.java)
+                .invoke(null, binder)
+            val result = java.util.concurrent.LinkedBlockingQueue<Int>(1)
+            val listenerBinder = object : android.os.Binder() {
+                override fun onTransact(code: Int, data: android.os.Parcel, reply: android.os.Parcel?, flags: Int): Boolean {
+                    if (code == FIRST_CALL_TRANSACTION) {
+                        data.enforceInterface("android.net.IIntResultListener")
+                        result.offer(data.readInt())
+                    }
+                    return true
                 }
-                return true
             }
-        }
-        val listenerClass = Class.forName("android.net.IIntResultListener")
-        val listener = Class.forName("android.net.IIntResultListener\$Stub").getMethod("asInterface", android.os.IBinder::class.java)
-            .invoke(null, listenerBinder)
-        val uid = android.os.Process.myUid()
-        val pkg = when (uid) { 0 -> "root"; 1000 -> "android"; else -> "com.android.shell" }
-        if (on) {
-            val builder = Class.forName("android.net.TetheringManager\$TetheringRequest\$Builder")
-            val request = builder.getMethod("build").invoke(builder.getConstructor(Int::class.javaPrimitiveType).newInstance(TETHERING_WIFI))
-            val parcel = request.javaClass.getMethod("getParcel").invoke(request)
-            parcel.javaClass.getField("packageName").set(parcel, pkg)
-            parcel.javaClass.getField("uid").setInt(parcel, uid)
-            connector.javaClass.getMethod("startTethering", parcel.javaClass, String::class.java, String::class.java, listenerClass)
-                .invoke(connector, parcel, pkg, null, listener)
-            (result.poll(HOTSPOT_WAIT_MS, java.util.concurrent.TimeUnit.MILLISECONDS) ?: -1).also {
-                Log.i(TAG, "hotspot encendido: resultado $it")
+            val listenerClass = Class.forName("android.net.IIntResultListener")
+            val listener = Class.forName("android.net.IIntResultListener\$Stub").getMethod("asInterface", android.os.IBinder::class.java)
+                .invoke(null, listenerBinder)
+            val uid = android.os.Process.myUid()
+            val pkg = when (uid) { 0 -> "root"; 1000 -> "android"; else -> "com.android.shell" }
+            if (on) {
+                val builder = Class.forName("android.net.TetheringManager\$TetheringRequest\$Builder")
+                val request = builder.getMethod("build").invoke(builder.getConstructor(Int::class.javaPrimitiveType).newInstance(TETHERING_WIFI))
+                val parcel = request.javaClass.getMethod("getParcel").invoke(request)
+                parcel.javaClass.getField("packageName").set(parcel, pkg)
+                parcel.javaClass.getField("uid").setInt(parcel, uid)
+                // Sin tocarlo es global (comparte internet). El campo existe desde Android 12; si falta, no hay modo local.
+                if (local) {
+                    val scope = runCatching { parcel.javaClass.getField("connectivityScope") }.getOrNull() ?: return HOTSPOT_NO_LOCAL
+                    scope.setInt(parcel, CONNECTIVITY_SCOPE_LOCAL)
+                }
+                connector.javaClass.getMethod("startTethering", parcel.javaClass, String::class.java, String::class.java, listenerClass)
+                    .invoke(connector, parcel, pkg, null, listener)
+                (result.poll(HOTSPOT_WAIT_MS, java.util.concurrent.TimeUnit.MILLISECONDS) ?: -1).also {
+                    Log.i(TAG, "hotspot encendido${if (local) " (local, sin internet)" else ""}: resultado $it")
+                }
+            } else {
+                connector.javaClass.getMethod("stopTethering", Int::class.javaPrimitiveType, String::class.java, String::class.java, listenerClass)
+                    .invoke(connector, TETHERING_WIFI, pkg, null, listener)
+                Log.i(TAG, "hotspot: apagado pedido")
+                -1
             }
-        } else {
-            connector.javaClass.getMethod("stopTethering", Int::class.javaPrimitiveType, String::class.java, String::class.java, listenerClass)
-                .invoke(connector, TETHERING_WIFI, pkg, null, listener)
-            Log.i(TAG, "hotspot: apagado pedido")
-            -1
+        } catch (e: Throwable) {
+            Log.w(TAG, "no se pudo cambiar el hotspot", e)
+            HOTSPOT_FAILED
         }
-    } catch (e: Throwable) {
-        Log.w(TAG, "no se pudo cambiar el hotspot", e)
-        HOTSPOT_FAILED
     }
 
     // ---- Espejo de la pantalla del teléfono ----
@@ -597,6 +604,10 @@ class AppDisplayService : IAppDisplay.Stub() {
     private companion object {
         const val TAG = "headlink-apps"
         const val TETHERING_WIFI = 0
+        /** `TetheringManager.CONNECTIVITY_SCOPE_LOCAL`: hotspot sin compartir internet (el radio no usa los datos). */
+        const val CONNECTIVITY_SCOPE_LOCAL = 2
+        /** Este Android no tiene hotspot local (sin `connectivityScope`, antes de Android 12). */
+        const val HOTSPOT_NO_LOCAL = -3
         const val HOTSPOT_WAIT_MS = 5_000L
         /** Excepción al llamar al servicio de tethering (no es un código TETHER_ERROR_*). */
         const val HOTSPOT_FAILED = -2

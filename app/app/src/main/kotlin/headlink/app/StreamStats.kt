@@ -124,6 +124,14 @@ object StreamStats {
         pinger = null
     }
 
+    /** La última ventana del registro no tuvo tráfico (ya se anotó la pausa). */
+    private var idle = false
+
+    /** ¿La ventana no tuvo nada (sin pedidos, frames ni toques)? Si es así, la reinicia para que no se acumule. */
+    private fun idleAndReset(w: Window): Boolean = synchronized(lock) {
+        (w.requests == 0 && w.encoded == 0 && w.touches == 0).also { if (it) reset(w) }
+    }
+
     private fun loop() {
         var lastLog = System.nanoTime()
         while (running) {
@@ -133,7 +141,17 @@ object StreamStats {
                 if (carAddress != null) usageScreen = usage(screenUsage)
                 if (System.nanoTime() - lastLog >= TimeUnit.MILLISECONDS.toNanos(LOG_EVERY_MS)) {
                     lastLog = System.nanoTime()
-                    if (carAddress != null) SessionLog.log("[stats] " + format(log, oneLine = true, usageLine = usage(logUsage)))
+                    if (carAddress != null) {
+                        // Sin auto (se desconectó) no hay nada que medir: una línea al quedar quieto y ninguna más
+                        // hasta que vuelva el tráfico (antes llenaba el registro y el informe con «0 fps» cada 6 s).
+                        if (idleAndReset(log)) {
+                            if (!idle) SessionLog.log("[stats] sin tráfico con el auto: se pausan las estadísticas")
+                            idle = true
+                        } else {
+                            idle = false
+                            SessionLog.log("[stats] " + format(log, oneLine = true, usageLine = usage(logUsage)))
+                        }
+                    }
                 }
             } catch (_: InterruptedException) {
                 break

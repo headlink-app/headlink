@@ -60,6 +60,7 @@ class CarNetworkActivity : Activity() {
     private lateinit var hotspotSection: View
     private lateinit var hotspotStatus: TextView
     private lateinit var hotspotAuto: PhoneUi.Row
+    private lateinit var hotspotNoData: PhoneUi.Row
     private lateinit var status: TextView
     private lateinit var name: EditText
     private lateinit var pass: EditText
@@ -161,8 +162,10 @@ class CarNetworkActivity : Activity() {
                 }
                 addView(hotspotStatus, PhoneUi.wrap().apply { bottomMargin = dp(12) })
                 addView(card {
-                    hotspotAuto = row(R.drawable.ic_power, tr(R.string.phone_net_hotspot_auto_title), divider = false, toggle = true) { toggleHotspotAuto() }
+                    hotspotAuto = row(R.drawable.ic_power, tr(R.string.phone_net_hotspot_auto_title), toggle = true) { toggleHotspotAuto() }
                     addView(hotspotAuto.view, matchWidth())
+                    hotspotNoData = row(R.drawable.ic_mobiledata_off, tr(R.string.phone_net_hotspot_nodata_title), divider = false, toggle = true) { toggleHotspotNoData() }
+                    addView(hotspotNoData.view, matchWidth())
                 }, matchWidth().apply { bottomMargin = dp(12) })
                 addView(card {
                     setPadding(dp(18), dp(14), dp(18), dp(16))
@@ -306,6 +309,19 @@ class CarNetworkActivity : Activity() {
         refreshHotspotAuto()
     }
 
+    /** Opción «Sin compartir datos móviles» ([PhoneHotspot.noData]): solo con el encendido automático. */
+    private fun toggleHotspotNoData() {
+        if (!ShizukuBridge.granted() || !PhoneHotspot.enabled(this)) {
+            Toast.makeText(this, tr(R.string.phone_net_hotspot_nodata_needs_auto), Toast.LENGTH_LONG).show()
+            return
+        }
+        val on = !PhoneHotspot.noData(this)
+        PhoneHotspot.setNoData(this, on)
+        SessionLog.log("[hotspot] Hotspot sin compartir datos móviles ${if (on) "activado" else "desactivado"} en el teléfono")
+        MirrorService.instance?.restartCarNetwork()
+        refreshHotspotAuto()
+    }
+
     private fun refreshHotspotAuto() {
         val on = PhoneHotspot.enabled(this)
         val shizuku = ShizukuBridge.granted()
@@ -317,6 +333,17 @@ class CarNetworkActivity : Activity() {
             }),
             on,
             locked = !shizuku,
+        )
+        val usable = shizuku && on
+        val noData = PhoneHotspot.noData(this)
+        hotspotNoData.toggle(
+            tr(when {
+                !usable -> R.string.phone_net_hotspot_nodata_needs_auto
+                noData -> R.string.phone_net_hotspot_nodata_on
+                else -> R.string.phone_net_hotspot_nodata_off
+            }),
+            noData && usable,
+            locked = !usable,
         )
     }
 

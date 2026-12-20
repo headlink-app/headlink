@@ -81,7 +81,8 @@ una pantalla virtual del tamaño de la pantalla del auto.
    código QR), elige **Quién crea la red Wi‑Fi → El radio** y escribe esa red (experimental). Radios viejos que solo
    se unen al hotspot de un teléfono: elige **El hotspot del teléfono**, enciende el hotspot del teléfono y únete a él
    una vez desde los ajustes de Wi‑Fi del radio (experimental). Con Shizuku, activa **Encender el hotspot
-   automáticamente** y Headlink lo enciende y lo apaga por ti.
+   automáticamente** y Headlink lo enciende y lo apaga por ti; suma **No compartir datos móviles** para que el radio
+   no use tus datos móviles.
 4. Opcional, apagado por defecto: vincula **Arranque automático** con el Bluetooth de tu auto para que Headlink se
    abra solo (útil si tu radio sigue buscando el Wi‑Fi después de encender).
 

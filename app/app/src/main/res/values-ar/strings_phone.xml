@@ -228,11 +228,15 @@
     <string name="phone_net_hotspot_step2">في المرة الأولى فقط: على الراديو افتح الإعدادات ← Wi‑Fi وانضم إلى نقطة اتصال الهاتف. سيتذكرها.</string>
     <string name="phone_net_hotspot_step3">إذا كان لتطبيق ربط الهاتف في الراديو وضع لاسلكي أو Wi‑Fi فافتحه. يجد Headlink الراديو تلقائيًا.</string>
     <string name="phone_net_hotspot_open_settings">فتح إعدادات نقطة الاتصال</string>
-    <string name="phone_net_hotspot_note">لا يسمح Android للتطبيقات بتشغيل نقطة الاتصال، لذا شغّلها قبل كل رحلة (أو فعّل الخيار أعلاه مع Shizuku). أثناء الاتصال قد يستخدم الراديو بيانات الهاتف الخلوية. إذا كان الهاتف يوقف نقطة الاتصال عند عدم الاستخدام فأوقف هذا الخيار.</string>
+    <string name="phone_net_hotspot_note">لا يسمح Android للتطبيقات بتشغيل نقطة الاتصال، لذا شغّلها قبل كل رحلة (أو فعّل الخيار أعلاه مع Shizuku). أثناء الاتصال قد يستخدم الراديو بيانات الهاتف الخلوية، إلا إذا شغّل Headlink نقطة الاتصال دون مشاركتها. إذا كان الهاتف يوقف نقطة الاتصال عند عدم الاستخدام فأوقف هذا الخيار.</string>
     <string name="phone_net_hotspot_auto_title">تشغيل نقطة الاتصال تلقائيًا</string>
     <string name="phone_net_hotspot_auto_on">يشغّل Headlink نقطة الاتصال عند البدء ويوقفها عند الإغلاق (فقط إذا كان هو من شغّلها). يستخدم Shizuku.</string>
     <string name="phone_net_hotspot_auto_off">متوقف: شغّل نقطة الاتصال بنفسك قبل كل رحلة.</string>
     <string name="phone_net_hotspot_auto_needs_shizuku">يحتاج إلى Shizuku. بدونه شغّل نقطة الاتصال بنفسك.</string>
+    <string name="phone_net_hotspot_nodata_title">عدم مشاركة بيانات الجوال</string>
+    <string name="phone_net_hotspot_nodata_on">يتصل الراديو لكنه لا يستخدم بيانات الجوال في الهاتف. ستبقى بعض تطبيقات الراديو (الطقس، الموسيقى عبر الإنترنت، التحديثات) بلا إنترنت.</string>
+    <string name="phone_net_hotspot_nodata_off">متوقف: يمكن للراديو استخدام بيانات الجوال في الهاتف.</string>
+    <string name="phone_net_hotspot_nodata_needs_auto">فقط عندما يشغّل Headlink نقطة الاتصال (الخيار أعلاه).</string>
     <string name="phone_net_hotspot_status_idle">لم يبدأ البحث بعد: Headlink لا يعمل</string>
     <string name="phone_net_hotspot_status_off">نقطة الاتصال متوقفة. شغّلها.</string>
     <string name="phone_net_hotspot_status_searching">نقطة الاتصال تعمل · جارٍ البحث عن الراديو…</string>

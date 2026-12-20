@@ -77,7 +77,7 @@ its dashboard and your apps on a virtual display the size of the car screen.
    name and password, or a QR code), set **Who creates the Wi‑Fi network → The head unit** and enter that network
    (experimental). Older head units that only join a phone's hotspot: choose **The phone's hotspot**, turn on the
    phone's hotspot and join it once from the head unit's Wi‑Fi settings (experimental). With Shizuku, turn on
-   **Turn the hotspot on automatically** and Headlink turns the hotspot on and off for you.
+   **Turn the hotspot on automatically** and Headlink turns the hotspot on and off for you; add **Don't share mobile data** so the head unit doesn't use your mobile data.
 4. Optional, off by default: link **Auto start** with your car's Bluetooth so Headlink opens by itself (useful if
    your head unit keeps looking for Wi‑Fi after it boots).
 
