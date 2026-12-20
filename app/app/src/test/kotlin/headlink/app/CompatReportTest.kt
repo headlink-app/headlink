@@ -37,9 +37,11 @@ class CompatReportTest {
             "22:17:04.000 Algo con aa:bb:cc:11:22:33 falló",
             "22:17:05.000 [hotspot] hotspot del teléfono encendido en wlan2=10.198.73.1/24; buscando el radio",
             "22:17:06.000 [radio] Unido a la red del radio \"Radio\": wlan0 192.168.43.26",
+            "22:17:07.000 Botón de encendido: se apaga solo el panel del teléfono (el auto sigue)",
+            "22:17:08.000 Pantalla del teléfono apagada por el sistema (motivo 2) aunque Headlink pidió mantenerla encendida",
         )
         val out = CompatReport.filter(lines)
-        assertEquals(8, out.size)
+        assertEquals(10, out.size)
         val text = out.joinToString("\n")
         listOf("MI_TELEFONO", "Xy7kQp3mWz9a", "whatsapp", "waze", "ScreenEvent", "8.8.8.8", "aa:bb").forEach {
             assertFalse("no debe quedar $it", text.contains(it, ignoreCase = true))

@@ -71,5 +71,8 @@ interface IAppDisplay {
     // tethering, como la tecla de Ajustes rápidos. Encender espera el resultado (0 = sin error, códigos TETHER_ERROR_*;
     // -1 = sin respuesta); apagar no espera y devuelve -1.
     int setHotspot(boolean on) = 31;
+    // Motivo del último apagado de la pantalla (PowerManager.GO_TO_SLEEP_REASON_*: 2 tiempo de espera, 4 botón de
+    // encendido); -1 si no se pudo leer. Una app normal no puede (pide DEVICE_POWER).
+    int lastSleepReason() = 32;
     void destroy() = 16777114;
 }

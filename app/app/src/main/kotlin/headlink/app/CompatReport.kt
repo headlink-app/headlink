@@ -146,7 +146,7 @@ object CompatReport {
     private val KEEP = listOf(
         "[pxc]", "[wifi]", "[p2p]", "[hotspot]", "[radio]", "[stats]", "[compat]", "Config del auto", "Codecs soportados", "Pantalla del auto",
         "Encoder", "SPS/PPS", "Auto inició", "Auto reconectado", "Control", "Datos", "Canal", "Escuchando", "Modo Wi",
-        "USB", "Autoradio", "Bluetooth del auto", "Servicio", "Esperando autoradio", "Sin imagen", "Informe de compat",
+        "USB", "Autoradio", "Bluetooth del auto", "Botón de encendido", "Pantalla del teléfono", "El teléfono estaba dormido", "Servicio", "Esperando autoradio", "Sin imagen", "Informe de compat",
     )
     private val ERRORS = listOf("Exception", "Error", "falló", "no se pudo")
 }

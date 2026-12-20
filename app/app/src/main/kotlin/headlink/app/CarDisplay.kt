@@ -1503,7 +1503,7 @@ class CarDisplay(
      * Sin Shizuku el panel queda encendido (atenuado por el sistema).
      */
     private fun keepAwakeWithPanelOff() {
-        awake.acquire()
+        acquireAwake()
         ShizukuBridge.withService { svc ->
             if (svc == null || closed) return@withService
             panelOff(svc)
@@ -1531,7 +1531,7 @@ class CarDisplay(
         if (context.getSystemService(android.os.PowerManager::class.java).isInteractive) return
         SessionLog.log("El teléfono estaba dormido: se despierta con el panel apagado")
         awake.release()
-        awake.acquire()
+        acquireAwake()
         ShizukuBridge.withService { svc ->
             if (svc == null || closed) return@withService
             binderThread.execute { quietly { svc.wake() } }
@@ -1593,28 +1593,72 @@ class CarDisplay(
      */
     private val screenOff = object : android.content.BroadcastReceiver() {
         override fun onReceive(c: Context, intent: android.content.Intent) {
-            if (closed) return
-            val turnOn = panelIsOff
-            // Encender siempre funciona; apagar solo el panel tiene sentido con el auto conectado.
-            if (!turnOn && MirrorService.instance?.isCarConnected != true) return
-            SessionLog.log(
-                if (turnOn) "Botón de encendido: se enciende la pantalla del teléfono (el auto sigue)"
-                else "Botón de encendido: se apaga solo el panel del teléfono (el auto sigue)",
-            )
-            awake.release()
-            awake.acquire() // ACQUIRE_CAUSES_WAKEUP; puede no bastar en Android 14+, por eso también vía Shizuku
-            ShizukuBridge.withService { svc ->
-                if (svc == null || closed) return@withService
-                binderThread.execute { quietly { svc.wake() } }
-                if (turnOn) {
-                    panelIsOff = false
-                    binderThread.execute { quietly { svc.setPanelOn(true) } } // ya encendido; deja de vigilar el lector
-                } else {
-                    panelOff(svc)
-                }
+            if (closed || systemSleeps) return
+            val svc = ShizukuBridge.connectedService
+            val sinceWake = android.os.SystemClock.elapsedRealtime() - lastOwnWake
+            binderThread.execute {
+                val reason = svc?.let { runCatching { it.lastSleepReason() }.getOrNull() }?.takeIf { it >= 0 }
+                main.post { onScreenOff(reason, sinceWake) }
             }
         }
     }
+
+    /**
+     * La pantalla se apagó. Si fue el **sistema** (tiempo de espera) y no el botón de encendido, el teléfono ignora
+     * nuestro wake lock (visto en Xiaomi/HyperOS, issue #10): despertarlo otra vez solo lo hace parpadear (se enciende,
+     * se atenúa, se apaga y vuelve a encenderse cada ~10 s), así que se deja de pelear por el resto de la sesión. El motivo
+     * se lee con Shizuku (`getLastSleepReason`); sin Shizuku, si se apaga solo dos veces seguidas poco después de que lo
+     * despertamos nosotros.
+     */
+    private fun onScreenOff(reason: Int?, sinceWake: Long) {
+        if (closed || systemSleeps) return
+        val bySystem = if (reason != null) {
+            reason != SLEEP_REASON_POWER_BUTTON && reason != SLEEP_REASON_SLEEP_BUTTON
+        } else {
+            selfOffs = if (sinceWake < SELF_OFF_WINDOW_MS) selfOffs + 1 else 0
+            selfOffs >= SELF_OFFS_TO_STOP
+        }
+        if (bySystem) {
+            systemSleeps = true
+            SessionLog.log(
+                "Pantalla del teléfono apagada por el sistema (motivo ${reason ?: "desconocido, sin Shizuku"}) aunque " +
+                    "Headlink pidió mantenerla encendida: este teléfono no respeta el wake lock; no se vuelve a encender " +
+                    "para que no parpadee",
+            )
+            return
+        }
+        val turnOn = panelIsOff
+        // Encender siempre funciona; apagar solo el panel tiene sentido con el auto conectado.
+        if (!turnOn && MirrorService.instance?.isCarConnected != true) return
+        SessionLog.log(
+            if (turnOn) "Botón de encendido: se enciende la pantalla del teléfono (el auto sigue)"
+            else "Botón de encendido: se apaga solo el panel del teléfono (el auto sigue)",
+        )
+        awake.release()
+        acquireAwake() // ACQUIRE_CAUSES_WAKEUP; puede no bastar en Android 14+, por eso también vía Shizuku
+        ShizukuBridge.withService { svc ->
+            if (svc == null || closed) return@withService
+            binderThread.execute { quietly { svc.wake() } }
+            if (turnOn) {
+                panelIsOff = false
+                binderThread.execute { quietly { svc.setPanelOn(true) } } // ya encendido; deja de vigilar el lector
+            } else {
+                panelOff(svc)
+            }
+        }
+    }
+
+    /** Toma el wake lock (que despierta la pantalla) y anota cuándo, para reconocer los apagados del sistema. */
+    private fun acquireAwake() {
+        lastOwnWake = android.os.SystemClock.elapsedRealtime()
+        awake.acquire()
+    }
+
+    @Volatile private var lastOwnWake = 0L
+    /** Apagados seguidos poco después de despertarlo nosotros (sin Shizuku, para reconocer al sistema). */
+    private var selfOffs = 0
+    /** El sistema apaga la pantalla aunque haya wake lock: ya no se pelea con él en esta sesión. */
+    @Volatile private var systemSleeps = false
 
     private fun dispatchToApp(gesture: TouchTracker.Gesture) {
         nav?.poke()
@@ -1805,6 +1849,11 @@ class CarDisplay(
         private const val NOTIF_CHECK_MS = 1_500L
 
         const val PANEL_OFF_DELAY_MS = 800L
+        /** `PowerManager.GO_TO_SLEEP_REASON_*` del botón de encendido y del botón de dormir; el resto es el sistema. */
+        const val SLEEP_REASON_POWER_BUTTON = 4
+        const val SLEEP_REASON_SLEEP_BUTTON = 6
+        const val SELF_OFF_WINDOW_MS = 60_000L
+        const val SELF_OFFS_TO_STOP = 2
         const val MIN_MIRROR_PX = 64
 
         /** Cuánto se ve lo entendido antes de ejecutarlo. */

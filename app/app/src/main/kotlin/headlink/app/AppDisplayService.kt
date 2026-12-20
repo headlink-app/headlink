@@ -385,6 +385,18 @@ class AppDisplayService : IAppDisplay.Stub() {
     override fun setAppPip(pkg: String, allowed: Boolean): String =
         run("appops", "set", pkg, "PICTURE_IN_PICTURE", if (allowed) "allow" else "ignore")
 
+    @SuppressLint("PrivateApi", "DiscouragedPrivateApi")
+    override fun lastSleepReason(): Int = try {
+        val binder = Class.forName("android.os.ServiceManager").getMethod("getService", String::class.java)
+            .invoke(null, "power") as android.os.IBinder
+        val power = Class.forName("android.os.IPowerManager\$Stub").getMethod("asInterface", android.os.IBinder::class.java)
+            .invoke(null, binder)
+        power.javaClass.getMethod("getLastSleepReason").invoke(power) as Int
+    } catch (e: Throwable) {
+        Log.w(TAG, "no se pudo leer el motivo del último apagado", e)
+        -1
+    }
+
     // ---- Hotspot del teléfono ----
 
     /**
