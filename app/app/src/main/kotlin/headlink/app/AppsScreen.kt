@@ -14,9 +14,9 @@ import android.view.View
 import android.view.ViewGroup
 import android.widget.BaseAdapter
 import android.widget.FrameLayout
-import android.widget.GridView
 import android.widget.ImageView
 import android.widget.LinearLayout
+import android.widget.ListView
 import android.widget.TextView
 
 /**
@@ -25,7 +25,8 @@ import android.widget.TextView
  * ([DockApps]) llevan borde del acento, y mantener presionada una app la fija o desfija ([DockMenu]).
  *
  * Con los colores y el fondo del tema elegido ([HomeTheme]): cada app es una tarjeta grande (fácil de acertar en una
- * parada) con su ícono y nombre. Arriba, un botón grande para volver (Inicio, o Cerrar en el selector de un panel de
+ * parada) con su ícono y nombre. Las [HeadApps] van en su propia sección, encima de las del teléfono y con las mismas
+ * tarjetas. Arriba, un botón grande para volver (Inicio, o Cerrar en el selector de un panel de
  * la pantalla dividida, que usa menos columnas y su propio título).
  */
 @SuppressLint("ViewConstructor")
@@ -39,6 +40,8 @@ class AppsScreen(
     closeIsHome: Boolean = true,
     /** Solo estas apps (por paquete, una tarjeta por app), p. ej. para elegir el calendario; `null` = todas. */
     private val only: Set<String>? = null,
+    /** Con las [HeadApps] en su propia sección arriba; no en los selectores que solo admiten apps del teléfono. */
+    private val headApps: Boolean = false,
     private val onLaunch: (component: String) -> Unit,
 ) : FrameLayout(context) {
 
@@ -52,9 +55,17 @@ class AppsScreen(
     /** Apps fijadas en la barra del inicio: van con el borde del acento. */
     private var pinned: Set<String> = emptySet()
 
-    /** Al volver a abrir el lanzador: lo fijado pudo cambiar desde la barra o el teléfono. */
+    /** Lo que se ve, de arriba abajo: un título de sección (`String`) o una fila de apps (`List<App>`). */
+    private var rows: List<Any> = emptyList()
+
+    /** Al volver a abrir el lanzador: lo fijado y las Headapps activadas pudieron cambiar desde la barra o el teléfono. */
     fun refreshPinned() {
         pinned = DockApps.pinned(context).toSet()
+        val own = if (headApps) HeadApps.enabled(context).mapNotNull { app ->
+            HeadApps.icon(context, app.pkg)?.let { App(context.tr(app.label), app.component, it) }
+        } else emptyList()
+        rows = if (own.isEmpty()) apps.chunked(columns)
+            else listOf(HeadApps.NAME) + own.chunked(columns) + context.tr(R.string.car_apps_phone) + apps.chunked(columns)
         adapter.notifyDataSetChanged()
     }
 
@@ -73,25 +84,12 @@ class AppsScreen(
             }, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
             addView(count)
         }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(76)))
-        column.addView(GridView(context).apply {
-            numColumns = columns
-            verticalSpacing = dp(GAP_DP)
-            horizontalSpacing = dp(GAP_DP)
-            stretchMode = GridView.STRETCH_COLUMN_WIDTH
+        column.addView(ListView(context).apply {
+            divider = null
             selector = GradientDrawable().apply { setColor(Color.TRANSPARENT) } // el destello lo pone cada tarjeta
             clipToPadding = false
-            setPadding(dp(SIDE_DP), dp(4), dp(SIDE_DP), dp(SIDE_DP))
+            setPadding(dp(SIDE_DP), dp(4), dp(SIDE_DP), dp(SIDE_DP - GAP_DP))
             adapter = this@AppsScreen.adapter
-            setOnItemClickListener { _, _, position, _ ->
-                val app = apps[position]
-                SessionLog.log("Apps: abrir ${app.component.substringBefore('/')}")
-                onLaunch(app.component)
-            }
-            // Mantener presionada: fijarla o desfijarla en la barra del inicio (no en los selectores).
-            if (only == null) setOnItemLongClickListener { _, _, position, _ ->
-                DockMenu.show(this@AppsScreen, apps[position].component.substringBefore('/')) { refreshPinned() }
-                true
-            }
         }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f))
         addView(column)
         // Etiquetas e íconos de todas las apps tardan: se cargan fuera del hilo principal (y se reusan).
@@ -112,9 +110,8 @@ class AppsScreen(
     private fun show(all: List<App>) {
         val list = only?.let { pkgs -> all.filter { it.component.substringBefore('/') in pkgs }.distinctBy { it.component.substringBefore('/') } } ?: all
         apps = list
-        pinned = DockApps.pinned(context).toSet()
         count.text = if (only != null) "" else context.trPlural(R.plurals.car_apps_count, list.size, list.size)
-        adapter.notifyDataSetChanged()
+        refreshPinned()
     }
 
     /** Botón grande para volver: «⌂ Inicio» en el lanzador, «✕ Cerrar» en el selector de la pantalla dividida. */
@@ -168,30 +165,58 @@ class AppsScreen(
     }
 
     private inner class Adapter : BaseAdapter() {
-        override fun getCount() = apps.size
-        override fun getItem(position: Int) = apps[position]
+        override fun getCount() = rows.size
+        override fun getItem(position: Int) = rows[position]
         override fun getItemId(position: Int) = position.toLong()
+        override fun getViewTypeCount() = 2
+        override fun getItemViewType(position: Int) = if (rows[position] is String) 0 else 1
+        override fun areAllItemsEnabled() = false
+        override fun isEnabled(position: Int) = false // se tocan las tarjetas, no la fila
 
-        override fun getView(position: Int, convertView: View?, parent: ViewGroup): View {
-            val app = apps[position]
-            val cell = (convertView as? LinearLayout) ?: LinearLayout(context).apply {
-                orientation = LinearLayout.VERTICAL
-                gravity = Gravity.CENTER
-                layoutParams = ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(TILE_H_DP))
-                setPadding(dp(8), dp(10), dp(8), dp(8))
-                addView(ImageView(context), LinearLayout.LayoutParams(dp(64), dp(64)))
-                addView(text(15f, theme.fg).apply {
-                    gravity = Gravity.CENTER
-                    maxLines = 1
-                    ellipsize = android.text.TextUtils.TruncateAt.END
-                }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(8) })
+        @Suppress("UNCHECKED_CAST")
+        override fun getView(position: Int, convertView: View?, parent: ViewGroup): View = when (val row = rows[position]) {
+            is String -> ((convertView as? TextView) ?: text(18f, theme.muted, bold = true).apply { setPadding(dp(4), dp(4), dp(4), dp(10)) })
+                .apply { text = row }
+            else -> ((convertView as? LinearLayout) ?: emptyRow()).also { view ->
+                val list = row as List<App>
+                for (i in 0 until columns) bind(view.getChildAt(i) as LinearLayout, list.getOrNull(i))
             }
-            cell.background = tileBackground(app.component.substringBefore('/') in pinned)
+        }
+
+        private fun emptyRow() = LinearLayout(context).apply {
+            setPadding(0, 0, 0, dp(GAP_DP))
+            repeat(columns) { i ->
+                addView(cell(), LinearLayout.LayoutParams(0, dp(TILE_H_DP), 1f).apply { if (i > 0) marginStart = dp(GAP_DP) })
+            }
+        }
+
+        private fun cell() = LinearLayout(context).apply {
+            orientation = LinearLayout.VERTICAL
+            gravity = Gravity.CENTER
+            setPadding(dp(8), dp(10), dp(8), dp(8))
+            addView(ImageView(context), LinearLayout.LayoutParams(dp(64), dp(64)))
+            addView(text(15f, theme.fg).apply {
+                gravity = Gravity.CENTER
+                maxLines = 1
+                ellipsize = android.text.TextUtils.TruncateAt.END
+            }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(8) })
+        }
+
+        private fun bind(cell: LinearLayout, app: App?) {
+            cell.visibility = if (app == null) View.INVISIBLE else View.VISIBLE // mantiene el ancho de las demás
+            if (app == null) return
+            val pkg = app.component.substringBefore('/')
+            cell.background = tileBackground(pkg in pinned)
             // Los íconos se reusan entre lanzadores (caché): el filtro del tema se pone (o quita) en cada uso.
             app.icon.colorFilter = monoFilter
             (cell.getChildAt(0) as ImageView).setImageDrawable(app.icon)
             (cell.getChildAt(1) as TextView).text = app.label
-            return cell
+            cell.setOnClickListener {
+                SessionLog.log("Apps: abrir $pkg")
+                onLaunch(app.component)
+            }
+            // Mantener presionada: fijarla o desfijarla en la barra del inicio (no en los selectores).
+            if (only == null) cell.setOnLongClickListener { DockMenu.show(this@AppsScreen, pkg) { refreshPinned() }; true }
         }
     }
 

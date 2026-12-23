@@ -55,12 +55,29 @@ Success criteria: dashboard and native apps on the head unit; Maps/Waze usable b
 
 | Module | Responsibility |
 |---|---|
-| `:app` | UI, permissions, foreground service, virtual displays, video encoder, Shizuku bridge, settings |
+| `:app` | UI, permissions, foreground service, virtual displays, video encoder, Shizuku bridge, settings, and the Headapps (Music, Radio, TV) |
 | `:core:transport` | Head-unit discovery and Wi‑Fi sockets; minimal ADB daemon over USB/AOA |
 | `:core:protocol` | Message encoding/decoding and session state machine (package `headlink.protocol`) |
 | `:tools:fake-car` | JVM fake head unit for testing without the car |
 
 See [app/README.md](../app/README.md) for build instructions and per-file details.
+
+## What the car shows
+
+Headlink's own window is the encoder's only source for the whole session
+([ADR 0017](adr/0017-full-screen-app-in-our-window.md)). In it:
+
+| Part | Where | Decision |
+|---|---|---|
+| Home screen with widgets | `HomeView`, `widgets/` | [ADR 0012](adr/0012-home-widgets.md) |
+| The bar with the apps | `CarBar`, `RailScreen`, `HomeDock` | [ADR 0020](adr/0020-one-bar-three-places.md) |
+| Native apps, each on its own virtual display | `CarDisplay`, `AppDisplayService` (Shizuku) | [ADR 0005](adr/0005-native-apps-with-shizuku.md) |
+| Headapps | `HeadApps`, `MusicPanel`, `StationPanel` | [ADR 0014](adr/0014-headapps.md) |
+| No video while driving | `SafeDriving`, `Parked` | [ADR 0019](adr/0019-safe-driving.md) |
+
+Headlink has no servers. The website, on GitHub Pages, serves three kinds of files the app downloads: the latest version
+([ADR 0015](adr/0015-update-notice.md)) and the lists of radio stations and TV channels, collected and tested every day
+by GitHub Actions ([ADR 0016](adr/0016-radio.md), [ADR 0018](adr/0018-tv.md)).
 
 ## Principles
 

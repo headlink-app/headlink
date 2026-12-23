@@ -109,6 +109,9 @@ object CarBluetooth {
         return if (Build.VERSION.SDK_INT >= 33) cdm.myAssociations.firstOrNull()?.displayName?.toString() ?: address else address
     }
 
+    /** Dirección del auto asociado, o null si no se vinculó ninguno. */
+    fun carAddress(context: Context): String? = cdm(context)?.let(::addresses)?.firstOrNull()?.uppercase()
+
     /** Quita la asociación: deja de arrancar sola. */
     fun forget(context: Context) {
         val cdm = cdm(context) ?: return

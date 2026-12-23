@@ -92,9 +92,31 @@ object MediaControl {
     }
 
     /** App de la sesión multimedia activa (la que suena o la última), si hay. */
-    fun currentPackage(context: Context): String? = controller(context)?.packageName
+    fun currentPackage(context: Context): String? = controller(context)?.packageName // la radio es Headlink mismo
 
     fun pause(context: Context) = controller(context)?.transportControls?.pause()
+    /** Pausa a `pkg` si suena. `false` = no tiene sesión multimedia (o falta el acceso): no se sabe si suena. */
+    fun pause(context: Context, pkg: String): Boolean {
+        if (!hasAccess(context)) return false
+        val sessions = runCatching {
+            context.getSystemService(MediaSessionManager::class.java).getActiveSessions(ComponentName(context, MediaListenerService::class.java))
+        }.getOrDefault(emptyList()).filter { it.packageName == pkg }
+        sessions.forEach { it.transportControls.pause() }
+        return sessions.isNotEmpty()
+    }
+
+    private fun session(context: Context, pkg: String): MediaController? = if (!hasAccess(context)) null else runCatching {
+        context.getSystemService(MediaSessionManager::class.java).getActiveSessions(ComponentName(context, MediaListenerService::class.java))
+    }.getOrNull()?.firstOrNull { it.packageName == pkg }
+
+    /** Canción de `pkg`, suene o esté en pausa. */
+    fun title(context: Context, pkg: String): String? =
+        session(context, pkg)?.metadata?.getString(MediaMetadata.METADATA_KEY_TITLE)?.takeIf { it.isNotBlank() }
+
+    /** Sigue con lo que `pkg` tenía en pausa. */
+    fun play(context: Context, pkg: String) = session(context, pkg)
+        ?.takeIf { it.playbackState?.state != PlaybackState.STATE_PLAYING }?.transportControls?.play()
+
     fun play(context: Context) = controller(context)?.transportControls?.play()
 
     fun next(context: Context) = controller(context)?.transportControls?.skipToNext()

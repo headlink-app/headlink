@@ -28,12 +28,12 @@ class CarDisplay(
     splash: Boolean = true,
 ) : AutoCloseable {
 
-    // Al abrir una app el display del dashboard se libera (el encoder admite un solo productor) y al volver se
-    // crea de nuevo: reasignarle la superficie lo deja sin capa ("Invalid layer stack") y el auto se congela.
+    // Único productor del encoder: el dashboard y, dentro de su ventana, las apps (ADR 0017).
     private lateinit var virtualDisplay: VirtualDisplay
     private lateinit var presentation: DashboardPresentation
 
     private fun createDashboard() {
+        HomeDock.noteScreen(context, encoder.width, encoder.height)
         virtualDisplay = context.getSystemService(DisplayManager::class.java).createVirtualDisplay(
             "headlink",
             encoder.width,
@@ -55,10 +55,10 @@ class CarDisplay(
     /** Llamadas al servicio de Shizuku fuera del hilo principal, en orden (los toques no deben desordenarse). */
     private val binderThread = java.util.concurrent.Executors.newSingleThreadExecutor()
 
-    /** Display del servicio `shell` donde se abren otras apps (YouTube, Maps…); -1 = aún no creado. */
-    private var appDisplayId = -1
+    /** Una app a pantalla completa con la bolita ([AppScreen], slot 0 del servicio de apps). */
     private var appMode = false
-    private var nav: FloatingNav? = null
+    /** Lo que falta abrir en cuanto la pantalla de la app tenga superficie ([onAppSurface]). */
+    private var appLaunch: ((IAppDisplay) -> Unit)? = null
 
     /** Espejo de la pantalla del teléfono (⧉ del dock), dentro del dashboard ([MirrorScreen]). */
     private var mirrorMode = false
@@ -80,7 +80,26 @@ class CarDisplay(
     private var railSlots: List<Int> = emptyList()
     private val railOn get() = railSlots.isNotEmpty()
     /** Con una app a pantalla completa en la barra: la que la acompañaba (slot, componente), para volver a la pareja. */
-    private var railPartner: Pair<Int, String>? = null
+    private var railPartner: RailPartner? = null
+    /** `left`: iba a la izquierda. */
+    private data class RailPartner(val slot: Int, val component: String, val left: Boolean)
+    /**
+     * Lado activo de la barra: siempre el que está junto a ella, a donde apunta la raya de color. Es el que reemplaza la
+     * próxima app. Los slots no tienen lado fijo: la posición la da el orden de [railSlots], y mover una app de lado no
+     * la relanza. (`lastSplitSlot` es solo el último lado tocado, para la tecla Atrás.)
+     */
+    private fun railNear(slots: List<Int> = railSlots): Int = if (railRight) slots.last() else slots.first()
+    private val railRight get() = presentation.rail?.onRight ?: HomeDock.mainRight(context)
+    /**
+     * Lo que había en la barra al volver al inicio con Inicio (slots a la vista, su app, el lado de la barra y la pareja): las
+     * apps siguen abiertas y tocar una de ellas en el inicio vuelve todo como estaba ([barTap], maqueta `barra-auto`).
+     */
+    private data class RailKept(val slots: List<Int>, val apps: Map<Int, String>, val onRight: Boolean, val partner: RailPartner?)
+    private var railKept: RailKept? = null
+        set(value) {
+            field = value
+            CarBar.kept = value?.apps?.values?.map { it.substringBefore('/') }?.toSet().orEmpty()
+        }
     /** Primera acción al tener superficie un slot de la barra (abrir con enlace, búsqueda…); si no hay, se abre su app. */
     private val railLaunch = java.util.concurrent.ConcurrentHashMap<Int, (IAppDisplay, Int) -> String>()
     /** Display de Shizuku de cada slot (para abrir el `PendingIntent` de una notificación en él). */
@@ -98,8 +117,6 @@ class CarDisplay(
         android.os.PowerManager.SCREEN_BRIGHT_WAKE_LOCK or android.os.PowerManager.ACQUIRE_CAUSES_WAKEUP, "headlink:apps",
     ).apply { setReferenceCounted(false) }
 
-    /** Recuadro de [StreamStats] sobre el display de apps (en el dashboard va dentro de la Presentation). */
-    private var statsWindow: StatsOverlay.Window? = null
     private val statsTick = object : Runnable {
         override fun run() {
             if (closed) return
@@ -112,20 +129,7 @@ class CarDisplay(
 
     private fun updateStats() {
         val text = StreamStats.screenText() // se lee siempre: reinicia la ventana de 1 s
-        val on = StatsOverlay.enabled(context)
-        val onApps = on && appMode && appDisplayId >= 0
-        if (!onApps || statsWindow?.displayId != appDisplayId) {
-            statsWindow?.close()
-            statsWindow = null
-        }
-        if (onApps) {
-            try {
-                (statsWindow ?: StatsOverlay.Window(context, appDisplayId).also { statsWindow = it }).show(text)
-            } catch (e: Exception) {
-                statsWindow = null
-            }
-        }
-        if (!appMode) presentation.setStats(if (on) text else null)
+        presentation.setStats(if (StatsOverlay.enabled(context)) text else null)
     }
 
     init {
@@ -149,8 +153,7 @@ class CarDisplay(
         val gesture = touches.onEvent(event) ?: return
         if (gesture.actionMasked == MotionEvent.ACTION_DOWN) downTime = SystemClock.uptimeMillis()
         if (gesture.actionMasked == MotionEvent.ACTION_POINTER_DOWN && gesture.pointers.size == 2) SessionLog.log("Toque con dos dedos")
-        if (appMode) return dispatchToApp(gesture)
-        // En el dashboard: un MotionEvent con todos los dedos; la pantalla dividida y el espejo los reenvían.
+        // Un MotionEvent con todos los dedos a nuestra ventana; las apps, la pantalla dividida y el espejo los reenvían.
         val motion = motionOf(gesture, downTime)
         presentation.window?.decorView?.dispatchTouchEvent(motion)
         motion.recycle()
@@ -181,8 +184,12 @@ class CarDisplay(
         when (code) {
             KeyCode.HOME -> showDashboard()
             KeyCode.BACK -> when {
+                presentation.uncover() -> {}
                 appMode -> appBack()
                 mirrorMode -> appCall { it.keyMirror(android.view.KeyEvent.KEYCODE_BACK) }
+                splitMode && HeadApps.of(splitApps[lastSplitSlot]) != null ->
+                    // En su primera pantalla se cierra, como una app.
+                    if (presentation.rail?.headApp(lastSplitSlot)?.back() != true) onEmpty(lastSplitSlot)
                 splitMode -> { val slot = lastSplitSlot; appCall { it.keyOn(slot, android.view.KeyEvent.KEYCODE_BACK) }; checkEmpty(slot) }
                 else -> presentation.back()
             }
@@ -196,6 +203,7 @@ class CarDisplay(
             "nav:${Places.WORK}" -> navigateTo(Places.WORK)
             "voice" -> startVoice()
             "voice:dest" -> startVoice(destination = true)
+            "music" -> barTap(HeadApp.MUSIC.component)
             "voice:cancel" -> cancelVoice()
             "messages" -> readMessages()
             "autoread" -> setAutoRead(!CarMessages.autoRead(context))
@@ -208,9 +216,19 @@ class CarDisplay(
             "closeall" -> closeAllApps()
             "mirror" -> showMirror()
             "split" -> if (appMode) splitWithCurrentApp()
+                else if (railSlots.size == 1) { // por voz: la app a la vista con su pareja, o con la última usada
+                    if (!railJoin()) pairWith(splitApps[railSlots[0]])?.let { (l, r) -> railPair(l, r) } ?: presentation.toast(context.tr(R.string.session_split_no_apps))
+                }
                 else savedSplit()?.let { (l, r) -> showSplit(l, r) } ?: presentation.toast(context.tr(R.string.session_split_no_apps))
             else -> when {
+                mode.startsWith("voice:${HeadApps.PREFIX}") -> HeadApps.of(mode.removePrefix("voice:"))?.let(::askHeadApp)
+                mode.startsWith("navto:") -> mode.removePrefix("navto:").split('\n', limit = 2).let { navigateToAddress(it[0], it.getOrNull(1).orEmpty()) }
+                mode.startsWith("call:") -> mode.removePrefix("call:").split('\n', limit = 2).let { callFavorite(it[0], it.getOrNull(1).orEmpty()) }
+                mode.startsWith("search:") -> mode.removePrefix("search:").split('\n', limit = 3).let { (pkg, play, query) ->
+                    launcherOf(pkg)?.let { searchInApp(it, query, autoplay = play == "1") }
+                }
                 mode.startsWith("app:") -> showApp(mode.removePrefix("app:"))
+                mode.startsWith("bar:") -> barTap(mode.removePrefix("bar:"), fromBar = true)
                 mode.startsWith("notif:") -> openNotification(mode.removePrefix("notif:"))
                 mode.startsWith("read:") -> CarMessages.find(mode.removePrefix("read:"))?.let { stopDialog(); readConversation(it) }
                 mode.startsWith("split:") -> mode.removePrefix("split:").split('|').let { if (it.size == 2) showSplit(it[0], it[1]) }
@@ -251,6 +269,7 @@ class CarDisplay(
         val ime = android.provider.Settings.Secure.getString(context.contentResolver, android.provider.Settings.Secure.DEFAULT_INPUT_METHOD)?.substringBefore('/')
         val keep = listOfNotNull(context.packageName, ShizukuBridge.SHIZUKU_PACKAGE, ime)
         presentation.toast(context.tr(R.string.session_closing_apps))
+        railKept = null
         binderThread.execute {
             val closed = try {
                 svc.closeApps(keep)
@@ -274,7 +293,7 @@ class CarDisplay(
     /** Panel de voz y avisos: en el dashboard o, con una app abierta, en su bolita flotante. */
     private fun voiceUi(text: String?, hint: String? = null) {
         when {
-            appMode -> nav?.voice(text)
+            appMode -> presentation.appVoice(text)
             mirrorMode -> presentation.mirrorVoice(text)
             splitMode -> presentation.splitVoice(text)
             else -> presentation.voice(text, hint)
@@ -283,7 +302,7 @@ class CarDisplay(
 
     private fun notice(message: String) {
         when {
-            appMode -> nav?.notice(message)
+            appMode -> presentation.appNotice(message)
             mirrorMode -> presentation.mirrorNotice(message)
             splitMode -> presentation.splitNotice(message)
             else -> presentation.toast(message)
@@ -378,7 +397,7 @@ class CarDisplay(
                 SessionLog.log("Navegar a «${command.destination}» con $pkg")
                 startRoute(uri, pkg, destination = command.destination, address = command.destination)
             }
-            is VoiceCommand.OpenApp -> findApp(command.name)?.let { openForVoice(it) }
+            is VoiceCommand.OpenApp -> findApp(command.name)?.let { if (HeadApps.of(it) != null) { voiceUi(null); barTap(it) } else openForVoice(it) }
                 ?: notice(context.tr(R.string.session_app_not_found, command.name))
             is VoiceCommand.Play -> playFromSearch(command.query, command.app, autoplay = true)
             is VoiceCommand.Search -> playFromSearch(command.query, command.app, autoplay = false)
@@ -519,6 +538,24 @@ class CarDisplay(
         startVoice(answer = { text -> if (!closed && id == dialog) onAnswer(text) }, prompt = shown)
     }
 
+    /** «Buscar» en la vista de música o de radio ([MusicScreen]): lo dicho se busca en esa biblioteca. */
+    private fun askHeadApp(app: HeadApp) {
+        stopDialog()
+        startVoice(answer = { said ->
+            voiceUi(null)
+            if (said.isNullOrBlank()) notice(context.tr(R.string.session_not_understood))
+            else presentation.say(app, when (val c = VoiceCommand.parse(said)) {
+                is VoiceCommand.Play -> c.query
+                is VoiceCommand.Search -> c.query
+                else -> said
+            }, play = false)
+        }, prompt = context.tr(when (app) {
+            HeadApp.MUSIC -> R.string.car_music_ask
+            HeadApp.RADIO -> R.string.car_radio_ask
+            HeadApp.TV -> R.string.car_tv_ask
+        }))
+    }
+
     private fun onNewMessage(c: CarMessages.Conversation) {
         if (closed) return
         SessionLog.log("Mensajes: nuevo en ${c.pkg} (${c.messages.size})")
@@ -645,6 +682,19 @@ class CarDisplay(
         if (!Contacts.call(context, number)) notice(context.tr(R.string.session_call_failed, name))
     }
 
+    private var lastFavoriteCallAt = 0L
+
+    /** Llamada desde el widget «Contactos favoritos», ya confirmada con el segundo toque; no se repite por toques de más. */
+    private fun callFavorite(number: String, name: String) {
+        val now = android.os.SystemClock.elapsedRealtime()
+        if (now - lastFavoriteCallAt < CALL_REPEAT_MS) return
+        lastFavoriteCallAt = now
+        stopDialog()
+        SessionLog.log("Llamada: a un favorito")
+        if (Contacts.call(context, number)) notice(context.tr(R.string.car_contacts_calling, name))
+        else notice(context.tr(R.string.session_call_failed, name))
+    }
+
     /** Termina la lectura actual y sigue con la siguiente conversación en cola, si hay. */
     private fun endDialog() {
         inDialog = false
@@ -688,12 +738,43 @@ class CarDisplay(
      * resultados e ignora `playFromSearch` de apps que no son el Asistente; YouTube Music ignora ese intent.
      */
     private fun playFromSearch(query: String, appName: String?, autoplay: Boolean) {
+        // Con el panel «Música» a la vista y sin app dicha: ahí mismo (sin abrir la app ni tocar por el usuario).
+        // Con «Radio» o «TV» a la vista, solo si es una de sus emisoras o canales; «radio …» y «canal …», siempre.
+        val app = if (appName == null) presentation.headAppsInView().firstOrNull { presentation.say(it, query, play = autoplay) } else null
+        if (app != null) {
+            voiceUi(null)
+            SessionLog.log("${if (autoplay) "Reproducir" else "Buscar"} «$query» en ${app.pkg}")
+            return
+        }
+        if (appName == null && autoplay && HeadApps.enabled(context, HeadApp.TV) && VoiceCommand.normalize(query).removePrefix("el ").startsWith("canal ")) {
+            return TvChannels.load(context) {
+                if (closed) return@load
+                voiceUi(null)
+                if (!StationPanel.playSpoken(context, TvChannels, TvService::class.java, query)) notice(context.tr(R.string.car_tv_not_found, query))
+                else {
+                    SessionLog.log("Reproducir «$query» en la TV")
+                    if (HeadApp.TV !in presentation.headAppsInView()) barTap(HeadApp.TV.component)
+                }
+            }
+        }
+        if (appName == null && autoplay && HeadApps.enabled(context, HeadApp.RADIO) && VoiceCommand.normalize(query).removePrefix("la ").startsWith("radio")) {
+            return RadioStations.load(context) { // la primera vez hay que leer la lista
+                if (closed) return@load
+                voiceUi(null)
+                if (!StationPanel.playSpoken(context, RadioStations, RadioService::class.java, query)) notice(context.tr(R.string.car_radio_not_found, query))
+                else SessionLog.log("Reproducir «$query» en la radio")
+            }
+        }
         val component = appName?.let { findApp(it) }
             // Con la pantalla dividida, sin app dicha: la de música o video que esté en un lado.
             ?: splitApps.values.firstOrNull { appName == null && it.substringBefore('/') in MUSIC_APPS + YOUTUBE_APPS }?.takeIf { splitMode }
-            ?: MediaControl.currentPackage(context)?.takeIf { appName == null }?.let(::launcherOf)
+            ?: MediaControl.currentPackage(context)?.takeIf { appName == null && it != context.packageName }?.let(::launcherOf)
             ?: MUSIC_APPS.firstNotNullOfOrNull(::launcherOf)
             ?: return notice(if (appName != null) context.tr(R.string.session_app_not_found, appName) else context.tr(R.string.session_no_music_app, query))
+        searchInApp(component, query, autoplay)
+    }
+
+    private fun searchInApp(component: String, query: String, autoplay: Boolean) {
         val pkg = component.substringBefore('/')
         SessionLog.log("${if (autoplay) "Reproducir" else "Buscar"} «$query» en $pkg")
         val q = android.net.Uri.encode(query)
@@ -718,6 +799,7 @@ class CarDisplay(
         after: ((IAppDisplay, Int) -> Unit)? = null,
     ) {
         val pkg = component.substringBefore('/')
+        if (videoBlocked(component)) return
         val slot = splitSlotOf(pkg)
         if (slot == null && AppMenu.rail(context)) return railFull(component, uri?.let { u -> { svc, sl -> svc.viewOn(sl, u, pkg) } } ?: start, after)
         if (slot == null) {
@@ -814,8 +896,10 @@ class CarDisplay(
     /** App con ícono cuyo nombre coincide con lo dicho ("YouTube", "mapas", "música de YouTube"). */
     private fun findApp(spoken: String): String? {
         val name = VoiceCommand.normalize(spoken).let { APP_ALIASES[it] ?: it }
+        if (name.removePrefix("la ") in TV_NAMES && HeadApps.enabled(context, HeadApp.TV)) return HeadApp.TV.component
         // Apps conocidas por paquete: el nombre visible no siempre coincide con lo que se dice.
         KNOWN_APPS[name]?.firstNotNullOfOrNull(::launcherOf)?.let { return it }
+        HeadApps.enabled(context).firstOrNull { VoiceCommand.normalize(context.tr(it.label)) == name.removePrefix("la ") }?.let { return it.component }
         val pm = context.packageManager
         val apps = pm.queryIntentActivities(
             android.content.Intent(android.content.Intent.ACTION_MAIN).addCategory(android.content.Intent.CATEGORY_LAUNCHER), 0,
@@ -824,6 +908,15 @@ class CarDisplay(
             // Entre varias coincidencias, la de nombre más largo («youtube music» antes que «youtube»).
             ?: apps.filter { it.first.startsWith(name) || name.startsWith(it.first) }.maxByOrNull { it.first.length }?.second
             ?: apps.firstOrNull { name.length >= 4 && name in it.first }?.second
+    }
+
+    /** Ruta a la dirección de una cita (widget «Próxima cita», ADR 0012); `label` es el título de la cita. */
+    private fun navigateToAddress(address: String, label: String) {
+        if (address.isBlank()) return
+        val (uri, pkg) = Places.routeTo(context, address, prefer = navAppInSplit())
+            ?: return notice(context.tr(R.string.session_install_nav_app))
+        SessionLog.log("Navegar a la cita con $pkg")
+        startRoute(uri, pkg, destination = label.ifBlank { address }, address = address)
     }
 
     /** Ruta a Casa/Trabajo (tarjeta *Navegar*): abre la app de navegación ya navegando. */
@@ -887,8 +980,52 @@ class CarDisplay(
         }
     }
 
+    /** Con [SafeDriving]: ¿se puede ver video ahora? Se mide toda la sesión, para responder sin esperar al abrir algo. */
+    private var videoOk = false
+    private val parked = Parked(context, onMoving = { if (!closed) leaveVideo() }) { ok -> videoOk = ok }
+
+    /** [SafeDriving]: en marcha las apps de video no se abren; avisa y responde `true`. */
+    private fun videoBlocked(vararg components: String): Boolean {
+        if (videoOk || !SafeDriving.isOn(context)) return false
+        val pkg = components.map(::pkgOf).firstOrNull { SafeDriving.isVideo(context, it) } ?: return false
+        SessionLog.log("Conducción segura: no se abre $pkg")
+        notice(context.tr(if (parked.calm) R.string.car_safe_checking else R.string.car_safe_video))
+        return true
+    }
+
+    /** El auto arrancó con una app de video o el espejo abiertos: se pausa y se quita; la otra app sigue. */
+    private fun leaveVideo() {
+        fun video(component: String?) = component != null && SafeDriving.isVideo(context, pkgOf(component))
+        val kept = railKept
+        val gone = LinkedHashSet<String>()
+        kept?.let { (it.apps.values + listOfNotNull(it.partner?.component)).filterTo(gone, ::video) }
+        railPartner?.component?.takeIf(::video)?.let(gone::add)
+        if (gone.isNotEmpty()) { railKept = null; railPartner = null }
+        var mirror = false
+        when {
+            mirrorMode -> { mirror = true; showDashboard() }
+            appMode && video(currentApp) -> { gone += currentApp!!; showDashboard() }
+            splitMode -> {
+                val slots = if (railOn) railSlots else listOf(SplitScreen.LEFT, SplitScreen.RIGHT)
+                val (bad, good) = slots.partition { video(splitApps[it]) }
+                bad.mapNotNullTo(gone) { splitApps[it] }
+                when {
+                    bad.isEmpty() -> {}
+                    good.isEmpty() -> { showDashboard(); railKept = null }
+                    railOn -> { bad.forEach(splitApps::remove); railPartner = null; railShow(good) }
+                    else -> splitToFullscreen(good.first())
+                }
+            }
+        }
+        if (gone.isEmpty() && !mirror) return
+        appSession++ // una reproducción por voz a medias ya no sigue
+        SessionLog.log("Conducción segura: en marcha, se quita ${gone.map(::pkgOf).ifEmpty { listOf("el espejo") }.joinToString()}")
+        for (pkg in gone.map(::pkgOf)) if (!MediaControl.pause(context, pkg)) appCall { it.stopApp(pkg) }
+        notice(context.tr(R.string.car_safe_video))
+    }
+
     /**
-     * Abre otra app en la pantalla del auto (ADR 0005): el encoder pasa a recibir el display del servicio `shell`.
+     * Abre otra app en la pantalla del auto (ADR 0005), en un display del servicio `shell`.
      * Con `uri`, la abre con ese enlace (`component` = "paquete/"); con `start`, la abre con esa llamada al servicio.
      */
     /** Cambia cada vez que se abre una app: las tareas en curso (p. ej. [autoPlay]) saben si siguen vigentes. */
@@ -906,6 +1043,7 @@ class CarDisplay(
             return
         }
         val n = CarNotifications.find(key) ?: return
+        if (videoBlocked(n.pkg)) return
         val component = context.packageManager.getLaunchIntentForPackage(n.pkg)?.component?.flattenToShortString()
             ?: return presentation.toast(context.tr(R.string.session_cannot_open_app))
         val intent = n.intent ?: return showApp(component)
@@ -927,16 +1065,8 @@ class CarDisplay(
             return if (sent && svc.hasVisibleTask(slot)) "notificación de ${n.pkg} abierta"
             else "(sin la notificación) " + launchIn(svc, slot, component)
         }
-        // Con la barra lateral nuestra ventana (la barra) ya está a la vista en el auto.
         if (AppMenu.rail(context)) return railFull(component, launch = { svc, slot -> send(svc, slotDisplays[slot] ?: -1, slot) })
-        showApp(component, start = { svc ->
-            // Android solo deja abrir el PendingIntent si quien lo envía tiene una ventana visible: esperamos a que la
-            // bolita flotante esté en el display de apps (showNav ya está en cola en el hilo principal).
-            val navShown = java.util.concurrent.CountDownLatch(1)
-            main.post { navShown.countDown() }
-            navShown.await(2, java.util.concurrent.TimeUnit.SECONDS)
-            send(svc, appDisplayId, 0)
-        })
+        showApp(component, start = { svc -> send(svc, slotDisplays[0] ?: -1, 0) })
     }
 
     private fun showApp(
@@ -945,6 +1075,8 @@ class CarDisplay(
         start: ((IAppDisplay) -> String)? = null,
         after: ((IAppDisplay) -> Unit)? = null,
     ) {
+        if (HeadApps.of(component) != null && !(AppMenu.rail(context) && ShizukuBridge.advanced())) return presentation.openHeadApp(component)
+        if (videoBlocked(component)) return
         if (AppMenu.rail(context) && start == null) {
             return railFull(
                 component,
@@ -957,41 +1089,76 @@ class CarDisplay(
         ShizukuBridge.withService { svc ->
             if (svc == null) return@withService appsUnavailable()
             ensureAwake() // en el mismo hilo de binder: la app se abre ya con el sistema despierto
-            leaveMirror() // p. ej. «abre Waze» por voz desde el espejo
-            releaseDashboard() // el encoder solo admite un productor a la vez
+            leaveMirror() // p. ej. «abre Waze» por voz desde el espejo o la pantalla dividida
+            exitSplit()
             appMode = true
             appSession++
             lastLaunchAt = SystemClock.uptimeMillis()
             currentApp = component
-            binderThread.execute {
-                try {
-                    appDisplayId = svc.create(encoder.inputSurface, encoder.width, encoder.height, dpiFor(component))
-                    svc.grantOverlay(context.packageName)
-                    main.post { showNav() }
-                    val out = when {
-                        start != null -> start(svc)
-                        uri != null -> svc.viewOn(0, uri, component.substringBefore('/'))
-                        else -> launchIn(svc, 0, component)
-                    }
-                    val fresh = if (out.startsWith("(desde cero)")) " (desde cero)" else ""
-                    SessionLog.log("Display de apps $appDisplayId$fresh: ${out.removePrefix("(desde cero) ").lineSequence().lastOrNull().orEmpty()}")
-                    // En su propio hilo: espera varios segundos y no debe demorar los toques del auto.
-                    after?.let { task -> Thread({ quietly { task(svc) } }, "autoplay").start() }
-                } catch (e: Exception) {
-                    SessionLog.log("No se pudo abrir la app: $e")
-                    android.os.Handler(android.os.Looper.getMainLooper()).post { showDashboard() }
+            val open = { s: IAppDisplay ->
+                s.setSlotDpi(0, dpiFor(component))
+                val out = when {
+                    start != null -> start(s)
+                    uri != null -> s.viewOn(0, uri, component.substringBefore('/'))
+                    else -> launchIn(s, 0, component)
                 }
+                val fresh = if (out.startsWith("(desde cero)")) " (desde cero)" else ""
+                SessionLog.log("Display de apps ${slotDisplays[0]}$fresh: ${out.removePrefix("(desde cero) ").lineSequence().lastOrNull().orEmpty()}")
+                // En su propio hilo: espera varios segundos y no debe demorar los toques del auto.
+                after?.let { task -> Thread({ quietly { task(s) } }, "autoplay").start() }
+                Unit
+            }
+            if (presentation.app?.ready == true) return@withService binderThread.execute { openApp(svc, open) }
+            appLaunch = open
+            if (presentation.app == null) presentation.showApp(AppScreen(
+                presentation.context, ::onAppSurface,
+                onAppTouch = { event ->
+                    forwardTouch(0, event)
+                    if (event.actionMasked == MotionEvent.ACTION_UP) checkEmpty(0) // p. ej. la flecha ← propia de la app en su primera pantalla
+                },
+                onHome = { showDashboard() },
+                onBack = { appBack() },
+                onVoice = { startVoice() },
+                onVoiceCancel = { cancelVoice() },
+                onSplit = { splitWithCurrentApp() },
+            ))
+        }
+    }
+
+    private fun onAppSurface(surface: android.view.Surface?, width: Int, height: Int) {
+        val svc = ShizukuBridge.service ?: return
+        if (closed) return
+        if (surface == null) {
+            // Antes de que la vista suelte su superficie, el display deja de dibujar en ella (la app sigue viva).
+            quietly { binderThread.submit { quietly { svc.setSlotSurface(0, null) } }.get() }
+            return
+        }
+        val component = currentApp ?: return
+        val open = appLaunch
+        appLaunch = null
+        binderThread.execute {
+            openApp(svc) {
+                slotDisplays[0] = svc.createSlot(0, surface, width, height, dpiFor(component))
+                // Abrir algo en el teléfono desde aquí (la voz, una notificación) requiere «Mostrar sobre otras apps».
+                svc.grantOverlay(context.packageName)
+                open?.invoke(svc)
             }
         }
     }
 
+    private fun openApp(svc: IAppDisplay, open: (IAppDisplay) -> Unit) {
+        try {
+            open(svc)
+        } catch (e: Exception) {
+            SessionLog.log("No se pudo abrir la app: $e")
+            main.post { if (!closed && appMode) showDashboard() }
+        }
+    }
+
     /**
-     * Vigila que el encoder tenga productor. Al cambiar de display (dashboard ↔ apps) la superficie del encoder pasa de
-     * uno a otro, pero soltar el viejo es asíncrono (lo hace SurfaceFlinger): si el nuevo llega antes, su conexión falla
-     * («already connected»), luego el viejo se desconecta y el encoder queda sin productor; el auto se congela aunque la
-     * app se abra (2026-12-05, Waze y Maps desde Trabajo). Con un productor siempre sale al menos un frame cada 100 ms
-     * (`REPEAT_PREVIOUS_FRAME_AFTER`), así que [STALL_MS] sin ninguno = desconectado → se reconecta el display actual.
-     * (Tras desconectarse el codec todavía saca frames ~1 s; por eso no sirve mirar justo después del cambio.)
+     * Vigila que el encoder reciba imagen. Nuestra ventana se redibuja sola ~10 veces por segundo (el encoder no repite
+     * frames de forma confiable con la pantalla quieta), así que [STALL_MS] sin ningún frame = la superficie del encoder
+     * se desconectó → se le vuelve a dar y, si no basta, se crea la pantalla de nuevo.
      */
     private fun watchEncoder() {
         val now = android.os.SystemClock.elapsedRealtime()
@@ -1005,27 +1172,19 @@ class CarDisplay(
         if (now - lastFrameAt < STALL_MS || now - lastRepairAt < STALL_MS) return
         lastRepairAt = now
         stallRepairs++
-        val svc = ShizukuBridge.service
-        if (appMode && svc != null && appDisplayId >= 0) {
-            SessionLog.log("Sin imagen del display de apps: se reconecta al encoder (intento $stallRepairs)")
-            val component = currentApp.orEmpty()
-            binderThread.execute {
-                quietly { svc.setSurface(null) }
-                Thread.sleep(SURFACE_RETRY_MS)
-                if (appMode) quietly { svc.create(encoder.inputSurface, encoder.width, encoder.height, dpiFor(component)) }
-            }
-        } else if (!appMode && stallRepairs % 2 == 1) {
+        if (stallRepairs % 2 == 1) {
             // Primero sin perder lo que muestra (pantalla dividida, espejo…): solo se le vuelve a dar la superficie.
             SessionLog.log("Sin imagen del dashboard: se le vuelve a dar la superficie (intento $stallRepairs)")
             quietly { virtualDisplay.surface = null }
-            main.postDelayed({ if (!closed && !appMode) quietly { virtualDisplay.surface = encoder.inputSurface } }, SURFACE_RETRY_MS)
-        } else if (!appMode) {
+            main.postDelayed({ if (!closed) quietly { virtualDisplay.surface = encoder.inputSurface } }, SURFACE_RETRY_MS)
+        } else {
             SessionLog.log("Sin imagen del dashboard: se crea de nuevo (intento $stallRepairs)")
+            leaveAppMode()
             exitSplit()
             leaveMirror()
             releaseDashboard()
             main.postDelayed({
-                if (closed || appMode) return@postDelayed
+                if (closed) return@postDelayed
                 createDashboard()
                 presentation.showHome()
             }, SURFACE_RETRY_MS)
@@ -1041,12 +1200,14 @@ class CarDisplay(
      * sigue siendo el único productor del encoder; Android compone los paneles dentro de nuestra ventana.
      */
     private fun showSplit(left: String, right: String) {
+        if (videoBlocked(left, right)) return
         if (AppMenu.rail(context)) return railPair(left, right)
         SessionLog.log("Pantalla dividida: ${left.substringBefore('/')} | ${right.substringBefore('/')}")
         ShizukuBridge.withService { svc ->
             if (svc == null) return@withService appsUnavailable()
             ensureAwake()
             leaveMirror()
+            leaveAppMode()
             splitMode = true
             lastLaunchAt = SystemClock.uptimeMillis()
             splitApps[SplitScreen.LEFT] = left
@@ -1078,6 +1239,7 @@ class CarDisplay(
     private fun savedSplit(): Pair<String, String>? {
         val pm = context.packageManager
         fun installed(component: String?) = component?.takeIf {
+            if (HeadApps.of(it) != null) return@takeIf AppMenu.rail(context) && HeadApps.launcher(context, it.substringBefore('/')) != null // la bolita solo parte apps de verdad
             runCatching { pm.getActivityInfo(android.content.ComponentName.unflattenFromString(it)!!, 0) }.isSuccess
         }
         fun first(pkgs: List<String>) = pkgs.firstNotNullOfOrNull { pm.getLaunchIntentForPackage(it)?.component?.flattenToShortString() }
@@ -1105,6 +1267,7 @@ class CarDisplay(
     private fun splitWithCurrentApp() {
         val current = currentApp
         val pair = pairWith(current) ?: return presentation.toast(context.tr(R.string.session_split_no_apps))
+        if (videoBlocked(pair.first, pair.second)) return
         SessionLog.log("Bolita: ${current?.substringBefore('/')} a pantalla dividida")
         showDashboard()
         showSplit(pair.first, pair.second)
@@ -1124,13 +1287,15 @@ class CarDisplay(
     }
 
     private fun saveSplit() {
-        splitPrefs.edit().putString("left", splitApps[SplitScreen.LEFT]).putString("right", splitApps[SplitScreen.RIGHT]).apply()
+        splitPrefs.edit().putString("left", splitApps[railSlots.firstOrNull() ?: SplitScreen.LEFT])
+            .putString("right", splitApps[railSlots.lastOrNull() ?: SplitScreen.RIGHT]).apply()
     }
 
     /** Cambia la app de un panel. Si ya estaba en el otro lado, se intercambian (una app no puede estar en los dos). */
     private fun chooseSplit(slot: Int, component: String) {
         val other = if (slot == SplitScreen.LEFT) SplitScreen.RIGHT else SplitScreen.LEFT
         if (splitApps[other] == component) return swapSplit()
+        if (videoBlocked(component)) return onSplitPickerClosed(slot)
         // Misma app: se relanza igual (el panel pudo quedar vacío tras "atrás").
         SessionLog.log("Dividida slot $slot → ${component.substringBefore('/')}")
         splitApps[slot] = component
@@ -1146,13 +1311,20 @@ class CarDisplay(
         val left = splitApps[SplitScreen.LEFT] ?: return
         val right = splitApps[SplitScreen.RIGHT] ?: return
         SessionLog.log("Dividida: intercambio de lados")
+        if (railOn) return railShow(railSlots.reversed()) // solo cambian de lugar
         splitApps[SplitScreen.LEFT] = right
         splitApps[SplitScreen.RIGHT] = left
         saveSplit()
-        launchSplit(SplitScreen.RIGHT)
-        launchSplit(SplitScreen.LEFT)
-        if (railOn) railShow(railSlots)
+        launchOver(SplitScreen.RIGHT, old = right)
+        launchOver(SplitScreen.LEFT, old = left)
     }
+
+    /**
+     * La app de `slot` cambió (antes, `old`) con su lado a la vista. Una Headapp la dibuja [RailScreen]; tras
+     * ella, el lado estrena superficie y la app se abre al tenerla ([onSplitSurface]).
+     */
+    private fun launchOver(slot: Int, old: String?) =
+        if (HeadApps.of(splitApps[slot]) != null || HeadApps.of(old) != null) railPrepare(slot, null) else launchSplit(slot)
 
     /** ◀ de la bolita en un lado. */
     private fun backSplit(slot: Int) {
@@ -1237,10 +1409,15 @@ class CarDisplay(
      */
     private fun showMirror() {
         if (mirrorMode) return
+        if (!videoOk && SafeDriving.isOn(context)) {
+            SessionLog.log("Conducción segura: no se abre el espejo")
+            return notice(context.tr(if (parked.calm) R.string.car_safe_checking else R.string.car_safe_video))
+        }
         SessionLog.log("Espejo: abriendo")
         ShizukuBridge.withService { svc ->
             if (svc == null) return@withService appsUnavailable()
             ensureAwake()
+            leaveAppMode()
             exitSplit()
             mirrorMode = true
             val phoneKey = { code: Int -> appCall { it.keyMirror(code) } }
@@ -1288,41 +1465,22 @@ class CarDisplay(
         presentation.hideMirror()
     }
 
-    /** Botón flotante ⌂/◀ sobre las apps (el auto puede no tener teclas HOME/BACK a mano). */
-    private fun showNav() {
-        if (closed || !appMode) return
-        val n = nav ?: try {
-            FloatingNav(
-                context, appDisplayId,
-                onHome = { showDashboard() },
-                onBack = { appBack() },
-                onVoice = { startVoice() },
-                onVoiceCancel = { cancelVoice() },
-                onSplit = { splitWithCurrentApp() },
-            ).also { nav = it }
-        } catch (e: Exception) {
-            SessionLog.log("No se pudo mostrar el botón flotante: $e")
-            return
-        }
-        n.setVisible(true)
-        n.poke()
-    }
-
     /** Vuelve al dashboard; la app sigue viva en su display (p. ej. el audio continúa). */
     private fun showDashboard() {
         leaveMirror()
         leaveAppMode()
+        // Con la barra: las apps quedan abiertas y se recuerda cómo estaban (raya tenue en el riel del inicio).
+        if (railOn) railKept = RailKept(railSlots.toList(), railSlots.associateWith { splitApps.getValue(it) }, railRight, railPartner)
         exitSplit()
         presentation.showHome()
     }
 
-    /** De una app a pantalla completa (bolita) al dashboard: el encoder vuelve a recibir nuestra pantalla. */
+    /** Quita la app a pantalla completa (bolita); sigue viva en su display. */
     private fun leaveAppMode() {
         if (!appMode) return
         appMode = false
-        val svc = ShizukuBridge.service
-        if (svc != null) binderThread.submit { quietly { svc.setSurface(null) } }.get()
-        createDashboard()
+        appLaunch = null
+        presentation.hideApp()
     }
 
     // ---- Barra lateral (AppMenu) ----
@@ -1331,7 +1489,7 @@ class CarDisplay(
 
     /**
      * Una app a pantalla completa junto a la barra. Si ya está a la vista se queda en su lado (y el otro se guarda
-     * como pareja para volver); si no, ocupa el lado a la vista (o el izquierdo). `launch` la abre de otra forma (con
+     * como pareja para volver); si no, ocupa el lado activo ([railNear]). `launch` la abre de otra forma (con
      * un enlace, una búsqueda…); `after` corre después en otro hilo (p. ej. [autoPlay]).
      */
     private fun railFull(
@@ -1339,25 +1497,28 @@ class CarDisplay(
         launch: ((IAppDisplay, Int) -> String)? = null,
         after: ((IAppDisplay, Int) -> Unit)? = null,
     ) {
+        if (videoBlocked(component)) return
         ShizukuBridge.withService { svc ->
             if (svc == null) return@withService appsUnavailable()
             val pkg = pkgOf(component)
             DockApps.noteOpened(context, pkg)
+            railKept = null
             ensureAwake()
             leaveMirror()
             leaveAppMode() // si se cambió de bolita a barra con una app abierta
             presentation.showHome() // debajo de la barra queda el dashboard (al volver, se ve sin saltos)
             val target = railSlots.firstOrNull { splitApps[it]?.let(::pkgOf) == pkg }
-                ?: railSlots.firstOrNull { it == lastSplitSlot } ?: railSlots.firstOrNull()
-                ?: railPartner?.takeIf { pkgOf(it.second) == pkg }?.first ?: SplitScreen.LEFT
+                ?: railPartner?.takeIf { pkgOf(it.component) == pkg }?.slot
+                ?: if (railOn) railNear() else SplitScreen.LEFT
             val other = railSlots.firstOrNull { it != target }
             railPartner = when {
-                other != null -> splitApps[other]?.let { other to it }
+                other != null -> splitApps[other]?.let { RailPartner(other, it, left = if (target in railSlots) railSlots.first() == other else railPartner?.left == false) }
                 railOn -> railPartner
                 else -> null
             }
             other?.let { splitApps.remove(it) }
-            val replacing = splitApps[target]?.let(::pkgOf) != pkg
+            val old = splitApps[target]
+            val replacing = old?.let(::pkgOf) != pkg
             splitApps[target] = component
             lastLaunchAt = SystemClock.uptimeMillis()
             SessionLog.log("Barra lateral: $pkg a pantalla completa (slot $target)")
@@ -1367,7 +1528,9 @@ class CarDisplay(
                 after?.let { a -> Thread({ quietly { a(s, slot) } }, "autoplay").start() }
                 out
             }
-            if (target in railSlots) {
+            if (HeadApps.of(component) != null) {
+                if (replacing) railPrepare(target, null)
+            } else if (target in railSlots && HeadApps.of(old) == null) {
                 if (replacing || launch != null) appCall { s -> SessionLog.log("Barra lateral slot $target: ${task(s, target).lineSequence().lastOrNull().orEmpty()}") }
                 if (replacing) presentation.rail?.flash(target)
             } else {
@@ -1385,17 +1548,82 @@ class CarDisplay(
             leaveMirror()
             leaveAppMode()
             presentation.showHome()
+            railKept = null
             SessionLog.log("Barra lateral: ${pkgOf(left)} | ${pkgOf(right)}")
+            // La que ya está a la vista se queda en su slot: solo cambia de lugar.
+            val crossed = railSlots.any { splitApps[it] == if (it == SplitScreen.LEFT) right else left }
+            val slots = listOf(SplitScreen.LEFT, SplitScreen.RIGHT).let { if (crossed) it.reversed() else it }
             lastLaunchAt = SystemClock.uptimeMillis()
-            for ((slot, component) in listOf(SplitScreen.LEFT to left, SplitScreen.RIGHT to right)) {
-                val same = slot in railSlots && splitApps[slot] == component
+            for ((slot, component) in slots.zip(listOf(left, right))) {
+                val old = splitApps[slot]
+                val same = slot in railSlots && old == component
                 splitApps[slot] = component
                 if (!same) {
-                    if (slot in railSlots) launchSplit(slot) else railPrepare(slot, null)
+                    if (slot in railSlots) launchOver(slot, old) else railPrepare(slot, null)
                 }
             }
             railPartner = null
-            railShow(listOf(SplitScreen.LEFT, SplitScreen.RIGHT))
+            railShow(slots)
+        }
+    }
+
+    /**
+     * Toque en una app del riel o del dock del inicio. Si quedó abierta al volver al inicio, vuelve todo como estaba; si
+     * quedaron dos y se toca otra en la barra (`fromBar`), vuelven con ella en lugar de la del lado activo ([railNear]),
+     * igual que en la barra de las apps. Si no, se abre a pantalla completa (ChatGPT en su chat de voz y YouTube por su
+     * modo propio).
+     */
+    private fun barTap(component: String, fromBar: Boolean = false) {
+        val pkg = pkgOf(component)
+        val kept = railKept?.takeIf { AppMenu.rail(context) && it.apps.values.all(::available) }
+            ?.takeIf { k -> k.apps.values.any { pkgOf(it) == pkg } || (fromBar && k.slots.size > 1) }
+        when {
+            kept != null -> railRestore(kept, component)
+            pkg == HomeView.CHATGPT -> onMode("chatgpt:voice")
+            pkg == HomeView.YOUTUBE -> onMode("YouTube")
+            else -> showApp(component)
+        }
+    }
+
+    /** No es una Headapp desactivada en el teléfono. */
+    private fun available(component: String) = HeadApps.of(component) == null || HeadApps.launcher(context, pkgOf(component)) != null
+
+    /** Vuelve la barra como estaba al tocar Inicio ([railKept]); `component`, si no estaba, reemplaza a la del lado activo. */
+    private fun railRestore(kept: RailKept, component: String) {
+        ShizukuBridge.withService { svc ->
+            if (svc == null) return@withService appsUnavailable()
+            ensureAwake()
+            leaveMirror()
+            leaveAppMode()
+            presentation.showHome()
+            // La barra cambió de lado mientras tanto (en el inicio o desde el teléfono): la app activa va con ella.
+            val flipped = kept.onRight != railRight
+            val slots = if (flipped) kept.slots.reversed() else kept.slots
+            if (flipped) mirrorRatio()
+            val apps = HashMap(kept.apps)
+            val pkg = pkgOf(component)
+            if (apps.values.none { pkgOf(it) == pkg }) apps[railNear(slots)] = component
+            SessionLog.log("Barra lateral: vuelve ${slots.joinToString(" | ") { pkgOf(apps.getValue(it)) }}")
+            DockApps.noteOpened(context, pkg)
+            lastLaunchAt = SystemClock.uptimeMillis()
+            for ((slot, app) in apps) {
+                splitApps[slot] = app
+                railPrepare(slot, null)
+            }
+            railPartner = kept.partner?.let { if (flipped) it.copy(left = !it.left) else it }
+            lastSplitSlot = apps.entries.first { pkgOf(it.value) == pkg }.key
+            railKept = null
+            railShow(slots)
+        }
+    }
+
+    /** Una opción del «Más» de la barra de las apps. */
+    private fun railAction(action: CarBar.Action) {
+        when (action) {
+            CarBar.Action.ALL_APPS -> { showDashboard(); presentation.showApps() }
+            CarBar.Action.SPLIT -> onMode("split")
+            CarBar.Action.MIRROR -> showMirror()
+            CarBar.Action.CLOSE_APPS -> { showDashboard(); railKept = null; closeAllApps() }
         }
     }
 
@@ -1406,80 +1634,94 @@ class CarDisplay(
     }
 
     /**
-     * Toque en una app de la barra, como en Android Auto: con una app a pantalla completa, otra app la parte en dos y
-     * la misma vuelve a la pareja de antes; con dos, una de ellas pasa a pantalla completa y otra distinta reemplaza a
-     * la que no se usó por última vez.
+     * Toque en una app de la barra. El lado activo es siempre el que está junto a la barra ([railNear], raya de color):
+     * - con una app a la vista, otra distinta parte la pantalla a la mitad y entra junto a la barra;
+     * - con dos, otra distinta reemplaza a la que está junto a la barra;
+     * - la que está junto a la barra alterna entre pantalla completa y la pareja, cada una en su lugar ([railPartner]);
+     * - la del otro lado se invierte con ella: pasa a estar junto a la barra.
      */
     private fun railTap(component: String) {
+        if (videoBlocked(component)) return
         val pkg = pkgOf(component)
         val onScreen = railSlots.firstOrNull { splitApps[it]?.let(::pkgOf) == pkg }
         when {
-            railSlots.size == 1 && onScreen != null -> railRestorePair()
+            onScreen != null && railSlots.size == 1 -> railJoin()
+            onScreen == railNear() -> railFull(splitApps.getValue(onScreen))
+            onScreen != null -> {
+                DockApps.noteOpened(context, pkg)
+                lastSplitSlot = onScreen
+                swapSplit()
+            }
+            railSlots.size == 1 && railPartner?.let { pkgOf(it.component) } == pkg -> railJoin()
             railSlots.size == 1 -> {
-                val other = if (railSlots[0] == SplitScreen.LEFT) SplitScreen.RIGHT else SplitScreen.LEFT
-                SessionLog.log("Barra lateral: $pkg a pantalla partida")
+                val current = railSlots[0]
+                val other = if (current == SplitScreen.LEFT) SplitScreen.RIGHT else SplitScreen.LEFT
+                SessionLog.log("Barra lateral: $pkg a pantalla partida (a la mitad)")
                 DockApps.noteOpened(context, pkg)
                 splitApps[other] = component
                 railPartner = null
                 lastLaunchAt = SystemClock.uptimeMillis()
+                lastSplitSlot = other
+                splitPrefs.edit().putFloat("ratio", 0.5f).apply()
                 railPrepare(other, null)
-                railShow(listOf(SplitScreen.LEFT, SplitScreen.RIGHT))
+                railShow(if (railRight) listOf(current, other) else listOf(other, current))
             }
-            onScreen != null -> railFull(component)
             else -> {
-                val slot = railSlots.firstOrNull { it != lastSplitSlot } ?: SplitScreen.RIGHT
-                SessionLog.log("Barra lateral: $pkg reemplaza al slot $slot")
+                val slot = railNear()
+                SessionLog.log("Barra lateral: $pkg reemplaza al lado activo (slot $slot)")
                 DockApps.noteOpened(context, pkg)
+                val old = splitApps[slot]
                 splitApps[slot] = component
-                launchSplit(slot)
-                presentation.rail?.flash(slot)
+                lastSplitSlot = slot
+                launchOver(slot, old)
+                if (HeadApps.of(old) == null && HeadApps.of(component) == null) presentation.rail?.flash(slot)
                 railShow(railSlots)
             }
         }
     }
 
-    /** Con una app a pantalla completa en la barra, vuelve la que la acompañaba; `false` si no había pareja. */
-    private fun railRestorePair(): Boolean {
-        val (slot, partner) = railPartner ?: return false
-        if (slot in railSlots) return false
-        SessionLog.log("Barra lateral: vuelve la pareja con ${pkgOf(partner)}")
-        splitApps[slot] = partner
+    /** De una app a pantalla completa a la pareja que tenía, cada una en su lado; `false` si no hay pareja. */
+    private fun railJoin(): Boolean {
+        val current = railSlots.singleOrNull() ?: return false
+        val partner = railPartner?.takeIf { it.slot != current && available(it.component) } ?: return false
+        SessionLog.log("Barra lateral: vuelve ${pkgOf(partner.component)} al lado")
         railPartner = null
-        railPrepare(slot, null)
-        railShow(listOf(SplitScreen.LEFT, SplitScreen.RIGHT))
+        splitApps[partner.slot] = partner.component
+        lastLaunchAt = SystemClock.uptimeMillis()
+        railPrepare(partner.slot, null)
+        railShow(if (partner.left) listOf(partner.slot, current) else listOf(current, partner.slot))
         return true
     }
 
-    /**
-     * Botón Dividir / Pantalla completa de la barra: con dos apps, la última que se tocó pasa a pantalla completa; con
-     * una, vuelve su pareja o, si no había, se parte con la última pareja usada (como el ◫ de la bolita).
-     */
-    private fun railSplitButton() {
-        if (railSlots.size > 1) {
-            val slot = lastSplitSlot.takeIf { it in railSlots } ?: railSlots.first()
-            splitApps[slot]?.let { railFull(it) }
-            return
-        }
-        if (railRestorePair()) return
-        val current = railSlots.firstOrNull()?.let { splitApps[it] } ?: return
-        val pair = pairWith(current)?.takeIf { pkgOf(it.first) != pkgOf(it.second) }
-            ?: return presentation.splitNotice(context.tr(R.string.session_split_no_apps)).let {}
-        SessionLog.log("Barra lateral: ${pkgOf(current)} a pantalla partida")
-        railPair(pair.first, pair.second)
-    }
-
     private fun railShow(visible: List<Int>) {
+        presentation.uncover()
         val ratio = splitPrefs.getFloat("ratio", 0.5f).takeIf { it in SplitScreen.SNAPS } ?: 0.5f
         val view = presentation.rail ?: RailScreen(
-            presentation.context, AppMenu.railOnRight(context), ::onSplitSurface, ::onSplitTouch,
+            presentation.context, HomeDock.position(context), HomeDock.mainRight(context), ::onSplitSurface, ::onSplitTouch,
+            headAppHost = HeadAppView.Host(
+                framed = true,
+                listen = { onMode("voice:${it.pkg}") },
+                openApp = { pkg -> launcherOf(pkg)?.let(::railTap) },
+                searchInApp = { pkg, query, play -> launcherOf(pkg)?.let { searchInApp(it, query, play) } },
+                close = null,
+                cover = presentation::cover,
+                shared = { railSlots.size > 1 },
+            ),
+            onHeadAppOff = ::onEmpty,
+            onHeadAppTouch = { slot -> lastSplitSlot = slot },
             onApp = ::railTap,
-            onSwap = { swapSplit() },
+            onAction = ::railAction,
             onRatio = { splitPrefs.edit().putFloat("ratio", it).apply(); SessionLog.log("Barra lateral: lados en $it") },
             onFullscreen = { slot -> splitApps[slot]?.let { railFull(it) } },
-            onSplit = { railSplitButton() },
-            onSide = { right ->
-                AppMenu.set(context, if (right) AppMenu.Style.RAIL_RIGHT else AppMenu.Style.RAIL_LEFT)
-                SessionLog.log("Barra lateral: pasa a la ${if (right) "derecha" else "izquierda"}")
+            onMoved = { position, swap, byFinger ->
+                if (byFinger) HomeDock.setPosition(context, position)
+                SessionLog.log("Barra lateral: pasa a ${position.key}")
+                if (swap) {
+                    // La app principal se va con la barra, con su mismo tamaño.
+                    railPartner = railPartner?.let { it.copy(left = !it.left) }
+                    mirrorRatio()
+                    if (railOn) railShow(railSlots.reversed())
+                }
             },
             onSayTurn = { sayTurn() },
             onVoice = { startVoice() },
@@ -1490,7 +1732,13 @@ class CarDisplay(
         splitMode = true
         if (lastSplitSlot !in visible) lastSplitSlot = visible.first()
         if (visible.size > 1) saveSplit()
-        view.show(visible, visible.associateWith { pkgOf(splitApps.getValue(it)) }, ratio)
+        view.show(visible, visible.associateWith { pkgOf(splitApps.getValue(it)) }, ratio, railNear())
+    }
+
+    /** Los lados se dan vuelta (la barra cambió de borde): cada app conserva su tamaño. */
+    private fun mirrorRatio() {
+        val now = splitPrefs.getFloat("ratio", 0.5f)
+        splitPrefs.edit().putFloat("ratio", SplitScreen.SNAPS.minBy { kotlin.math.abs(it - (1f - now)) }).apply()
     }
 
     /**
@@ -1561,11 +1809,7 @@ class CarDisplay(
                     presentation.hideMirror()
                 }
                 if (appMode) {
-                    appMode = false
-                    nav?.close()
-                    nav = null
-                    appDisplayId = -1
-                    createDashboard()
+                    leaveAppMode()
                     presentation.showHome()
                 }
                 presentation.toast(context.tr(if (ShizukuBridge.forcedBasic) R.string.session_basic_mode_apps_off else R.string.session_shizuku_stopped))
@@ -1593,7 +1837,7 @@ class CarDisplay(
      */
     private val screenOff = object : android.content.BroadcastReceiver() {
         override fun onReceive(c: Context, intent: android.content.Intent) {
-            if (closed || systemSleeps) return
+            if (closed) return
             val svc = ShizukuBridge.connectedService
             val sinceWake = android.os.SystemClock.elapsedRealtime() - lastOwnWake
             binderThread.execute {
@@ -1604,23 +1848,16 @@ class CarDisplay(
     }
 
     /**
-     * La pantalla se apagó. Si fue el **sistema** (tiempo de espera) y no el botón de encendido, el teléfono ignora
-     * nuestro wake lock (visto en Xiaomi/HyperOS, issue #10): despertarlo otra vez solo lo hace parpadear (se enciende,
-     * se atenúa, se apaga y vuelve a encenderse cada ~10 s), así que se deja de pelear por el resto de la sesión. El motivo
-     * se lee con Shizuku (`getLastSleepReason`); sin Shizuku, si se apaga solo dos veces seguidas poco después de que lo
-     * despertamos nosotros.
+     * La pantalla se apagó. Si fue el **sistema** (tiempo de espera) y no el usuario (botón de encendido o doble toque),
+     * el teléfono ignora nuestro wake lock (visto en Xiaomi/HyperOS, issue #10): despertarlo otra vez solo lo hace
+     * parpadear, así que esos apagados se dejan. Los del usuario se atienden siempre (ver [SleepJudge]). El motivo se
+     * lee con Shizuku (`getLastSleepReason`).
      */
     private fun onScreenOff(reason: Int?, sinceWake: Long) {
-        if (closed || systemSleeps) return
-        val bySystem = if (reason != null) {
-            reason != SLEEP_REASON_POWER_BUTTON && reason != SLEEP_REASON_SLEEP_BUTTON
-        } else {
-            selfOffs = if (sinceWake < SELF_OFF_WINDOW_MS) selfOffs + 1 else 0
-            selfOffs >= SELF_OFFS_TO_STOP
-        }
-        if (bySystem) {
-            systemSleeps = true
-            SessionLog.log(
+        if (closed) return
+        val known = sleepJudge.systemSleeps
+        if (!sleepJudge.shouldWake(reason, sinceWake)) {
+            if (!known) SessionLog.log(
                 "Pantalla del teléfono apagada por el sistema (motivo ${reason ?: "desconocido, sin Shizuku"}) aunque " +
                     "Headlink pidió mantenerla encendida: este teléfono no respeta el wake lock; no se vuelve a encender " +
                     "para que no parpadee",
@@ -1631,8 +1868,9 @@ class CarDisplay(
         // Encender siempre funciona; apagar solo el panel tiene sentido con el auto conectado.
         if (!turnOn && MirrorService.instance?.isCarConnected != true) return
         SessionLog.log(
-            if (turnOn) "Botón de encendido: se enciende la pantalla del teléfono (el auto sigue)"
-            else "Botón de encendido: se apaga solo el panel del teléfono (el auto sigue)",
+            "${if (reason == SleepJudge.DOUBLE_TAP) "Doble toque" else "Botón de encendido"} (motivo ${reason ?: "desconocido"}): " +
+                if (turnOn) "se enciende la pantalla del teléfono (el auto sigue)"
+                else "se apaga solo el panel del teléfono (el auto sigue)",
         )
         awake.release()
         acquireAwake() // ACQUIRE_CAUSES_WAKEUP; puede no bastar en Android 14+, por eso también vía Shizuku
@@ -1655,20 +1893,7 @@ class CarDisplay(
     }
 
     @Volatile private var lastOwnWake = 0L
-    /** Apagados seguidos poco después de despertarlo nosotros (sin Shizuku, para reconocer al sistema). */
-    private var selfOffs = 0
-    /** El sistema apaga la pantalla aunque haya wake lock: ya no se pelea con él en esta sesión. */
-    @Volatile private var systemSleeps = false
-
-    private fun dispatchToApp(gesture: TouchTracker.Gesture) {
-        nav?.poke()
-        val t = downTime
-        val ids = IntArray(gesture.pointers.size) { gesture.pointers[it].id }
-        val xs = FloatArray(gesture.pointers.size) { gesture.pointers[it].x }
-        val ys = FloatArray(gesture.pointers.size) { gesture.pointers[it].y }
-        appCall { it.touchPointers(0, gesture.action, ids, xs, ys, t) }
-        if (gesture.action == MotionEvent.ACTION_UP) checkEmpty(0) // p. ej. la flecha ← propia de la app en su primera pantalla
-    }
+    private val sleepJudge = SleepJudge()
 
     private fun appBack() {
         appCall { it.key(android.view.KeyEvent.KEYCODE_BACK) }
@@ -1689,6 +1914,7 @@ class CarDisplay(
                     val empty = !svc.hasVisibleTask(slot)
                     main.post {
                         if (emptyChecks[slot] !== this) return@post // reemplazado por un "atrás" más nuevo
+                        if (slot != 0 && HeadApps.of(splitApps[slot]) != null) { emptyChecks.remove(slot); return@post }
                         when {
                             empty -> {
                                 emptyChecks.remove(slot)
@@ -1739,8 +1965,8 @@ class CarDisplay(
      */
     private fun watchEmpty() {
         val slots = when {
-            appMode && appDisplayId >= 0 -> listOf(0)
-            splitMode -> splitApps.keys.filter { it !in splitEmpty }
+            appMode -> listOf(0)
+            splitMode -> splitApps.keys.filter { it !in splitEmpty && HeadApps.of(splitApps[it]) == null }
             else -> emptyList()
         }.filter { it !in emptyChecks }
         if (slots.isEmpty() || SystemClock.uptimeMillis() - lastLaunchAt < EMPTY_GRACE_MS) {
@@ -1776,6 +2002,7 @@ class CarDisplay(
 
     init {
         ShizukuBridge.addListener(onShizuku)
+        parked.start()
         keepAwakeWithPanelOff() // después de declarar wake lock, hilo de binder y `closed`
         context.registerReceiver(screenOff, android.content.IntentFilter(android.content.Intent.ACTION_SCREEN_OFF))
         // La voz empieza activa (si una sesión anterior terminó de golpe sin devolverla, vuelve aquí).
@@ -1793,12 +2020,11 @@ class CarDisplay(
     override fun close() {
         if (closed) return
         closed = true
+        parked.stop()
         Leitmotiv.stop()
         debugVoice = null
         main.removeCallbacks(statsTick)
         quietly { context.unregisterReceiver(screenOff) }
-        statsWindow?.close()
-        statsWindow = null
         voice?.stop()
         VoiceActivity.close()
         CarMessages.endSession()
@@ -1806,8 +2032,6 @@ class CarDisplay(
         speaker = null
         ShizukuBridge.removeListener(onShizuku)
         appMode = false
-        nav?.close()
-        nav = null
         mirrorMode = false
         splitMode = false
         CarNavigation.voiceMuted = false
@@ -1849,17 +2073,14 @@ class CarDisplay(
         private const val NOTIF_CHECK_MS = 1_500L
 
         const val PANEL_OFF_DELAY_MS = 800L
-        /** `PowerManager.GO_TO_SLEEP_REASON_*` del botón de encendido y del botón de dormir; el resto es el sistema. */
-        const val SLEEP_REASON_POWER_BUTTON = 4
-        const val SLEEP_REASON_SLEEP_BUTTON = 6
-        const val SELF_OFF_WINDOW_MS = 60_000L
-        const val SELF_OFFS_TO_STOP = 2
         const val MIN_MIRROR_PX = 64
 
         /** Cuánto se ve lo entendido antes de ejecutarlo. */
         const val VOICE_ECHO_MS = 700L
         /** Pausa entre la lectura de una conversación y la siguiente. */
         const val MESSAGE_GAP_MS = 800L
+        /** Entre dos llamadas desde el widget de favoritos: toques de más no llaman dos veces. */
+        const val CALL_REPEAT_MS = 3_000L
         /** Contactos que se ofrecen como máximo cuando el nombre encaja con varios. */
         const val MAX_CALL_OPTIONS = 3
         /** Orden hablada que se sugiere en los avisos. // voz: queda en español */
@@ -1889,6 +2110,8 @@ class CarDisplay(
         )
 
         /** Cómo se suele decir el nombre → nombre de la app (normalizados). */
+        /** «abre la tele»: el nombre visible cambia con el idioma y la voz es en español. */
+        val TV_NAMES = setOf("tv", "tele", "television", "televisor")
         val APP_ALIASES = mapOf(
             "mapas" to "maps", "google maps" to "maps", "mapa" to "maps",
             "musica de youtube" to "youtube music", "youtube musica" to "youtube music",
@@ -1959,7 +2182,7 @@ class DashboardPresentation(
 
     private fun buildHome(): HomeView = HomeView(getContext(), onThemeChange = { rebuildHome() }) { mode ->
         if (mode == "Apps") showApps() else onMode(mode)
-    }
+    }.also { it.cover = ::cover }
 
     /** Cambio de tema: se recrea la pantalla de inicio con los nuevos colores. */
     private fun rebuildHome() {
@@ -1983,7 +2206,33 @@ class DashboardPresentation(
         splash.start()
     }
 
+    private var covered: android.view.View? = null
+    private var leaveCover: (() -> Unit)? = null
+
+    /** Una vista de una Headapp sobre todo lo demás, en negro ([HeadAppView.Host.cover]). */
+    fun cover(view: android.view.View?, leave: (() -> Unit)?) {
+        covered?.let(root::removeView)
+        leaveCover = leave
+        covered = view?.let { v ->
+            android.widget.FrameLayout(getContext()).apply {
+                setBackgroundColor(android.graphics.Color.BLACK)
+                isClickable = true
+                addView(v, android.widget.FrameLayout.LayoutParams(-1, -1))
+                root.addView(this, android.widget.FrameLayout.LayoutParams(-1, -1))
+            }
+        }
+        stats?.bringToFront()
+    }
+
+    /** Vuelve a verse la pantalla; `false` si no había nada encima. */
+    fun uncover(): Boolean {
+        if (covered == null) return false
+        leaveCover?.invoke() ?: cover(null, null)
+        return true
+    }
+
     fun showHome() {
+        uncover()
         hideCalendarPicker()
         apps?.visibility = android.view.View.GONE
         dashboard.visibility = android.view.View.VISIBLE
@@ -1999,6 +2248,7 @@ class DashboardPresentation(
 
     /** Muestra la pantalla dividida encima de todo; al quitarla, sus paneles sueltan sus superficies. */
     fun showSplit(view: SplitScreen) {
+        uncover()
         hideSplit()
         split = view
         root.addView(view)
@@ -2008,9 +2258,29 @@ class DashboardPresentation(
 
     /** Espejo encima de todo; al quitarlo, su imagen suelta la superficie (y el display espejo). */
     fun showMirror(view: MirrorScreen) {
+        uncover()
         hideMirror()
         mirror = view
         root.addView(view)
+    }
+
+    /** Una app a pantalla completa ([AppScreen]) encima de todo; al quitarla suelta la superficie de su display. */
+    var app: AppScreen? = null
+        private set
+
+    fun showApp(view: AppScreen) {
+        uncover()
+        hideApp()
+        app = view
+        root.addView(view)
+    }
+
+    fun appVoice(text: String?) = app?.voice(text)
+    fun appNotice(message: String) = app?.notice(message)
+
+    fun hideApp() {
+        app?.let { root.removeView(it) }
+        app = null
     }
 
     fun mirrorVoice(text: String?) = mirror?.voice(text)
@@ -2058,7 +2328,22 @@ class DashboardPresentation(
         root.addView(view)
     }
 
-    fun back() = showHome()
+    /** Las Headapps a la vista, en un lado o en el inicio; «Radio» y «TV» antes, que solo toman lo que es suyo. */
+    fun headAppsInView(): List<HeadApp> = listOf(HeadApp.RADIO, HeadApp.TV, HeadApp.MUSIC).filter { app ->
+        if (rail != null) rail?.headApp(app) != null else dashboard.visibility == android.view.View.VISIBLE && dashboard.openedHeadApp == app
+    }
+
+    /** Lo dicho, para esa Headapp; `false` si no está a la vista o no es para ella. */
+    fun say(app: HeadApp, query: String, play: Boolean): Boolean =
+        if (rail != null) rail?.headApp(app)?.say(query, play) == true else app in headAppsInView() && dashboard.say(query, play)
+
+    /** Sin barra lateral o sin Shizuku no hay lados: la Headapp va en el lugar de los widgets. */
+    fun openHeadApp(component: String) {
+        showHome()
+        HeadApps.of(component)?.let(dashboard::openHeadApp)
+    }
+
+    fun back() { if (dashboard.visibility != android.view.View.VISIBLE || !dashboard.back()) showHome() }
 
     private var stats: android.widget.TextView? = null
 
@@ -2086,9 +2371,9 @@ class DashboardPresentation(
         const val TICK_MS = 100L
     }
 
-    private fun showApps() {
+    fun showApps() {
         SessionLog.log("Lanzador de apps")
-        val a = apps ?: AppsScreen(getContext(), onHome = { showHome() }, onLaunch = { onMode("app:$it") }).also {
+        val a = apps ?: AppsScreen(getContext(), onHome = { showHome() }, headApps = true, onLaunch = { onMode("app:$it") }).also {
             apps = it
             root.addView(it)
         }

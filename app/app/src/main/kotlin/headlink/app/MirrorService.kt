@@ -49,6 +49,8 @@ class MirrorService : Service() {
     private var carNetwork: CarWifiNetwork? = null
     private var carAp: CarApLink? = null
     @Volatile private var carConnected = false
+    private val carMic by lazy { CarMic(this) { CarCalls.onRoute(this, it) } }
+    private val onShizuku: (IAppDisplay?) -> Unit = { if (it != null) CarCalls.sync(this) }
 
     /** Para la pantalla del teléfono: si hay un autoradio conectado (USB o Wi‑Fi). */
     val isCarConnected get() = carConnected
@@ -104,6 +106,7 @@ class MirrorService : Service() {
             val bitRate = request.bitRate.takeIf { it > 0 } ?: DEFAULT_BITRATE
             SessionLog.log("Codecs soportados por el auto: ${request.supportedCodecs}; pide encoder=${request.wantEncoder}")
             carConnected = true
+            CarCalls.sync(this@MirrorService)
             updateNotification()
             // El display virtual y su ventana se crean en el hilo principal; esperamos antes de responder.
             onMain {
@@ -192,7 +195,10 @@ class MirrorService : Service() {
         SessionLog.init(this)
         instance = this
         StreamStats.start(this)
+        carMic.start()
         ShizukuBridge.install(this)
+        ShizukuBridge.addListener(onShizuku)
+        CarCalls.sync(this)
         ShizukuBridge.connect() // tras un «Cerrar» el servicio de apps quedó desenlazado
         startAsForeground()
         val filter = IntentFilter(UsbManager.ACTION_USB_ACCESSORY_DETACHED)
@@ -393,6 +399,7 @@ class MirrorService : Service() {
     fun onCarBluetooth(connected: Boolean) {
         mainHandler.post {
             mainHandler.removeCallbacks(stopForBluetooth)
+            if (connected) CarCalls.sync(this)
             if (!carConnected) armIdleClose()
             if (!connected && accessoryFd == null) mainHandler.postDelayed(stopForBluetooth, BT_GRACE_MS)
         }
@@ -401,7 +408,10 @@ class MirrorService : Service() {
     override fun onDestroy() {
         SessionLog.log("Servicio detenido")
         StreamStats.stop()
+        carMic.stop()
         if (instance === this) instance = null
+        ShizukuBridge.removeListener(onShizuku)
+        CarCalls.sync(this) // las llamadas vuelven al auto
         mainHandler.removeCallbacks(stopForBluetooth)
         mainHandler.removeCallbacks(idleClose)
         mainHandler.removeCallbacks(stopIfNoWifiCar)
@@ -443,7 +453,13 @@ class MirrorService : Service() {
         nm.createNotificationChannel(NotificationChannel(CHANNEL, tr(R.string.phone_notif_channel), NotificationManager.IMPORTANCE_LOW))
         val notification = buildNotification()
         if (Build.VERSION.SDK_INT >= 29) {
-            startForeground(NOTIFICATION_ID, notification, ServiceInfo.FOREGROUND_SERVICE_TYPE_CONNECTED_DEVICE)
+            // Con «ubicación», la velocidad del auto ([Parked], [CarMotion]) también llega con el teléfono bloqueado. Android
+            // no la da si el servicio arrancó sin la app a la vista (p. ej. por el Bluetooth del auto): entonces, sin ella.
+            val device = ServiceInfo.FOREGROUND_SERVICE_TYPE_CONNECTED_DEVICE
+            val located = CarMotion.allowed(this) && runCatching {
+                startForeground(NOTIFICATION_ID, notification, device or ServiceInfo.FOREGROUND_SERVICE_TYPE_LOCATION)
+            }.onFailure { SessionLog.log("Servicio sin ubicación (${it.javaClass.simpleName})") }.isSuccess
+            if (!located) startForeground(NOTIFICATION_ID, notification, device)
         } else {
             startForeground(NOTIFICATION_ID, notification)
         }

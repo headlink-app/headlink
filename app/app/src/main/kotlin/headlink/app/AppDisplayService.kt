@@ -386,6 +386,8 @@ class AppDisplayService : IAppDisplay.Stub() {
         run("appops", "set", pkg, "PICTURE_IN_PICTURE", if (allowed) "allow" else "ignore")
 
     @SuppressLint("PrivateApi", "DiscouragedPrivateApi")
+    override fun stopApp(pkg: String) { run("am", "force-stop", pkg) }
+
     override fun lastSleepReason(): Int = try {
         val binder = Class.forName("android.os.ServiceManager").getMethod("getService", String::class.java)
             .invoke(null, "power") as android.os.IBinder
@@ -396,6 +398,12 @@ class AppDisplayService : IAppDisplay.Stub() {
         Log.w(TAG, "no se pudo leer el motivo del último apagado", e)
         -1
     }
+
+    private val calls by lazy { ShellCalls(shellContext) }
+
+    override fun setCarCalls(address: String, onCar: Boolean): String? = calls.setCarCalls(address, onCar)
+
+    override fun setCallSpeaker(address: String, on: Boolean): Boolean = calls.setSpeaker(address, on)
 
     // ---- Hotspot del teléfono ----
 
@@ -565,6 +573,7 @@ class AppDisplayService : IAppDisplay.Stub() {
     }
 
     override fun destroy() {
+        calls.release()
         release()
         exitProcess(0)
     }

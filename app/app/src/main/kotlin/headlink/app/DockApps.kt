@@ -23,7 +23,7 @@ object DockApps {
     data class Item(val pkg: String, val pinned: Boolean)
 
     /** Música conocida, por si todavía no sonó nada (la que suena manda, ver [defaults]). */
-    private val MUSIC = listOf("com.spotify.music") + AppCatalog.YT_MUSIC + listOf(
+    val MUSIC = listOf("com.spotify.music") + AppCatalog.YT_MUSIC + listOf(
         "deezer.android.app", "com.apple.android.music", "com.amazon.mp3", "com.aspiro.tidal", "com.soundcloud.android",
     )
     private val MESSAGING = listOf("com.whatsapp", "org.telegram.messenger")
@@ -115,7 +115,7 @@ object DockApps {
     }
 
     private fun launchable(context: Context, pkg: String) =
-        pkg != context.packageName && context.packageManager.getLaunchIntentForPackage(pkg) != null
+        pkg != context.packageName && HeadApps.launcher(context, pkg) != null
 
     private fun split(value: String) = value.split(',').map { it.trim() }.filter { it.isNotEmpty() }
 

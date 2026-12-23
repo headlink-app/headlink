@@ -25,8 +25,7 @@ object DockMenu {
         val theme = style.theme
         val pinned = DockApps.isPinned(context, pkg)
         val full = !pinned && DockApps.isFull(context)
-        val label = runCatching { context.packageManager.getApplicationLabel(context.packageManager.getApplicationInfo(pkg, 0)).toString() }
-            .getOrDefault(pkg)
+        val label = HeadApps.label(context, pkg)
 
         lateinit var scrim: FrameLayout
         val close = Runnable { parent.removeView(scrim) }
@@ -62,7 +61,7 @@ object DockMenu {
         val wrap = LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT)
         panel.addView(ImageView(context).apply {
             colorFilter = monoFilter
-            setImageDrawable(runCatching { context.packageManager.getApplicationIcon(pkg) }.getOrNull())
+            setImageDrawable(HeadApps.icon(context, pkg))
         }, 0, LinearLayout.LayoutParams(dp(56), dp(56)).apply { bottomMargin = dp(8) })
         panel.addView(text(20f, true).apply { text = label }, 1, LinearLayout.LayoutParams(wrap).apply { bottomMargin = dp(4) })
         panel.addView(text(14f, false).apply {

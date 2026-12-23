@@ -75,5 +75,13 @@ interface IAppDisplay {
     // Motivo del último apagado de la pantalla (PowerManager.GO_TO_SLEEP_REASON_*: 2 tiempo de espera, 4 botón de
     // encendido); -1 si no se pudo leer. Una app normal no puede (pide DEVICE_POWER).
     int lastSleepReason() = 32;
+    // Cierra una app (`am force-stop`): una de video que no se pudo pausar al arrancar el auto.
+    oneway void stopApp(String pkg) = 33;
+    // Manos libres (ADR 0021): quita o devuelve las llamadas del Bluetooth al auto, como «Llamadas» en los ajustes del
+    // dispositivo; la música sigue. `address` vacía = el auto conectado. Devuelve su dirección, "" si no está conectado
+    // o null si falló.
+    String setCarCalls(String address, boolean onCar) = 34;
+    // Voz de las llamadas por el altavoz del teléfono (solo con el auto `address` conectado), o deja de forzarlo.
+    boolean setCallSpeaker(String address, boolean on) = 35;
     void destroy() = 16777114;
 }

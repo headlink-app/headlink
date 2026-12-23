@@ -65,7 +65,7 @@ class DockActivity : Activity() {
                 gravity = Gravity.CENTER_VERTICAL
                 setPadding(dp(16), dp(8), dp(8), dp(8))
                 addView(ImageView(this@DockActivity).apply {
-                    setImageDrawable(runCatching { packageManager.getApplicationIcon(pkg) }.getOrNull())
+                    setImageDrawable(HeadApps.icon(this@DockActivity, pkg, theme = null))
                 }, LinearLayout.LayoutParams(dp(36), dp(36)).apply { marginEnd = dp(14) })
                 addView(text(label(pkg), 16f), LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
                 addView(iconButton(R.drawable.ic_up, tr(R.string.phone_dock_move_left), enabled = i > 0) { DockApps.move(this@DockActivity, pkg, -1) })
@@ -96,6 +96,7 @@ class DockActivity : Activity() {
         val launcher = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER)
         val apps = packageManager.queryIntentActivities(launcher, 0)
             .map { it.activityInfo.packageName }
+            .plus(HeadApps.enabled(this).map { it.pkg })
             .distinct()
             .filter { it != packageName && it !in pinned }
             .map { it to label(it) }
@@ -120,6 +121,5 @@ class DockActivity : Activity() {
             .show()
     }
 
-    private fun label(pkg: String) =
-        runCatching { packageManager.getApplicationLabel(packageManager.getApplicationInfo(pkg, 0)).toString() }.getOrDefault(pkg)
+    private fun label(pkg: String) = HeadApps.label(this, pkg)
 }

@@ -114,6 +114,18 @@ data class HomeTheme(
 
     enum class ClockStyle { TEXT, SEGMENT, PIXEL }
 
+    /** Fondo de un menú que tapa lo de abajo: la tarjeta del tema, sin transparencia. */
+    val menu: Int get() = over(cardDim, over(card, bgBottom))
+    /** Botones con ícono claro ([dockIcon]) dentro de ese menú, también sin transparencia. */
+    val menuButton: Int get() = over(dockButton, over(dock, bgBottom))
+
+    /** `top` pintado sobre `bottom` (que se toma como opaco). */
+    private fun over(top: Int, bottom: Int): Int {
+        val a = Color.alpha(top)
+        fun mix(t: Int, b: Int) = (t * a + b * (255 - a)) / 255
+        return Color.rgb(mix(Color.red(top), Color.red(bottom)), mix(Color.green(top), Color.green(bottom)), mix(Color.blue(top), Color.blue(bottom)))
+    }
+
     /** Temas elegibles; [labelRes] es su nombre en la interfaz (se pide con `context.tr`). */
     enum class Choice(val labelRes: Int) {
         AUTO(R.string.car_theme_auto), LIGHT(R.string.car_theme_light), DARK(R.string.car_theme_dark), HEADLINK(R.string.car_theme_headlink),

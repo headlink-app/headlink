@@ -22,7 +22,7 @@
 
 <main id="main" class="page">
   <h1>Privacy policy</h1>
-  <p class="updated">Effective December 9, 2026.</p>
+  <p class="updated">Effective December 22, 2026.</p>
 
   <p>Headlink is an open-source Android app that shows a car dashboard and your phone's apps on a CarbitLink /
     EasyConn head unit. It has no servers, no accounts, no ads, no analytics and no crash reporting. <strong>The
@@ -32,7 +32,7 @@
   <h2>Between your phone and your car</h2>
   <p>While connected, the app sends the image of its dashboard and of the apps you open to your head unit, and
     receives your touches and button presses from it. This happens directly between the two devices, over USB or over
-    a Wi‑Fi Direct network created by your phone, and never passes through the internet.</p>
+    a Wi‑Fi network between them (created by your phone or by the head unit), and never passes through the internet.</p>
 
   <h2>What the app uses on your phone, and why</h2>
   <p>Everything below stays on your phone. You can deny the optional permissions; the app keeps working without those
@@ -41,11 +41,20 @@
     <li><strong>Notifications</strong> (optional): to show your notifications and the turn-by-turn card from Maps or
       Waze on the car screen, and to read messages aloud when you ask.</li>
     <li><strong>Microphone</strong> (optional): for voice commands, only while you are speaking after tapping the
-      microphone in the car.</li>
+      microphone in the car. Android also requires this permission for the music visualizations, which measure the
+      sound your phone is playing; they do not use the microphone, and nothing is recorded.</li>
     <li><strong>Contacts and phone calls</strong> (optional): to find the number when you say “call…”, and to place
-      the call after you confirm it.</li>
-    <li><strong>Nearby devices and location</strong>: Android requires these to create the Wi‑Fi network for the car.
-      Headlink does not read your location.</li>
+      the call after you confirm it. If you add the Favorite contacts widget, it shows the names and photos of the
+      contacts you starred.</li>
+    <li><strong>Calendar</strong> (optional): to show your next events, with their time and place, on the car's home
+      screen. Headlink never changes your calendar.</li>
+    <li><strong>Nearby devices and location</strong>: Android requires these to create or find the Wi‑Fi network for the
+      car. Headlink also uses location for <strong>Safe driving</strong>: while the car is connected, it reads the speed
+      reported by the phone's GPS (and the vibration measured by its motion sensor when there is no GPS) to tell whether
+      the car is moving, and hides video if it is. It does not use, save or send where you are. The technical log may
+      note the speed at the moment the car stops or starts moving. You can turn Safe driving off in the app.</li>
+    <li><strong>Camera</strong> (optional): to scan the QR code of a head unit that creates its own Wi‑Fi network. The
+      image is read on the phone and is not saved.</li>
     <li><strong>Bluetooth</strong> (optional): to start by itself when your phone connects to the car you chose.</li>
     <li><strong>Installed apps</strong>: to show and open your apps on the car screen.</li>
     <li><strong>Settings and logs</strong>: your preferences (places like Home and Work, pinned apps, language) and a
@@ -64,6 +73,18 @@
     <li><strong>Other apps</strong>: when you open Maps, YouTube or any other app on the car screen, that app works
       as usual and its own privacy policy applies.</li>
   </ul>
+
+  <h2>Update notices</h2>
+  <p>When you open the app on your phone, it checks at most once a day whether there is a new version by downloading a
+    small file from this website. The request contains no information about you, your phone model, your car or the
+    version you have. As with any website visit, GitHub Pages, which hosts it, sees your IP address. You can turn this
+    off under <strong>Updates</strong> in the app. Nothing is downloaded or installed until you ask for it.</p>
+
+  <h2>Radio and TV</h2>
+  <p>When you use Radio or TV, the app downloads the list of stations or channels of the country you choose from this
+    website, at most once a day. The country is suggested from your phone line or language, not from your location.
+    Audio, video and logos come directly from each station or channel and its providers, which see your IP address and
+    have their own policies. Your favorites and the last station and channel you played are saved only on your phone, and its technical log may name them.</p>
 
   <h2>Reports you choose to share</h2>
   <p>The app can prepare a compatibility report or let you share its log, to help support other head units. Nothing

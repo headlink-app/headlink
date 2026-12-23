@@ -16,6 +16,7 @@
             <intent-filter>
                 <action android:name="headlink.app.DEBUG_NAV" />
                 <action android:name="headlink.app.DEBUG_CLOSE" />
+                <action android:name="headlink.app.DEBUG_SPEED" />
             </intent-filter>
         </receiver>
         <!-- Datos de ejemplo para capturas y GIF del README (ver DebugDemoReceiver). -->

@@ -1,6 +1,6 @@
 # Architecture Decision Records
 
-Significant design decisions are recorded here, one file per decision. Numbers are never reused (there is no 0006).
+Significant design decisions are recorded here, one file per decision. Numbers are never reused (there is no 0006 or 0010).
 
 | ADR | Title | Status |
 |---|---|---|
@@ -13,6 +13,16 @@ Significant design decisions are recorded here, one file per decision. Numbers a
 | [0008](0008-start-on-car-bluetooth.md) | Automatic start on the car's Bluetooth (CompanionDeviceManager) | accepted |
 | [0009](0009-features-without-shizuku.md) | Features without Shizuku: voice messages first | accepted |
 | [0011](0011-adaptive-car-ui.md) | Car UI that adapts to the head unit's resolution | accepted |
+| [0012](0012-home-widgets.md) | Home screen with resizable widgets | accepted |
+| [0013](0013-music-view.md) | Our own music view, with the library of the user's app | accepted |
+| [0014](0014-headapps.md) | Headapps: Headlink's own apps for the car | accepted |
+| [0015](0015-update-notice.md) | New version notice from the website | accepted |
+| [0016](0016-radio.md) | Radio Headapp: stations by country, tested every day | accepted |
+| [0017](0017-full-screen-app-in-our-window.md) | With the bubble, the full screen app is drawn in our window | accepted |
+| [0018](0018-tv.md) | TV Headapp: free channels by country | accepted |
+| [0019](0019-safe-driving.md) | Safe driving: one setting for the whole app | accepted |
+| [0020](0020-one-bar-three-places.md) | One bar, in three places | accepted |
+| [0021](0021-car-or-phone-hands-free.md) | Hands-free through the car or the phone | accepted |
 
 ## Template
 

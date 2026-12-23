@@ -23,6 +23,11 @@ android {
         versionCode = System.getenv("VERSION_CODE")?.toIntOrNull() ?: 1
         versionName = System.getenv("VERSION_NAME") ?: "0.1.0-dev"
         buildConfigField("String", "EXTRA_YOUTUBE", "\"${localProp("headlink.youtube")}\"")
+        // Última versión publicada (UpdateCheck). `headlink.updateUrl` en local.properties la cambia para probar.
+        buildConfigField("String", "UPDATE_URL", "\"${localProp("headlink.updateUrl").ifEmpty { "https://headlink-app.dev/version.json" }}\"")
+        // Listas de emisoras por país (RadioStations); `headlink.radioUrl` la cambia para probar.
+        buildConfigField("String", "RADIO_URL", "\"${localProp("headlink.radioUrl").ifEmpty { "https://headlink-app.dev/radio/" }}\"")
+        buildConfigField("String", "TV_URL", "\"${localProp("headlink.tvUrl").ifEmpty { "https://headlink-app.dev/tv/" }}\"")
         buildConfigField("String", "EXTRA_YT_MUSIC", "\"${localProp("headlink.ytMusic")}\"")
     }
 
@@ -69,7 +74,13 @@ dependencies {
     implementation(libs.shizuku.provider)
     // Decodificador del código QR del radio (modo «red del radio», QrScanActivity): ZXing core, Apache 2.0, Java puro.
     implementation(libs.zxing.core)
+    // Biblioteca y búsqueda de las apps de música que las comparten (MusicLibrary, ADR 0013): AndroidX, Apache 2.0.
+    implementation(libs.androidx.media)
+    // Reproductor de la Headapp «Radio» (RadioService, ADR 0016): Media3 (ExoPlayer), Google, Apache 2.0.
+    implementation(libs.media3.exoplayer)
+    implementation(libs.media3.exoplayer.hls)
 
     testImplementation(libs.kotlin.test)
     testImplementation("junit:junit:4.13.2")
+    testImplementation("org.json:json:20250517") // el android.jar de los tests solo trae la firma
 }

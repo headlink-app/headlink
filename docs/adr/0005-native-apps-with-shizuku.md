@@ -109,3 +109,7 @@ Verified (2026-12-04, Samsung Galaxy S25 Ultra, SDK 37):
   giant video instead of the grid. `launchFreshOn` reopens it from scratch (`--activity-clear-task`) only if its task
   is on another display; if it was already in the car (e.g. with a video playing), it is just brought to front.
   Verified in the viewer: 3 columns at 192 dpi.
+- 2026-12-22: the full-screen app and its bubble are now **drawn in our own window** (`AppScreen`, a `TextureView` that
+  feeds the apps display), like split screen and the side bar already did. Apps that hide overlays (Android Settings)
+  removed the bubble, and with it the redraw that kept the encoder running: the car image froze. Our window is now the
+  only producer of the encoder.

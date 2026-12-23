@@ -1,5 +1,6 @@
 package headlink.app
 
+import android.app.PendingIntent
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
@@ -15,8 +16,9 @@ import android.graphics.Shader
  * reales del teléfono). Requiere el permiso DUMP (lo tiene `adb shell`):
  *
  * ```
- * adb shell am broadcast -a headlink.app.DEBUG_DEMO -p app.headlink            # notificaciones y canción de ejemplo
+ * adb shell am broadcast -a headlink.app.DEBUG_DEMO -p app.headlink            # notificaciones, citas y canción de ejemplo
  * adb shell am broadcast -a headlink.app.DEBUG_DEMO -p app.headlink --ez clear true
+ * adb shell am broadcast -a headlink.app.DEBUG_DEMO -p app.headlink --es opens android.settings.DISPLAY_SETTINGS   # solo una, que abre esa pantalla de Ajustes
  * ```
  * La navegación de ejemplo se pone aparte con `DEBUG_NAV` ([DebugNavReceiver]).
  */
@@ -24,7 +26,13 @@ class DebugDemoReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         if (intent.getBooleanExtra("clear", false)) {
             CarNotifications.demo = null
+            CarEvents.demo = null
             MediaControl.demo = null
+            return
+        }
+        intent.getStringExtra("opens")?.let { action ->
+            val opens = PendingIntent.getActivity(context, 0, Intent(action).setPackage(SETTINGS), PendingIntent.FLAG_IMMUTABLE)
+            CarNotifications.demo = listOf(CarNotifications.Item("demo:opens", SETTINGS, "Prueba", action, System.currentTimeMillis(), intent = opens))
             return
         }
         val now = System.currentTimeMillis()
@@ -37,11 +45,17 @@ class DebugDemoReceiver : BroadcastReceiver() {
             item("com.google.android.gm", "Weekly update", "Your trip summary is ready", 60),
             item("com.spotify.music", "New release", "A new album from an artist you follow", 180),
         )
+        CarEvents.demo = listOf(
+            CarEvents.Event("Dentist", now + 45 * min, now + 105 * min, "120 Main St"),
+            CarEvents.Event("Dinner with Alex", now + 180 * min, now + 270 * min, "Pier 7"),
+        )
         MediaControl.demo = MediaControl.NowPlaying(
             title = "Night Drive", artist = "Neon Coast", app = "Spotify", playing = true, art = art(),
             progress = 0.38f, packageName = "com.spotify.music", positionMs = 81_000, durationMs = 214_000,
         )
     }
+
+    private companion object { const val SETTINGS = "com.android.settings" }
 
     /** Carátula inventada: cielo degradado con un sol a franjas. */
     private fun art(): Bitmap {

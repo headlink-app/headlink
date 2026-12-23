@@ -8,11 +8,16 @@
   message layouts) needed to describe the protocol. Do not submit such material in issues or pull requests.
 - **Third-party apps** are shown exactly as the user has them installed. They are not modified or patched, and no
   third-party keys, certificates or credentials are used.
+- **Radio and TV.** Headlink doesn't host or restream anything: it links to what each station or channel publishes. The TV
+  list only includes streams with evidence that the channel itself publishes them
+  ([ADR 0018](adr/0018-tv.md)). If you own a station or channel and want it corrected or removed,
+  [open an issue](https://github.com/headlink-app/headlink/issues).
 - **Not affiliated.** Headlink is not affiliated with, endorsed by or sponsored by Carbit, EasyConn, Jetour, Google,
   Apple, Samsung or any other company mentioned. CarbitLink, EasyConn, Jetour, Android, Android Auto, CarPlay and all
   other trademarks belong to their respective owners and are used only to describe compatibility.
 - **CarPlay** requires Apple's MFi authentication chip; it is out of scope.
-- **Driver safety.** Do not operate the phone or watch video while driving. Headlink is designed so that everything is
+- **Driver safety.** Do not operate the phone or watch video while driving. **Safe driving**, on by default, keeps video off
+  while the car is moving, but it can fail and doesn't cover every app. Headlink is designed so that everything is
   controlled from the head unit, but you are responsible for using it safely and in accordance with local law.
 - **Privacy of logs.** Session logs (`Android/data/app.headlink/files/logs/`) and any network/USB captures may contain
   locations, contacts, notification text or device identifiers. Review and redact them before sharing; the in-app

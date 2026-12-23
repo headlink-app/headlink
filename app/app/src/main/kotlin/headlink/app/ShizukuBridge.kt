@@ -162,7 +162,7 @@ object ShizukuBridge {
     private val args = Shizuku.UserServiceArgs(ComponentName(BuildConfig.APPLICATION_ID, AppDisplayService::class.java.name))
         .daemon(false)
         .processNameSuffix("apps")
-        .version(28) // subir al cambiar IAppDisplay/AppDisplayService: Shizuku reinicia el proceso con el código nuevo
+        .version(30) // subir al cambiar IAppDisplay/AppDisplayService: Shizuku reinicia el proceso con el código nuevo
 
     private val connection = object : ServiceConnection {
         override fun onServiceConnected(name: ComponentName, binder: IBinder) {

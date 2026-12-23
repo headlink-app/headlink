@@ -2,13 +2,9 @@ package headlink.app
 
 import android.content.Context
 import android.graphics.Color
-import android.graphics.PixelFormat
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
-import android.hardware.display.DisplayManager
 import android.util.TypedValue
-import android.view.Gravity
-import android.view.WindowManager
 import android.widget.TextView
 
 /**
@@ -41,40 +37,6 @@ object StatsOverlay {
             elevation = px(30).toFloat()
             isClickable = false
             isFocusable = false
-        }
-    }
-
-    /** Ventana superpuesta en un display de apps de Shizuku (mismo permiso que la bolita: SYSTEM_ALERT_WINDOW). */
-    class Window(context: Context, val displayId: Int) : AutoCloseable {
-        private val display = context.getSystemService(DisplayManager::class.java).getDisplay(displayId)
-            ?: error("display $displayId no visible para la app")
-        private val ctx = context.createDisplayContext(display)
-        private val wm = ctx.getSystemService(WindowManager::class.java)
-        private val text = view(ctx)
-        private var added = false
-
-        fun show(value: String) {
-            text.text = value
-            if (added) return
-            val margin = (8 * CarScale.current / 160f).toInt()
-            wm.addView(text, WindowManager.LayoutParams(
-                WindowManager.LayoutParams.WRAP_CONTENT,
-                WindowManager.LayoutParams.WRAP_CONTENT,
-                WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
-                WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE or
-                    WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS,
-                PixelFormat.TRANSLUCENT,
-            ).apply {
-                gravity = Gravity.TOP or Gravity.START
-                x = margin
-                y = margin
-            })
-            added = true
-        }
-
-        override fun close() {
-            if (added) quietly { wm.removeView(text) }
-            added = false
         }
     }
 }

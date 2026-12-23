@@ -1,6 +1,6 @@
 # 0011 — Car UI that adapts to the head unit's resolution
 
-- **Status:** accepted (phases A, B and C in v0.2.0; D pending)
+- **Status:** accepted (phases A, B and C in v0.2.0; D covered by [0012](0012-home-widgets.md) and [0020](0020-one-bar-three-places.md))
 - **Date:** 2026-12-14
 
 ## Context
@@ -30,13 +30,13 @@ In phases:
   becomes large album art on top with the title centered below. The
   notifications card shows as many as fit (up to 9) and the dock as many apps as fit. Checked with `fake-car` at 13
   resolutions.
-- **D. Portrait screens** (pending): their own layout.
+- **D. Portrait screens**: solved by the widget grid, which has a default layout for each shape, and by the bar at the
+  bottom.
 
 ## Consequences
 
 - ➕ None of the measured resolutions overlap; 1920×720 looks exactly as before (`CarScaleTest`).
 - ➖ On narrow screens everything is a bit smaller than on the Jetour (1024×600: 960 dp wide instead of 1280).
-- ➖ Portrait screens (768×1024, 600×1024) work, but with the landscape layout stretched until phase D.
 - ➖ Changing the size while connected goes back to the home screen (apps stay open on the phone).
 
 ## Alternatives considered

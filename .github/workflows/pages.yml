@@ -1,7 +1,9 @@
 name: Website
 
 # Publishes site/ to GitHub Pages (headlink-app.dev, see site/CNAME). Pages needs the repository to be public on the
-# free plan, so the deploy is skipped while it is private.
+# free plan, so the deploy is skipped while it is private. release.yml also runs it, so that version.json (what the app
+# checks to announce updates) names the new release, and radio.yml and
+# tv.yml every day, for the lists of the app's Radio and TV.
 on:
   push:
     branches: [main]
@@ -28,6 +30,21 @@ jobs:
       - uses: actions/checkout@v7
       - name: Localized pages are up to date
         run: python3 tools/site/build.py --check
+      - name: Latest version, for the app's update notice
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release view --json tagName,url,assets --jq '{version: (.tagName | ltrimstr("v")), page: .url,
+            apk: (first(.assets[] | select(.name | endswith(".apk"))) | .url)}' > site/version.json
+          jq -e '.version and .page and .apk' site/version.json
+      - name: Radio stations, from the last run of radio.yml
+        run: |
+          mkdir -p site/radio
+          if git fetch --depth 1 origin radio-data; then git archive FETCH_HEAD | tar -x -C site/radio; fi
+      - name: TV channels, from the last run of tv.yml
+        run: |
+          mkdir -p site/tv
+          if git fetch --depth 1 origin tv-data; then git archive FETCH_HEAD | tar -x -C site/tv; fi
       - uses: actions/configure-pages@v6
       - uses: actions/upload-pages-artifact@v5
         with:

@@ -23,15 +23,21 @@
     <uses-permission android:name="android.permission.BLUETOOTH_CONNECT" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_CONNECTED_DEVICE" />
+    <!-- La velocidad del auto con el teléfono bloqueado: la imagen de «TV» solo se ve detenido (ADR 0018). -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_LOCATION" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <uses-permission android:name="android.permission.WAKE_LOCK" />
-    <!-- Botón flotante ⌂/◀ sobre las apps abiertas en el auto (se concede vía Shizuku con appops, ADR 0005). -->
+    <!-- Abrir la voz o la navegación en el teléfono con Headlink en segundo plano (se concede vía Shizuku con appops). -->
     <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
     <!-- Comando de voz del dashboard (botón 🎤): micrófono del teléfono con el reconocedor del sistema. -->
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
+    <!-- Vistas dinámicas de «Música» (AudioPulse): medir la mezcla de salida. -->
+    <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />
     <!-- «Llama a Ana» por voz: buscar el contacto y llamar sin tocar el teléfono. Sin línea telefónica la app sirve igual. -->
     <uses-permission android:name="android.permission.READ_CONTACTS" />
     <uses-permission android:name="android.permission.CALL_PHONE" />
+    <!-- Próxima cita: widget del inicio (CarEvents, ADR 0012). -->
+    <uses-permission android:name="android.permission.READ_CALENDAR" />
     <uses-feature android:name="android.hardware.telephony" android:required="false" />
     <!-- Arranque automático al conectarse el Bluetooth del auto (ADR 0008): permisos normales de CompanionDeviceManager. -->
     <uses-feature android:name="android.software.companion_device_setup" android:required="false" />
@@ -67,6 +73,10 @@
         <intent>
             <action android:name="android.intent.action.TTS_SERVICE" />
         </intent>
+        <!-- Apps de música que comparten su biblioteca (MusicLibrary). -->
+        <intent>
+            <action android:name="android.media.browse.MediaBrowserService" />
+        </intent>
     </queries>
 
     <application
@@ -89,6 +99,10 @@
             android:name=".DockActivity"
             android:exported="false"
             android:label="@string/phone_dock_title" />
+        <activity
+            android:name=".HeadAppsActivity"
+            android:exported="false"
+            android:label="Headapps" />
         <activity
             android:name=".CarNetworkActivity"
             android:exported="false"
@@ -136,7 +150,21 @@
         <service
             android:name=".MirrorService"
             android:exported="false"
-            android:foregroundServiceType="connectedDevice" />
+            android:foregroundServiceType="connectedDevice|location" />
+
+        <!-- Headapp «Radio» (ADR 0016): solo para Headlink. -->
+        <service android:name=".RadioService" android:exported="false">
+            <intent-filter>
+                <action android:name="android.media.browse.MediaBrowserService" />
+            </intent-filter>
+        </service>
+
+        <!-- Headapp «TV» (ADR 0018): solo para Headlink. -->
+        <service android:name=".TvService" android:exported="false">
+            <intent-filter>
+                <action android:name="android.media.browse.MediaBrowserService" />
+            </intent-filter>
+        </service>
 
         <!-- Android lo enlaza al conectarse/desconectarse el Bluetooth del auto asociado (ADR 0008). -->
         <service

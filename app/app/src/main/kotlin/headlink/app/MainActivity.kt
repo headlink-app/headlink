@@ -27,6 +27,7 @@ import android.widget.TextView
 import headlink.app.MirrorService.Companion.accessoryExtra
 import headlink.app.MirrorService.Companion.isCarbitHeadUnit
 import headlink.app.PhoneUi.State
+import headlink.app.PhoneUi.button
 import headlink.app.PhoneUi.card
 import headlink.app.PhoneUi.dp
 import headlink.app.PhoneUi.row
@@ -53,21 +54,30 @@ class MainActivity : Activity() {
     private lateinit var bluetooth: PhoneUi.Row
     private lateinit var mic: PhoneUi.Row
     private lateinit var calls: PhoneUi.Row
+    private lateinit var carCalls: PhoneUi.Row
     private lateinit var music: PhoneUi.Row
     private lateinit var places: PhoneUi.Row
     private lateinit var log: PhoneUi.Row
     private lateinit var stats: PhoneUi.Row
     private lateinit var network: PhoneUi.Row
     private lateinit var calendar: PhoneUi.Row
+    private lateinit var headApps: PhoneUi.Row
+    private lateinit var events: PhoneUi.Row
     private lateinit var appMenu: PhoneUi.Row
+    private lateinit var homeDock: PhoneUi.Row
     private lateinit var carScale: PhoneUi.Row
     private lateinit var dock: PhoneUi.Row
     private lateinit var language: PhoneUi.Row
     private lateinit var startupMusic: PhoneUi.Row
     private lateinit var messages: PhoneUi.Row
     private lateinit var basic: PhoneUi.Row
+    private lateinit var safe: PhoneUi.Row
     private lateinit var compat: PhoneUi.Row
     private lateinit var compatSend: PhoneUi.Row
+    private lateinit var updates: PhoneUi.Row
+    private lateinit var version: PhoneUi.Row
+    private lateinit var updateSlot: LinearLayout
+    private var updateShown: UpdateCheck.Release? = null
 
     private val handler = Handler(Looper.getMainLooper())
     private val tick = object : Runnable {
@@ -95,6 +105,8 @@ class MainActivity : Activity() {
                 scaleType = ImageView.ScaleType.FIT_START
             }, LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, dp(64)).apply { bottomMargin = dp(12) })
             addView(statusCard(), PhoneUi.matchWidth())
+            updateSlot = LinearLayout(this@MainActivity).apply { orientation = LinearLayout.VERTICAL }
+            addView(updateSlot, PhoneUi.matchWidth())
 
             addView(section(tr(R.string.phone_section_settings)))
             addView(card {
@@ -106,10 +118,13 @@ class MainActivity : Activity() {
                 shizuku = row(R.drawable.ic_extension, "Shizuku") { onShizukuRow() }.also { addView(it.view) }
                 basic = row(R.drawable.ic_apps, tr(R.string.phone_row_apps), toggle = true) { onAppsToggle() }
                     .also { addView(it.view) }
+                safe = row(R.drawable.ic_local_parking, tr(R.string.phone_safe_title), toggle = true) { onSafeDriving() }.also { addView(it.view) }
                 bluetooth = row(R.drawable.ic_bluetooth, tr(R.string.phone_row_autostart)) { onBluetooth() }.also { addView(it.view) }
                 mic = row(R.drawable.ic_mic, tr(R.string.phone_row_mic)) { requestPermissions(arrayOf(Manifest.permission.RECORD_AUDIO), 2) }
                     .also { addView(it.view) }
                 calls = row(R.drawable.ic_call, tr(R.string.phone_row_calls)) { onCallsRow() }.also { addView(it.view) }
+                carCalls = row(R.drawable.ic_volume, tr(R.string.phone_row_car_calls), toggle = true) { onCarCalls() }.also { addView(it.view) }
+                events = row(R.drawable.ic_event, tr(R.string.phone_row_events)) { onEventsRow() }.also { addView(it.view) }
                 music = row(R.drawable.ic_music, tr(R.string.phone_row_music), divider = false) {
                     startActivity(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS))
                 }.also { addView(it.view) }
@@ -119,9 +134,13 @@ class MainActivity : Activity() {
             addView(card {
                 places = row(R.drawable.ic_home, tr(R.string.phone_places_title)) { startActivity(Intent(this@MainActivity, PlacesActivity::class.java)) }
                     .also { addView(it.view) }
+                headApps = row(R.drawable.ic_headapps, HeadApps.NAME) { startActivity(Intent(this@MainActivity, HeadAppsActivity::class.java)) }
+                    .also { addView(it.view) }
                 dock = row(R.drawable.ic_keep, tr(R.string.phone_dock_title)) { startActivity(Intent(this@MainActivity, DockActivity::class.java)) }
                     .also { addView(it.view) }
                 appMenu = row(R.drawable.ic_side_navigation, tr(R.string.phone_row_app_menu)) { chooseAppMenu() }
+                    .also { addView(it.view) }
+                homeDock = row(R.drawable.ic_dock_to_left, tr(R.string.phone_row_home_dock)) { chooseHomeDock() }
                     .also { addView(it.view) }
                 carScale = row(R.drawable.ic_fullscreen, tr(R.string.phone_row_car_scale)) { chooseCarScale() }
                     .also { addView(it.view) }
@@ -145,6 +164,19 @@ class MainActivity : Activity() {
                 }.also { addView(it.view) }
                 log = row(R.drawable.ic_log, tr(R.string.phone_log_title), divider = false) { startActivity(Intent(this@MainActivity, LogActivity::class.java)) }
                     .also { addView(it.view) }
+            }, PhoneUi.matchWidth())
+
+            addView(section(tr(R.string.phone_section_updates)))
+            addView(card {
+                updates = row(R.drawable.ic_system_update, tr(R.string.phone_row_updates), toggle = true) {
+                    UpdateCheck.setEnabled(this@MainActivity, !UpdateCheck.enabled(this@MainActivity))
+                    UpdateCheck.checkIfDue(this@MainActivity)
+                    refresh()
+                }.also { addView(it.view) }
+                version = row(R.drawable.ic_info, tr(R.string.phone_row_version), divider = false) {
+                    UpdateCheck.checkNow(this@MainActivity)
+                    refresh()
+                }.also { addView(it.view) }
             }, PhoneUi.matchWidth())
 
             addView(section(tr(R.string.phone_section_help)))
@@ -196,6 +228,7 @@ class MainActivity : Activity() {
         // decía «Esperando el auto» con la red Wi‑Fi apagada y el auto no se conectaba al encender (2026-12-07).
         if (MirrorService.instance == null && !justCreated) handle(null)
         justCreated = false
+        UpdateCheck.checkIfDue(this)
         handler.post(tick)
     }
 
@@ -231,6 +264,18 @@ class MainActivity : Activity() {
         requestPermissions(ask.toTypedArray(), REQUEST_CALLS)
     }
 
+    /** Permiso de calendario para el widget «Próxima cita» (ADR 0012); si ya se negó, a los ajustes de la app. */
+    private fun onEventsRow() {
+        if (CarEvents.allowed(this)) return
+        val asked = getSharedPreferences(PREFS_ASKED, MODE_PRIVATE)
+        if (asked.getBoolean(CarEvents.PERMISSION, false) && !shouldShowRequestPermissionRationale(CarEvents.PERMISSION)) {
+            startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", packageName, null)))
+            return
+        }
+        asked.edit().putBoolean(CarEvents.PERMISSION, true).apply()
+        requestPermissions(arrayOf(CarEvents.PERMISSION), REQUEST_EVENTS)
+    }
+
     override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults)
         refresh()
@@ -264,7 +309,45 @@ class MainActivity : Activity() {
         addView(carDetail)
     }
 
+    /** Tarjeta «Headlink X disponible» ([UpdateCheck]); se rehace solo cuando cambia. */
+    private fun refreshUpdate() {
+        val on = UpdateCheck.enabled(this)
+        updates.toggle(tr(if (on) R.string.phone_updates_on else R.string.phone_updates_off), on)
+        val current = UpdateCheck.current(this)
+        val newer = UpdateCheck.newer(this)
+        version.update(
+            when {
+                !UpdateCheck.supported(this) -> tr(R.string.phone_version_dev, current)
+                UpdateCheck.status == UpdateCheck.Status.CHECKING -> tr(R.string.phone_version_checking)
+                UpdateCheck.status == UpdateCheck.Status.FAILED -> tr(R.string.phone_version_failed, current)
+                newer != null -> tr(R.string.phone_version_newer, current, newer.version)
+                UpdateCheck.status == UpdateCheck.Status.DONE -> tr(R.string.phone_version_latest, current)
+                else -> current
+            },
+            State.OFF, tr(R.string.phone_action_check).takeIf { UpdateCheck.supported(this) },
+        )
+        val release = UpdateCheck.toShow(this)
+        if (release == updateShown) return
+        updateShown = release
+        updateSlot.removeAllViews()
+        if (release != null) updateSlot.addView(updateCard(release, current), PhoneUi.matchWidth().apply { topMargin = dp(14) })
+    }
+
+    private fun updateCard(release: UpdateCheck.Release, current: String) = card {
+        setPadding(dp(20), dp(18), dp(20), dp(18))
+        background = PhoneUi.rounded(PhoneUi.CARD, dp(22).toFloat(), PhoneUi.BLUE, dp(1))
+        addView(text(tr(R.string.phone_update_title, release.version), 18f, bold = true))
+        addView(text(tr(R.string.phone_update_detail, current), 14f, PhoneUi.MUTED).apply { setPadding(0, dp(6), 0, dp(14)) })
+        addView(button(tr(R.string.phone_update_download)) { UpdateCheck.open(this@MainActivity, release.apk) }, PhoneUi.matchWidth())
+        addView(LinearLayout(context).apply {
+            fun half(start: Int) = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.MATCH_PARENT, 1f).apply { marginStart = start }
+            addView(button(tr(R.string.phone_update_news), primary = false) { UpdateCheck.open(this@MainActivity, release.page) }, half(0))
+            addView(button(tr(R.string.phone_update_skip), primary = false) { UpdateCheck.skip(this@MainActivity, release); refresh() }, half(dp(10)))
+        }, PhoneUi.matchWidth().apply { topMargin = dp(10) })
+    }
+
     private fun refresh() {
+        refreshUpdate()
         val connected = MirrorService.instance?.isCarConnected == true
         val apps = ShizukuBridge.granted()
         carPill.text = tr(if (connected) R.string.phone_status_connected else R.string.phone_status_waiting)
@@ -325,20 +408,27 @@ class MainActivity : Activity() {
         }
         if (Contacts.allowed(this)) calls.update(tr(R.string.phone_calls_ok), State.OK)
         else calls.update(tr(R.string.phone_calls_todo), State.TODO, tr(R.string.phone_action_allow))
+        CarCalls.isOnCar(this).let { carCalls.toggle(tr(if (it) R.string.phone_car_calls_on else R.string.phone_car_calls_off), it) }
+        if (CarEvents.allowed(this)) events.update(tr(R.string.phone_events_ok), State.OK)
+        else events.update(tr(R.string.phone_events_todo), State.TODO, tr(R.string.phone_action_allow))
         if (MediaControl.hasAccess(this)) music.update(tr(R.string.phone_music_ok), State.OK)
         else music.update(tr(R.string.phone_music_todo), State.TODO, tr(R.string.phone_action_allow))
         places.update(placesDetail(), State.OFF, tr(R.string.phone_action_edit))
         val docked = DockApps.pinned(this)
         dock.update(
             if (docked.isEmpty()) tr(R.string.phone_dock_none_detail)
-            else docked.joinToString(" · ") { pkg -> runCatching { packageManager.getApplicationLabel(packageManager.getApplicationInfo(pkg, 0)) }.getOrDefault(pkg) },
+            else docked.joinToString(" · ") { HeadApps.label(this, it) },
             State.OFF, tr(R.string.phone_action_edit),
         )
+        SafeDriving.isOn(this).let { safe.toggle(tr(if (it) R.string.phone_safe_on else R.string.phone_safe_off), it) }
         startupMusic.toggle(tr(if (Leitmotiv.enabled(this)) R.string.phone_startup_music_on else R.string.phone_startup_music_off), Leitmotiv.enabled(this))
         language.update(AppLocale.chosen(this)?.let { t -> AppLocale.LANGUAGES.first { it.tag == t }.name }
             ?: tr(R.string.phone_language_auto), State.OFF, tr(R.string.phone_action_change))
         appMenu.update(AppMenu.label(this, AppMenu.style(this)), State.OFF, tr(R.string.phone_action_change))
+        homeDock.update(HomeDock.label(this, HomeDock.chosen(this)), State.OFF, tr(R.string.phone_action_change))
         carScale.update(CarScale.label(this, CarScale.percent(this)), State.OFF, tr(R.string.phone_action_change))
+        headApps.update(HeadApps.enabled(this).joinToString(" · ") { HeadApps.label(this, it.pkg) }.ifEmpty { tr(R.string.phone_headapps_none) },
+            State.OFF, tr(R.string.phone_action_edit))
         val calendars = CarCalendar.apps(this)
         val calendarApp = CarCalendar.preferred(this)
         when {
@@ -513,13 +603,27 @@ class MainActivity : Activity() {
             .show()
     }
 
-    /** Bolita flotante o barra lateral (y su lado) para cambiar de app en el auto ([AppMenu]). */
+    /** Bolita flotante o la barra del inicio para cambiar de app en el auto ([AppMenu]). */
     private fun chooseAppMenu() {
         val styles = AppMenu.Style.entries
         AlertDialog.Builder(this)
             .setTitle(tr(R.string.phone_row_app_menu))
             .setSingleChoiceItems(styles.map { AppMenu.label(this, it) }.toTypedArray(), styles.indexOf(AppMenu.style(this))) { d, i ->
                 AppMenu.set(this, styles[i])
+                refresh()
+                d.dismiss()
+            }
+            .setNegativeButton(tr(R.string.phone_action_cancel), null)
+            .show()
+    }
+
+    /** Dónde va la barra del auto, en el inicio y en las apps ([HomeDock]). */
+    private fun chooseHomeDock() {
+        val positions = listOf(null) + HomeDock.Position.entries
+        AlertDialog.Builder(this)
+            .setTitle(tr(R.string.phone_row_home_dock))
+            .setSingleChoiceItems(positions.map { HomeDock.label(this, it) }.toTypedArray(), positions.indexOf(HomeDock.chosen(this))) { d, i ->
+                HomeDock.setPosition(this, positions[i])
                 refresh()
                 d.dismiss()
             }
@@ -566,15 +670,46 @@ class MainActivity : Activity() {
         else ShizukuBridge.openStore(this)
     }
 
-    /** Apps del teléfono en el auto: se activan solo con Shizuku listo; apagarlas siempre se puede. */
+    /**
+     * Apps del teléfono en el auto: se activan solo con Shizuku listo; apagarlas siempre se puede.
+     * Con el auto conectado se confirma antes de apagarlas: un toque sin querer (p. ej. al buscar la huella con la
+     * pantalla a oscuras) dejaba al auto sin apps.
+     */
     private fun onAppsToggle() {
         val turningOn = ShizukuBridge.forcedBasic
         if (turningOn && !ShizukuBridge.granted()) {
             android.widget.Toast.makeText(this, tr(R.string.phone_toast_setup_shizuku_first), android.widget.Toast.LENGTH_SHORT).show()
             return onShizukuRow()
         }
-        ShizukuBridge.setForcedBasic(this, !turningOn)
+        fun apply() {
+            ShizukuBridge.setForcedBasic(this, !turningOn)
+            refresh()
+        }
+        if (turningOn || MirrorService.instance?.isCarConnected != true) return apply()
+        AlertDialog.Builder(this)
+            .setTitle(tr(R.string.phone_apps_off_confirm_title))
+            .setMessage(tr(R.string.phone_apps_off_confirm_message))
+            .setPositiveButton(tr(R.string.phone_apps_off_confirm_action)) { _, _ -> apply() }
+            .setNegativeButton(tr(R.string.phone_action_cancel), null)
+            .show()
+    }
+
+    /** Manos libres del auto o del teléfono, al momento (también en plena llamada). Cambiarlo necesita Shizuku. */
+    private fun onCarCalls() {
+        if (!ShizukuBridge.granted()) {
+            android.widget.Toast.makeText(this, tr(R.string.phone_toast_setup_shizuku_first), android.widget.Toast.LENGTH_SHORT).show()
+            return
+        }
+        CarCalls.set(this, !CarCalls.isOnCar(this))
         refresh()
+    }
+
+    /** Conducción segura; al encenderla se pide la ubicación, que es lo que dice mejor si el auto se mueve. */
+    private fun onSafeDriving() = SafeDriving.toggle(this) {
+        refresh()
+        if (SafeDriving.isOn(this) && !CarMotion.allowed(this)) {
+            requestPermissions(arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION), REQUEST_LOCATION)
+        }
     }
 
     /** Casa y Trabajo: qué está guardado. */
@@ -679,8 +814,10 @@ class MainActivity : Activity() {
         const val ACTION_USB_PERMISSION = "headlink.app.USB_PERMISSION"
         const val REFRESH_MS = 1_000L
         const val LOG_PREVIEW = 80
+        const val REQUEST_LOCATION = 6
         const val REQUEST_BLUETOOTH = 3
         const val REQUEST_CALLS = 4
+        const val REQUEST_EVENTS = 5
         /** Permisos ya pedidos alguna vez (para saber si Android dejó de mostrar el diálogo). */
         const val PREFS_ASKED = "permissions_asked"
     }

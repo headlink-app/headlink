@@ -1,0 +1,5 @@
+# The lists the app downloads: data, not pages.
+User-agent: *
+Disallow: /radio/
+Disallow: /tv/
+Disallow: /version.json

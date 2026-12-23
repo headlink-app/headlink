@@ -6,6 +6,7 @@ receiver, so in principle any head unit that works with the CarbitLink phone app
 | Head unit / car | CarbitLink version | USB | Wi‑Fi | Notes | Reported by |
 |---|---|:-:|:-:|---|---|
 | Jetour X70 Plus (factory head unit, 1920×720) | ? (protocol studied against phone app 6.6.2) | Yes | Yes | Reference device. Dashboard, native apps, touch, steering-wheel keys; 30 fps. Plugging in USB while a Wi‑Fi session is active once froze the head unit. | maintainer |
+| Aftermarket head unit, Android 8.1, 1024×600 | ? | ? | Yes, over the phone's hotspot | Works with **The phone's hotspot** (v0.3.1 or later), also with the hotspot turned on by Headlink; 30 fps. The other two Wi‑Fi modes didn't work on it. | [#10](https://github.com/headlink-app/headlink/issues/10) |
 
 Legend: **Yes** works · **Partial** works with issues (see notes) · **No** does not work · **?** not tested.
 
