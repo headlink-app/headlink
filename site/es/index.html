@@ -64,12 +64,12 @@
 
     <figure class="unit">
       <div class="bezel">
-        <video id="startup" src="../media/arranque.mp4" poster="../media/poster.jpg" muted playsinline loop preload="metadata"
-          aria-label="El radio cuando el teléfono se conecta: el casco de Headlink se dibuja y después aparece el panel"></video>
+        <video id="startup" src="../media/tour.mp4" poster="../media/poster.jpg" muted playsinline loop preload="metadata"
+          aria-label="Headlink en el auto: el casco se dibuja, aparece el inicio, luego se abre Maps con la radio al lado y cambia el tema"></video>
       </div>
       <figcaption>
         <button type="button" id="sound" class="sound" aria-pressed="false" data-on="Silenciar" data-off="Ver con sonido">Ver con sonido</button>
-        <span>Lo que muestra el radio cuando se conecta tu teléfono, grabado del video que Headlink le envía.</span>
+        <span>Un recorrido corto, grabado del video que Headlink envía al radio. Los nombres y mensajes son de ejemplo.</span>
       </figcaption>
     </figure>
   </section>
@@ -81,27 +81,36 @@
         <dd>Abre Maps, Waze, YouTube, Spotify o lo que tengas instalado, con toque, pellizco para hacer zoom y teclado. Usa <a href='https://shizuku.rikka.app/'>Shizuku</a>; sin root.</dd></div>
       <div><dt>Dos apps lado a lado</dt>
         <dd>Navegación de un lado y música del otro, con el divisor en un tercio, la mitad o dos tercios.</dd></div>
-      <div><dt>Un panel hecho para el auto</dt>
-        <dd>Lo que está sonando, el próximo giro de Maps o Waze, tus notificaciones y las apps que fijas.</dd></div>
+      <div><dt>Radio, TV y música hechas para el auto</dt>
+        <dd>Las Headapps son nuestras propias apps: emisoras en vivo y canales de TV gratuitos por país, probados todos los días, y una vista grande para las apps de música que comparten su biblioteca. Úsalas a pantalla completa o junto a Maps.</dd></div>
+      <div><dt>Un inicio que ordenas tú</dt>
+        <dd>Música, el próximo giro, notificaciones, tu próxima cita y tus contactos favoritos como widgets. Mantén presionado para moverlos o cambiar su tamaño, y elige un tema.</dd></div>
       <div><dt>Voz</dt>
         <dd>Pide indicaciones, abre una app, escucha tus mensajes y respóndelos, llama a un contacto. Por ahora solo en español.</dd></div>
       <div><dt>El teléfono se queda en el bolsillo</dt>
         <dd>Su pantalla queda apagada. Todo se controla desde el radio, así que no hay nada que tocar en el teléfono mientras manejas.</dd></div>
+      <div><dt>Sin video mientras manejas</dt>
+        <dd>Con el auto en marcha, las apps de video no se abren y la TV queda solo con audio. Viene activado.</dd></div>
       <div><dt>USB o Wi‑Fi</dt>
         <dd>El Wi‑Fi usa una red propia, así tu teléfono conserva sus datos móviles. 30 cuadros por segundo, sin retraso que se note.</dd></div>
       <div><dt>También funciona sin Shizuku</dt>
-        <dd>El modo básico te da el panel, la música, la tarjeta de navegación, los mensajes y la voz.</dd></div>
+        <dd>El modo básico te da el inicio, las Headapps, la tarjeta de navegación, los mensajes y la voz.</dd></div>
       <div><dt>En tu idioma</dt>
         <dd>Inglés, español, ruso, árabe y chino simplificado.</dd></div>
     </dl>
     <figure class="shot">
       <img src="../media/split-screen.jpg" width="1280" height="480" loading="lazy"
-        alt="Pantalla dividida en el auto: Spotify a la izquierda y la vista previa de la ruta de Google Maps a la derecha">
-      <figcaption>Spotify y Maps lado a lado. Arrastra el divisor para cambiar el tamaño; el botón redondo abre el menú.</figcaption>
+        alt="Pantalla dividida en el auto: la Headapp Radio a la izquierda y una ruta de Google Maps a la derecha">
+      <figcaption>Radio y Maps lado a lado. Arrastra el divisor para cambiar el tamaño; la barra del borde está siempre ahí y la puedes mover.</figcaption>
+    </figure>
+    <figure class="shot">
+      <img src="../media/radio.jpg" width="1280" height="480" loading="lazy"
+        alt="La Headapp Radio: la emisora que suena a la izquierda y una lista de emisoras populares con sus logos a la derecha">
+      <figcaption>Radio, una de las Headapps: emisoras que respondieron hoy, por país, con favoritas y géneros.</figcaption>
     </figure>
     <figure class="shot">
       <img src="../media/navigation.jpg" width="1280" height="480" loading="lazy"
-        alt="El panel de Headlink en la pantalla ancha de un auto, con una barra de giro a giro: en 300 m gira a la derecha en Market St">
+        alt="El inicio de Headlink en la pantalla ancha de un auto, con una barra de giro a giro: en 300 m gira a la derecha en Market St">
       <figcaption>Guiando con Maps: el próximo giro queda abajo de la pantalla. Tócalo para escucharlo.</figcaption>
     </figure>
   </section>
@@ -124,7 +133,7 @@
 
   <section class="units" aria-labelledby="units">
     <h2 id="units">Radios</h2>
-    <p>Se usa a diario en una <strong>Jetour X70 Plus (2023)</strong>. Otros radios con CarbitLink o EasyConn (muchas veces con la app «Carbit» o «EasyConnection») deberían funcionar, pero todavía no los hemos visto.</p>
+    <p>Se usa a diario en una <strong>Jetour X70 Plus (2023)</strong>, y un usuario lo confirmó en un radio de reemplazo de 1024×600 con el hotspot del teléfono. Otros radios con CarbitLink o EasyConn (muchas veces con la app «Carbit» o «EasyConnection») deberían funcionar, pero todavía no los hemos visto.</p>
     <p>Si pruebas uno, envía un reporte desde la app (<em>Ayúdanos con otros radios</em>). Contiene las líneas técnicas de tus sesiones sin datos personales, y no se envía nada hasta que lo pegas en un <a href='https://github.com/headlink-app/headlink/issues/new?template=head_unit_report.yml'>reporte de radio</a> (formulario en inglés).</p>
   </section>
 
@@ -140,7 +149,7 @@
     </details>
     <details>
       <summary>¿Es seguro usarlo mientras manejo?</summary>
-      <p>Headlink está hecho para que nunca tengas que tocar el teléfono: todo pasa en la pantalla del auto, con toques o con la voz. Manejar con cuidado sigue dependiendo de ti. Elige la ruta antes de salir y deja los videos para cuando estés estacionado.</p>
+      <p>Headlink está hecho para que nunca tengas que tocar el teléfono: todo pasa en la pantalla del auto, con toques o con la voz. Con el auto en marcha no abre apps de video y la TV queda solo con audio. Manejar con cuidado sigue dependiendo de ti: elige la ruta antes de salir.</p>
     </details>
     <details>
       <summary>¿Qué es Shizuku y para qué lo necesita?</summary>

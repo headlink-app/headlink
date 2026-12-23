@@ -1,6 +1,6 @@
 # 0021 — Hands-free through the car or the phone
 
-- **Status:** accepted; not tested in the car yet
+- **Status:** accepted; tested in the car: the phone's microphone and speaker are used
 - **Date:** 2026-12-22
 
 ## Context

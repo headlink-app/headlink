@@ -10,8 +10,7 @@
 
 [English](README.md) · Español · [Русский](README.ru.md) · [العربية](README.ar.md) · [简体中文](README.zh-CN.md)
 
-<!-- TODO(launch): interim GIF recorded with fake-car (demo data, debug build); replace with a recording on the real car showing native apps -->
-<img src="docs/media/demo.gif" alt="Dashboard de Headlink en el auto: cambio de tema y barra de giro a giro, grabado del video que el teléfono envía al auto" width="720">
+<img src="docs/media/demo.gif" alt="Headlink en el auto: arranca, muestra el inicio y el próximo giro, abre Maps con la radio al lado y cambia de tema; grabado del video que el teléfono envía al auto" width="720">
 
 </div>
 
@@ -29,24 +28,36 @@ Waze, YouTube, Spotify, lo que tengas instalado. Funciona por **USB o Wi‑Fi**,
   con toque, pellizco para hacer zoom y teclado en pantalla.
 - **Pantalla dividida**: dos apps lado a lado (navegación + música); arrastra el divisor a ⅓ · ½ · ⅔, o contra un
   borde para dejar una app a pantalla completa.
-- **Dos formas de cambiar de app**, a elegir en el teléfono: una bolita flotante o una **barra lateral** fija como la
-  de Android Auto, con la hora, el próximo giro, tus apps, voz e Inicio. Arrastra Inicio
-  por la pantalla para pasar la barra al otro lado.
-- **Panel del auto**: lo que está sonando con carátula y controles, tarjeta de giro a giro de Maps/Waze, dock de apps,
-  temas.
-- **Voz desde el auto**: «navegar a…», «abre Spotify», «lee mis mensajes», «llama a Ana» (pregunta antes de llamar); mensajes leídos en voz alta con respuesta
-  por voz.
+- **Headapps**, nuestras propias apps hechas para el auto, a pantalla completa o junto a Maps:
+  - **Música**: carátulas, playlists, cola y búsqueda por voz, con las apps de música que comparten su biblioteca con
+    otras apps (Spotify y YouTube Music oficial no lo hacen; esas se abren como apps nativas).
+  - **Radio**: emisoras en vivo por país, probadas todos los días.
+  - **TV**: canales gratuitos por país, solo los que podemos comprobar que publica el propio canal, probados todos los
+    días.
+- **Un inicio que ordenas tú**: música, voz, notificaciones, accesos, próxima cita, contactos favoritos y Headapps como
+  widgets. Mantén presionado para moverlos, cambiar su tamaño, agregarlos o quitarlos. Con temas.
+- **Una sola barra en todas partes**: tus apps, la voz e Inicio, a la izquierda, a la derecha o abajo. Arrástrala a
+  donde quieras, o usa una bolita flotante en su lugar.
+- **Conducción segura**: con el auto en marcha, las apps de video no se abren y la TV queda solo con audio. Viene
+  activada.
+- **Giro a giro** de Maps o Waze, siempre a la vista.
+- **Voz desde el auto**: «navegar a…», «abre Spotify», «lee mis mensajes», «llama a Ana» (pregunta antes de llamar);
+  mensajes leídos en voz alta con respuesta por voz.
 - **Pantalla del teléfono apagada**: todo se controla desde el radio; no hay nada que tocar en el teléfono mientras
   manejas.
-- **[Se ajusta a la pantalla de tu radio](#pantallas-compatibles)**: la interfaz del auto se adapta a la resolución que pide el radio (1920×720,
-  1024×600, 800×480…), con un tamaño de interfaz ajustable en el teléfono.
-- **USB o Wi‑Fi**: el Wi‑Fi usa una red Wi‑Fi Direct propia (5 GHz, o 2,4 GHz para radios antiguos), así tu teléfono conserva su propio internet. H.264 a
-  30 fps con latencia casi nula.
-- **Animación de inicio** con un breve tema de sintetizadores al conectarse el auto (la música se puede apagar).
-- **Modo básico sin Shizuku**: panel, música, tarjeta de navegación, mensajes y voz.
+- **Tú eliges el manos libres** (experimental, necesita Shizuku): habla con el micrófono y los parlantes del auto, o con
+  los del teléfono para que la pantalla de llamada del auto no tape Headlink.
+- **[Se ajusta a la pantalla de tu radio](#pantallas-compatibles)**: la interfaz se adapta a la resolución que pide el
+  radio, ancha o vertical, con un tamaño ajustable en el teléfono.
+- **USB o Wi‑Fi**: el Wi‑Fi usa una red Wi‑Fi Direct propia (5 GHz, o 2,4 GHz para radios antiguos), así tu teléfono
+  conserva su propio internet. H.264 a 30 fps con latencia casi nula.
+- **Modo básico sin Shizuku**: inicio, Headapps, tarjeta de navegación, mensajes y voz.
+- **Aviso de versiones nuevas**: la app del teléfono te avisa cuando hay una. Se puede apagar.
 - **Pensado para desarrolladores**: el simulador `fake-car` permite desarrollar y probar sin auto.
 
-<img src="docs/media/split-screen.jpg" alt="Pantalla dividida en el auto: Spotify a la izquierda y la vista previa de la ruta de Google Maps a la derecha" width="720">
+<img src="docs/media/split-screen.jpg" alt="Pantalla dividida en el auto: la Headapp Radio a la izquierda y una ruta de Google Maps a la derecha" width="720">
+
+<img src="docs/media/home.jpg" alt="El inicio de Headlink con sus widgets: música, voz, notificaciones, accesos, Headapps, próxima cita y contactos favoritos (datos de ejemplo)" width="720">
 
 ## Cómo funciona
 
@@ -80,7 +91,7 @@ una pantalla virtual del tamaño de la pantalla del auto.
    Si en cambio tu radio crea **su propia** red Wi‑Fi (su pantalla de conexión muestra un nombre y una clave, o un
    código QR), elige **Quién crea la red Wi‑Fi → El radio** y escribe esa red (experimental). Radios viejos que solo
    se unen al hotspot de un teléfono: elige **El hotspot del teléfono**, enciende el hotspot del teléfono y únete a él
-   una vez desde los ajustes de Wi‑Fi del radio (experimental). Con Shizuku, activa **Encender el hotspot
+   una vez desde los ajustes de Wi‑Fi del radio. Con Shizuku, activa **Encender el hotspot
    automáticamente** y Headlink lo enciende y lo apaga por ti; suma **No compartir datos móviles** para que el radio
    no use tus datos móviles.
 4. Opcional, apagado por defecto: vincula **Arranque automático** con el Bluetooth de tu auto para que Headlink se
@@ -123,13 +134,13 @@ Headlink adapta la interfaz del auto a la resolución que pide tu radio: las tar
 | **1280×480** | Ancha 8:3 | Tamaño estándar de CarbitLink | ✅ Probada en el simulador |
 | **1920×1080** | 16:9 | BAIC BJ30 (pantalla grande) | ✅ Probada en el simulador |
 | **1280×720** | 16:9 | Tamaño estándar de CarbitLink | ✅ Probada en el simulador |
-| **1024×600** | ~16:9, 9–10" (muy común) | Radios de reemplazo | ✅ Probada en el simulador |
+| **1024×600** | ~16:9, 9–10" (muy común) | Radios de reemplazo | ✅ Probada en un radio real |
 | **1024×536** | ~16:9, 9–10" (muy común) | Geely Emgrand (EC-KY-4350) | ✅ Probada en el simulador |
 | **800×480** | Chica, 7" | Radios de reemplazo de 7" | ✅ Probada en el simulador |
 | **800×600** | 4:3 | Radios de reemplazo 4:3 | ✅ Probada en el simulador |
 | **1024×768** | 4:3 | Tamaño estándar de CarbitLink | ✅ Probada en el simulador |
 | **1304×920** | Casi cuadrada | Arcfox αS5 | ✅ Probada en el simulador |
-| **768×1024 · 600×1024** | Vertical | Tamaño estándar de CarbitLink | 🟡 Funciona; falta el diseño vertical |
+| **768×1024 · 600×1024** | Vertical | Tamaño estándar de CarbitLink | ✅ Probada en el simulador |
 
 ¿Tu auto o tu radio no está en la lista, o pide otro tamaño? Lo más probable es que también funcione: [envíanos un informe de compatibilidad](#ayúdanos-a-soportar-más-radios) para sumarlo. También puedes achicar la interfaz desde el teléfono (**Tamaño de la interfaz en el auto**).
 

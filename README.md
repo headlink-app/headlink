@@ -10,8 +10,7 @@
 
 English · [Español](README.es.md) · [Русский](README.ru.md) · [العربية](README.ar.md) · [简体中文](README.zh-CN.md)
 
-<!-- TODO(launch): interim GIF recorded with fake-car (demo data, debug build); replace with a recording on the real car showing native apps -->
-<img src="docs/media/demo.gif" alt="Headlink car dashboard: switching themes and the turn-by-turn bar, recorded from the stream the phone sends to the car" width="720">
+<img src="docs/media/demo.gif" alt="Headlink in the car: it starts, shows the home screen and the next turn, opens Maps with the radio next to it and changes theme; recorded from the stream the phone sends to the car" width="720">
 
 </div>
 
@@ -29,21 +28,33 @@ Spotify, anything you have installed. It works over **USB or Wi‑Fi**, while yo
   touch, pinch-to-zoom and an on-screen keyboard.
 - **Split screen**: two apps side by side (navigation + music); drag the divider to ⅓ · ½ · ⅔, or against an edge
   to keep one app full screen.
-- **Two ways to switch apps**, chosen on the phone: a floating bubble, or a fixed **side bar** like Android Auto with
-  the clock, next turn, your apps, voice and Home. Drag Home across the screen to move the bar
-  to the other side.
-- **Car dashboard**: now playing with album art and controls, turn-by-turn card from Maps/Waze, app dock, themes.
-- **Voice from the car**: "navigate to…", "open Spotify", "read my messages", "call Ana" (asks before calling); messages read aloud with voice reply.
+- **Headapps**, our own apps made for the car, full screen or next to Maps:
+  - **Music**: covers, playlists, queue and voice search, for music apps that share their library with other apps
+    (Spotify and the official YouTube Music don't; those open as native apps).
+  - **Radio**: live stations by country, tested every day.
+  - **TV**: free channels by country, only those we can trace to the channel itself, tested every day.
+- **A home screen you arrange**: music, voice, notifications, shortcuts, next calendar event, favorite contacts and
+  Headapps as widgets. Press and hold to move, resize, add or remove them. Themes included.
+- **One bar everywhere**: your apps, voice and Home on the left, on the right or at the bottom. Drag it to where you
+  want it, or use a floating bubble instead.
+- **Safe driving**: while the car is moving, video apps don't open and TV is audio only. On by default.
+- **Turn-by-turn** from Maps or Waze, always in view.
+- **Voice from the car**: "navigate to…", "open Spotify", "read my messages", "call Ana" (asks before calling);
+  messages read aloud with voice reply.
 - **Phone screen off**: everything is controlled from the head unit; nothing to touch on the phone while driving.
-- **[Fits your head unit's screen](#supported-screens)**: the car UI scales to the resolution the head unit asks for (1920×720, 1024×600,
-  800×480…), with an adjustable interface size on the phone.
+- **Your choice of hands-free** (experimental, needs Shizuku): take calls with the car's microphone and speakers, or
+  with the phone's so the car's call screen doesn't cover Headlink.
+- **[Fits your head unit's screen](#supported-screens)**: the car UI scales to the resolution the head unit asks for,
+  wide or portrait, with an adjustable interface size on the phone.
 - **USB or Wi‑Fi**: Wi‑Fi uses a dedicated Wi‑Fi Direct network (5 GHz, or 2.4 GHz for older head units), so your
   phone keeps its own internet. H.264 at 30 fps with near-zero latency.
-- **Startup animation** with a short synth theme when the car connects (the music can be turned off).
-- **Basic mode without Shizuku**: dashboard, music, navigation card, messages and voice.
+- **Basic mode without Shizuku**: home screen, Headapps, navigation card, messages and voice.
+- **Update notice**: the phone app tells you when there is a new version. You can turn it off.
 - **Developer friendly**: a `fake-car` simulator lets you develop and test without a car.
 
-<img src="docs/media/split-screen.jpg" alt="Split screen on the car: Spotify on the left, Google Maps route preview on the right" width="720">
+<img src="docs/media/split-screen.jpg" alt="Split screen on the car: the Radio Headapp on the left, a Google Maps route on the right" width="720">
+
+<img src="docs/media/home.jpg" alt="The Headlink home screen with its widgets: music, voice, notifications, shortcuts, Headapps, next event and favorite contacts (example data)" width="720">
 
 ## How it works
 
@@ -76,7 +87,7 @@ its dashboard and your apps on a virtual display the size of the car screen.
    head unit. If your head unit creates **its own** Wi‑Fi network instead (its connection screen shows a network
    name and password, or a QR code), set **Who creates the Wi‑Fi network → The head unit** and enter that network
    (experimental). Older head units that only join a phone's hotspot: choose **The phone's hotspot**, turn on the
-   phone's hotspot and join it once from the head unit's Wi‑Fi settings (experimental). With Shizuku, turn on
+   phone's hotspot and join it once from the head unit's Wi‑Fi settings. With Shizuku, turn on
    **Turn the hotspot on automatically** and Headlink turns the hotspot on and off for you; add **Don't share mobile data** so the head unit doesn't use your mobile data.
 4. Optional, off by default: link **Auto start** with your car's Bluetooth so Headlink opens by itself (useful if
    your head unit keeps looking for Wi‑Fi after it boots).
@@ -116,13 +127,13 @@ Headlink adapts the car UI to the resolution your head unit asks for: the cards,
 | **1280×480** | Wide 8:3 | CarbitLink standard size | ✅ Tested in the simulator |
 | **1920×1080** | 16:9 | BAIC BJ30 (large screen) | ✅ Tested in the simulator |
 | **1280×720** | 16:9 | CarbitLink standard size | ✅ Tested in the simulator |
-| **1024×600** | ~16:9, 9–10" (very common) | Aftermarket head units | ✅ Tested in the simulator |
+| **1024×600** | ~16:9, 9–10" (very common) | Aftermarket head units | ✅ Tested on a real head unit |
 | **1024×536** | ~16:9, 9–10" (very common) | Geely Emgrand (EC-KY-4350) | ✅ Tested in the simulator |
 | **800×480** | Small, 7" | Aftermarket 7" head units | ✅ Tested in the simulator |
 | **800×600** | 4:3 | Aftermarket 4:3 head units | ✅ Tested in the simulator |
 | **1024×768** | 4:3 | CarbitLink standard size | ✅ Tested in the simulator |
 | **1304×920** | Almost square | Arcfox αS5 | ✅ Tested in the simulator |
-| **768×1024 · 600×1024** | Portrait | CarbitLink standard size | 🟡 Works; portrait layout coming |
+| **768×1024 · 600×1024** | Portrait | CarbitLink standard size | ✅ Tested in the simulator |
 
 Is your car or head unit not here, or does it ask for another size? It will most likely work too: please [send a compatibility report](#help-support-more-head-units) so we can add it to the list. You can also make the UI smaller on the phone (**Interface size in the car**).
 
