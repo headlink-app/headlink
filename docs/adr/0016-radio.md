@@ -20,7 +20,9 @@ Public station lists include dead ones, and nobody should try them one by one in
 6. **Media3 (ExoPlayer)** plays it: Android's `MediaPlayer` could not open some HLS stations.
 7. **To the rest of Headlink, `RadioService` is one more music app**, so the music view, the home widget and voice work
    with it.
-8. It stops about a minute after the car leaves, and when the audio output is disconnected.
+8. It stops when Headlink is closed, a minute after the car leaves (some head units drop the projection while they show the
+   reverse camera) and when the audio output is disconnected. During that minute it is muted if it would play through the
+   phone's speaker.
 
 ## Consequences
 

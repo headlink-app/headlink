@@ -407,6 +407,7 @@ class MirrorService : Service() {
 
     override fun onDestroy() {
         SessionLog.log("Servicio detenido")
+        StationService.stopAll()
         StreamStats.stop()
         carMic.stop()
         if (instance === this) instance = null

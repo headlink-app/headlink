@@ -4,6 +4,7 @@ import android.content.Context
 import android.content.Intent
 import android.graphics.drawable.BitmapDrawable
 import android.media.AudioAttributes
+import android.media.AudioDeviceInfo
 import android.media.AudioFocusRequest
 import android.media.AudioManager
 import android.net.Uri
@@ -43,7 +44,8 @@ class RadioService : StationService(RadioStations, HeadApp.RADIO, StationTexts(
  *
  * Reproduce con ExoPlayer y no con el `MediaPlayer` de Android, que no abre varias emisoras HLS grandes ni dice la canción.
  *
- * Sin notificación propia: vive mientras está [MirrorService], y se calla si el auto se va.
+ * Sin notificación propia: se detiene con [MirrorService] ([stopAll]) y si el auto se va. Mientras espera por si vuelve,
+ * no suena por el parlante del teléfono.
  */
 @OptIn(UnstableApi::class)
 abstract class StationService(private val stations: StationList, private val app: HeadApp, private val texts: StationTexts) : MediaBrowserServiceCompat() {
@@ -117,10 +119,23 @@ abstract class StationService(private val stations: StationList, private val app
     private val watchCar = object : Runnable {
         override fun run() {
             carGone = if (MirrorService.instance?.isCarConnected == true) 0 else carGone + 1
+            mute(carGone > 0 && onPhoneSpeaker())
             if (carGone >= CAR_GONE_CHECKS) { SessionLog.log("${stations.tag}: el auto se fue, se detiene"); return waitCar() }
             handler.postDelayed(this, CAR_CHECK_MS)
         }
     }
+
+    private var muted = false
+
+    private fun mute(on: Boolean) {
+        if (on == muted) return
+        muted = on
+        player.volume = if (on) 0f else 1f
+        SessionLog.log("${stations.tag}: ${if (on) "sin el auto, en silencio" else "vuelve el sonido"}")
+    }
+
+    /** Sin Bluetooth, cable ni USB: el sonido sale por el teléfono. */
+    private fun onPhoneSpeaker() = audio.getDevices(AudioManager.GET_DEVICES_OUTPUTS).none { it.type in EXTERNAL_OUTPUTS }
 
     /** Detenida porque el auto se fue: si vuelve pronto, sigue donde estaba. */
     private fun waitCar() {
@@ -145,6 +160,7 @@ abstract class StationService(private val stations: StationList, private val app
 
     override fun onCreate() {
         super.onCreate()
+        running += this
         session = MediaSessionCompat(this, stations.tag).apply {
             setCallback(object : MediaSessionCompat.Callback() {
                 override fun onPlay() { (station ?: stations.last(this@StationService))?.let(::play) }
@@ -175,6 +191,7 @@ abstract class StationService(private val stations: StationList, private val app
     }
 
     override fun onDestroy() {
+        running -= this
         halt()
         player.release()
         unregisterReceiver(noisy)
@@ -249,6 +266,7 @@ abstract class StationService(private val stations: StationList, private val app
         latest = app
         tries = 0
         carGone = 0
+        mute(false)
         stations.setLast(this, s)
         if (changed) { art = null; loadArt() }
         // Enlazado solo por la vista, el servicio se cerraría al cerrarla.
@@ -363,11 +381,22 @@ abstract class StationService(private val stations: StationList, private val app
         private const val MAX_TRIES = 4
         /** Tras sonar este rato, un corte vuelve a contar desde cero. */
         private const val STEADY_MS = 30_000L
-        private const val CAR_CHECK_MS = 5_000L
+        private const val CAR_CHECK_MS = 1_000L
         /** Un minuto: el radio cierra la proyección mientras muestra la cámara (hasta 26 s en la Jetour) y no debe cortarla. */
-        private const val CAR_GONE_CHECKS = 12
+        private const val CAR_GONE_CHECKS = 60
         private const val CAR_BACK_MS = 10 * 60_000L
         private const val ART_PX = 480
+
+        private val EXTERNAL_OUTPUTS = setOf(
+            AudioDeviceInfo.TYPE_BLUETOOTH_A2DP, AudioDeviceInfo.TYPE_BLE_HEADSET, AudioDeviceInfo.TYPE_BLE_SPEAKER, AudioDeviceInfo.TYPE_BLE_BROADCAST,
+            AudioDeviceInfo.TYPE_WIRED_HEADSET, AudioDeviceInfo.TYPE_WIRED_HEADPHONES, AudioDeviceInfo.TYPE_LINE_ANALOG, AudioDeviceInfo.TYPE_AUX_LINE,
+            AudioDeviceInfo.TYPE_USB_DEVICE, AudioDeviceInfo.TYPE_USB_HEADSET, AudioDeviceInfo.TYPE_USB_ACCESSORY, AudioDeviceInfo.TYPE_HDMI, AudioDeviceInfo.TYPE_DOCK,
+        )
+
+        private val running = mutableSetOf<StationService>()
+
+        /** Al cerrar Headlink: se callan ya, sin esperar por si vuelve el auto. En el hilo principal. */
+        fun stopAll() = running.toList().forEach { it.halt() }
 
         /** La última en reproducir: la que se abre al tocar la música del inicio. */
         var latest = HeadApp.RADIO
