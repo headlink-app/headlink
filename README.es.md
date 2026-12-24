@@ -34,6 +34,8 @@ Waze, YouTube, Spotify, lo que tengas instalado. Funciona por **USB o Wi‑Fi**,
   - **Radio**: emisoras en vivo por país, probadas todos los días.
   - **TV**: canales gratuitos por país, solo los que podemos comprobar que publica el propio canal, probados todos los
     días.
+  - **Mapa** (nuevo): sigue al auto con los colores de tu tema, con la calle por la que vas, el número aproximado donde el
+    mapa los tiene, flechas del sentido de las vías, grifos y cocheras. La ruta la siguen dando Maps o Waze.
 - **Un inicio que ordenas tú**: música, voz, notificaciones, accesos, próxima cita, contactos favoritos y Headapps como
   widgets. Mantén presionado para moverlos, cambiar su tamaño, agregarlos o quitarlos. Con temas.
 - **Una sola barra en todas partes**: tus apps, la voz e Inicio, a la izquierda, a la derecha o abajo. Arrástrala a

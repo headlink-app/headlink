@@ -55,7 +55,7 @@ Success criteria: dashboard and native apps on the head unit; Maps/Waze usable b
 
 | Module | Responsibility |
 |---|---|
-| `:app` | UI, permissions, foreground service, virtual displays, video encoder, Shizuku bridge, settings, and the Headapps (Music, Radio, TV) |
+| `:app` | UI, permissions, foreground service, virtual displays, video encoder, Shizuku bridge, settings, and the Headapps (Music, Radio, TV, Map) |
 | `:core:transport` | Head-unit discovery and Wi‑Fi sockets; minimal ADB daemon over USB/AOA |
 | `:core:protocol` | Message encoding/decoding and session state machine (package `headlink.protocol`) |
 | `:tools:fake-car` | JVM fake head unit for testing without the car |
@@ -73,6 +73,7 @@ Headlink's own window is the encoder's only source for the whole session
 | The bar with the apps | `CarBar`, `RailScreen`, `HomeDock` | [ADR 0020](adr/0020-one-bar-three-places.md) |
 | Native apps, each on its own virtual display | `CarDisplay`, `AppDisplayService` (Shizuku) | [ADR 0005](adr/0005-native-apps-with-shizuku.md) |
 | Headapps | `HeadApps`, `MusicPanel`, `StationPanel` | [ADR 0014](adr/0014-headapps.md) |
+| Map (MapLibre, OpenFreeMap tiles) | `MapPanel`, `MapWidget`, `MapScene` | [ADR 0022](adr/0022-map.md) |
 | No video while driving | `SafeDriving`, `Parked` | [ADR 0019](adr/0019-safe-driving.md) |
 
 Headlink has no servers. The website, on GitHub Pages, serves three kinds of files the app downloads: the latest version

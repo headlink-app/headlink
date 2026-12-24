@@ -29,23 +29,23 @@ object ArtLoader {
 
     /**
      * Avisa en el hilo principal con la imagen de unos [sizePx] (enseguida si está en caché) o `null` si no se pudo.
-     * [wanted] se consulta antes de bajarla: una fila que ya se desplazó no gasta datos.
+     * [wanted] se consulta antes de bajarla: una fila que ya se desplazó no gasta datos. [app]: a quién se le cuentan ([DataUsage]).
      */
-    fun load(context: Context, uri: Uri, sizePx: Int, wanted: () -> Boolean, onDone: (Drawable?) -> Unit) {
-        val app = context.applicationContext
+    fun load(context: Context, uri: Uri, sizePx: Int, wanted: () -> Boolean, app: HeadApp? = null, onDone: (Drawable?) -> Unit) {
+        val base = context.applicationContext
         val key = "$uri@$sizePx"
-        cache.get(key)?.let { return onDone(BitmapDrawable(app.resources, it)) }
+        cache.get(key)?.let { return onDone(BitmapDrawable(base.resources, it)) }
         pool.execute {
             if (!wanted()) return@execute
             val result: Drawable? = runCatching {
-                if (isIcon(uri)) resource(app, uri)
-                else decode(bytes(app, uri), sizePx)?.let { cache.put(key, it); BitmapDrawable(app.resources, it) }
+                if (isIcon(uri)) resource(base, uri)
+                else decode(bytes(base, uri, app), sizePx)?.let { cache.put(key, it); BitmapDrawable(base.resources, it) }
             }.getOrNull()
             main.post { onDone(result) }
         }
     }
 
-    private fun bytes(context: Context, uri: Uri): ByteArray {
+    private fun bytes(context: Context, uri: Uri, app: HeadApp?): ByteArray {
         val input = if (uri.scheme == "https") (URL(uri.toString()).openConnection() as HttpURLConnection).run {
             connectTimeout = NET_TIMEOUT_MS
             readTimeout = NET_TIMEOUT_MS
@@ -58,6 +58,7 @@ object ArtLoader {
                 val n = s.read(buffer)
                 if (n < 0) break
                 out.write(buffer, 0, n)
+                if (app != null && uri.scheme == "https") DataUsage.add(context, app, n.toLong())
                 require(out.size() <= MAX_BYTES) { "imagen demasiado grande" }
             }
             out.toByteArray()

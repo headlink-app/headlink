@@ -186,4 +186,22 @@
     <string name="tv_genre_kids">Детские и семейные</string>
     <string name="tv_genre_culture">Культура</string>
     <string name="tv_genre_religious">Религиозные</string>
+    <string name="headapp_map">Карта</string>
+    <string name="car_map_kmh">км/ч</string>
+    <string name="car_map_m">%1$s м</string>
+    <string name="car_map_km">%1$s км</string>
+    <string name="car_map_fuel">Заправки</string>
+    <string name="car_map_fuel_one">Заправка</string>
+    <string name="car_map_parking">Парковки</string>
+    <string name="car_map_parking_one">Парковка</string>
+    <string name="car_map_event">Следующая встреча</string>
+    <string name="car_map_places">Куда ехать</string>
+    <string name="car_map_none_near">Поблизости на карте нет</string>
+    <string name="car_map_searching">Определяем местоположение…</string>
+    <string name="car_map_no_permission">Разрешите доступ к геопозиции на телефоне: Headapps → Карта</string>
+    <string name="car_map_center">Вернуться к машине</string>
+    <string name="car_map_north">Север вверху</string>
+    <string name="car_map_heading">По направлению движения</string>
+    <string name="car_map_zoom_in">Приблизить</string>
+    <string name="car_map_zoom_out">Отдалить</string>
 </resources>

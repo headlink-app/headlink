@@ -183,4 +183,22 @@
     <string name="tv_genre_kids">少儿与家庭</string>
     <string name="tv_genre_culture">文化</string>
     <string name="tv_genre_religious">宗教</string>
+    <string name="headapp_map">地图</string>
+    <string name="car_map_kmh">公里/小时</string>
+    <string name="car_map_m">%1$s 米</string>
+    <string name="car_map_km">%1$s 公里</string>
+    <string name="car_map_fuel">加油站</string>
+    <string name="car_map_fuel_one">加油站</string>
+    <string name="car_map_parking">停车场</string>
+    <string name="car_map_parking_one">停车场</string>
+    <string name="car_map_event">下一个日程</string>
+    <string name="car_map_places">目的地</string>
+    <string name="car_map_none_near">地图上附近没有</string>
+    <string name="car_map_searching">正在定位…</string>
+    <string name="car_map_no_permission">请在手机上允许位置权限：Headapps → 地图</string>
+    <string name="car_map_center">回到车辆位置</string>
+    <string name="car_map_north">北方朝上</string>
+    <string name="car_map_heading">车头朝上</string>
+    <string name="car_map_zoom_in">放大</string>
+    <string name="car_map_zoom_out">缩小</string>
 </resources>

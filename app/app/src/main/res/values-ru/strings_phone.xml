@@ -284,6 +284,13 @@
     <string name="phone_home_dock_bottom">Внизу</string>
     <string name="phone_headapps_intro">Собственные приложения Headlink для машины: на весь экран или рядом с Картами. Отключённые не показываются в машине.</string>
     <string name="phone_headapps_none">Все отключены</string>
+    <string name="phone_usage_title">Расход мобильных данных</string>
+    <string name="phone_usage_intro">Сколько загрузили ТВ, Радио и Карта по мобильной сети. Wi-Fi не учитывается. Хранится только на этом телефоне. Музыка не входит: её загружает ваше музыкальное приложение.</string>
+    <string name="phone_usage_total">Всего</string>
+    <string name="phone_usage_since">С %1$s</string>
+    <string name="phone_usage_reset">Сбросить</string>
+    <string name="phone_usage_reset_title">Сбросить счётчик?</string>
+    <string name="phone_usage_reset_message">Все счётчики обнулятся, отсчёт начнётся с этого момента.</string>
     <string name="phone_headapp_music_about">Обложки, плейлисты, очередь и голосовой поиск вашего музыкального приложения</string>
     <string name="phone_music_app">Каким приложением управляет</string>
     <string name="phone_music_app_ask">Спросит в машине, если их несколько</string>
@@ -315,4 +322,8 @@
     <string name="phone_safe_confirm_title">Выключить безопасное вождение?</string>
     <string name="phone_safe_confirm_message">Видео будет показываться и во время движения. Смотреть видео за рулём опасно и во многих странах запрещено: это только для пассажиров и под вашу ответственность.</string>
     <string name="phone_safe_confirm_yes">Выключить</string>
+    <string name="phone_headapp_map_about">Где вы находитесь, следующий поворот, ближайшие заправки и парковки. Маршрут по-прежнему ведут Maps или Waze. Расходует мобильный трафик</string>
+    <string name="phone_map_location">Геопозиция</string>
+    <string name="phone_map_location_on">Разрешена: используется, только пока карта на экране</string>
+    <string name="phone_map_location_off">Нет доступа: нажмите, чтобы разрешить</string>
 </resources>

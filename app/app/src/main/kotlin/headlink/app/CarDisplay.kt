@@ -553,6 +553,7 @@ class CarDisplay(
             HeadApp.MUSIC -> R.string.car_music_ask
             HeadApp.RADIO -> R.string.car_radio_ask
             HeadApp.TV -> R.string.car_tv_ask
+            HeadApp.MAP -> return // no pide nada por voz
         }))
     }
 
@@ -910,12 +911,12 @@ class CarDisplay(
             ?: apps.firstOrNull { name.length >= 4 && name in it.first }?.second
     }
 
-    /** Ruta a la dirección de una cita (widget «Próxima cita», ADR 0012); `label` es el título de la cita. */
+    /** Ruta a la dirección de una cita (widget «Próxima cita», ADR 0012) o a un lugar del mapa (ADR 0022); `label`, su nombre. */
     private fun navigateToAddress(address: String, label: String) {
         if (address.isBlank()) return
         val (uri, pkg) = Places.routeTo(context, address, prefer = navAppInSplit())
             ?: return notice(context.tr(R.string.session_install_nav_app))
-        SessionLog.log("Navegar a la cita con $pkg")
+        SessionLog.log("Navegar a una dirección con $pkg")
         startRoute(uri, pkg, destination = label.ifBlank { address }, address = address)
     }
 
@@ -1702,6 +1703,7 @@ class CarDisplay(
                 framed = true,
                 listen = { onMode("voice:${it.pkg}") },
                 openApp = { pkg -> launcherOf(pkg)?.let(::railTap) },
+                navigate = { onMode(it) },
                 searchInApp = { pkg, query, play -> launcherOf(pkg)?.let { searchInApp(it, query, play) } },
                 close = null,
                 cover = presentation::cover,

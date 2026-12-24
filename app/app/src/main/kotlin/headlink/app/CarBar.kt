@@ -281,7 +281,8 @@ class CarBar(
      * lo están, así las fijadas no se mueven.
      */
     private fun barApps(): List<DockApps.Item> {
-        if (basic.isNotEmpty()) return HeadApps.enabled(context).take(fit).map { DockApps.Item(it.pkg, pinned = true) }
+        if (basic.isNotEmpty()) return HeadApps.enabled(context).sortedByDescending { it == HeadApp.MAP } // sin Shizuku no hay otro mapa en el auto
+            .take(fit).map { DockApps.Item(it.pkg, pinned = true) }
         val all = DockApps.items(context).filter { launcher(it.pkg) != null }
         val base = all.take(fit).toMutableList()
         for (pkg in onScreen + kept) if (base.none { it.pkg == pkg } && launcher(pkg) != null) {

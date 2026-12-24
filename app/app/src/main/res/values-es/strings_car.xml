@@ -184,4 +184,22 @@
     <string name="tv_genre_kids">Niños y familia</string>
     <string name="tv_genre_culture">Cultura</string>
     <string name="tv_genre_religious">Religiosos</string>
+    <string name="headapp_map">Mapa</string>
+    <string name="car_map_kmh">km/h</string>
+    <string name="car_map_m">%1$s m</string>
+    <string name="car_map_km">%1$s km</string>
+    <string name="car_map_fuel">Grifos</string>
+    <string name="car_map_fuel_one">Grifo</string>
+    <string name="car_map_parking">Cocheras</string>
+    <string name="car_map_parking_one">Cochera</string>
+    <string name="car_map_event">Próxima cita</string>
+    <string name="car_map_places">Destinos</string>
+    <string name="car_map_none_near">No hay cerca en el mapa</string>
+    <string name="car_map_searching">Buscando tu ubicación…</string>
+    <string name="car_map_no_permission">Permite la ubicación en el teléfono: Headapps → Mapa</string>
+    <string name="car_map_center">Volver al auto</string>
+    <string name="car_map_north">Norte arriba</string>
+    <string name="car_map_heading">Seguir la dirección del auto</string>
+    <string name="car_map_zoom_in">Acercar</string>
+    <string name="car_map_zoom_out">Alejar</string>
 </resources>

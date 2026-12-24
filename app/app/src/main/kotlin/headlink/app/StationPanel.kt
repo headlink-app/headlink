@@ -83,6 +83,7 @@ abstract class StationPanel(
             badge = stations.country(context),
             badgeLabel = whichCountry,
             glyph = app.glyph,
+            app = app,
             video = video,
             cover = ::cover,
         )

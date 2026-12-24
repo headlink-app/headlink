@@ -49,6 +49,10 @@ android {
         }
     }
 
+    // El motor de MapLibre (ADR 0022): solo para teléfonos de verdad y comprimido, para que el APK pese menos.
+    defaultConfig.ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a") }
+    packaging.jniLibs.useLegacyPackaging = true
+
     buildFeatures {
         aidl = true
         buildConfig = true
@@ -79,6 +83,10 @@ dependencies {
     // Reproductor de la Headapp «Radio» (RadioService, ADR 0016): Media3 (ExoPlayer), Google, Apache 2.0.
     implementation(libs.media3.exoplayer)
     implementation(libs.media3.exoplayer.hls)
+    // Mapa de la Headapp «Mapa» (MapPanel, ADR 0022): MapLibre Native, BSD de 2 cláusulas.
+    implementation(libs.maplibre)
+    // La que ya trae MapLibre, en su misma versión: para contar los datos que baja (DataUsage).
+    implementation(libs.okhttp)
 
     testImplementation(libs.kotlin.test)
     testImplementation("junit:junit:4.13.2")

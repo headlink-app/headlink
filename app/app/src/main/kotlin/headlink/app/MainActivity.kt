@@ -62,6 +62,7 @@ class MainActivity : Activity() {
     private lateinit var network: PhoneUi.Row
     private lateinit var calendar: PhoneUi.Row
     private lateinit var headApps: PhoneUi.Row
+    private lateinit var usage: PhoneUi.Row
     private lateinit var events: PhoneUi.Row
     private lateinit var appMenu: PhoneUi.Row
     private lateinit var homeDock: PhoneUi.Row
@@ -135,6 +136,8 @@ class MainActivity : Activity() {
                 places = row(R.drawable.ic_home, tr(R.string.phone_places_title)) { startActivity(Intent(this@MainActivity, PlacesActivity::class.java)) }
                     .also { addView(it.view) }
                 headApps = row(R.drawable.ic_headapps, HeadApps.NAME) { startActivity(Intent(this@MainActivity, HeadAppsActivity::class.java)) }
+                    .also { addView(it.view) }
+                usage = row(R.drawable.ic_data_usage, tr(R.string.phone_usage_title)) { startActivity(Intent(this@MainActivity, DataUsageActivity::class.java)) }
                     .also { addView(it.view) }
                 dock = row(R.drawable.ic_keep, tr(R.string.phone_dock_title)) { startActivity(Intent(this@MainActivity, DockActivity::class.java)) }
                     .also { addView(it.view) }
@@ -429,6 +432,7 @@ class MainActivity : Activity() {
         carScale.update(CarScale.label(this, CarScale.percent(this)), State.OFF, tr(R.string.phone_action_change))
         headApps.update(HeadApps.enabled(this).joinToString(" · ") { HeadApps.label(this, it.pkg) }.ifEmpty { tr(R.string.phone_headapps_none) },
             State.OFF, tr(R.string.phone_action_edit))
+        usage.update("${DataUsage.size(this, DataUsage.total(this))} · ${DataUsage.sinceText(this)}", State.OFF, tr(R.string.phone_action_view))
         val calendars = CarCalendar.apps(this)
         val calendarApp = CarCalendar.preferred(this)
         when {

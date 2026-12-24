@@ -51,6 +51,8 @@ class MusicScreen(
     private val badgeLabel: Int = R.string.car_music_which,
     /** Cuando no hay carátula. */
     private val glyph: Int = R.drawable.ic_music,
+    /** La Headapp a la que se le cuentan los datos de las imágenes ([DataUsage]), si no son de otra app. */
+    private val app: HeadApp? = null,
     /** Imagen en vivo («TV») en el lugar de la carátula, a 16:9; tocarla la pasa a pantalla completa (o a todo su lado) y de vuelta. */
     private val video: View? = null,
     /** Poner la imagen en grande, tapando lo demás ([StationPanel]). */
@@ -742,7 +744,7 @@ class MusicScreen(
             placeholder(row.browsable)
             when {
                 d.iconBitmap != null -> cover(android.graphics.drawable.BitmapDrawable(resources, d.iconBitmap), icon = false)
-                uri != null -> ArtLoader.load(context, uri, dp(ROW_ART_DP), { wanted == uri }) { image ->
+                uri != null -> ArtLoader.load(context, uri, dp(ROW_ART_DP), { wanted == uri }, app) { image ->
                     if (wanted == uri && image != null) cover(image, ArtLoader.isIcon(uri))
                 }
             }
@@ -793,7 +795,7 @@ class MusicScreen(
             art.foreground = null
             when {
                 bitmap != null -> art.setImageBitmap(bitmap)
-                uri != null -> ArtLoader.load(context, uri, dp(320), { shownArt == uri }) { if (shownArt == uri) art.setImageDrawable(it) }
+                uri != null -> ArtLoader.load(context, uri, dp(320), { shownArt == uri }, app) { if (shownArt == uri) art.setImageDrawable(it) }
                 else -> with(Icons) { art.setIcon(glyph, dp(56), theme.muted) }
             }
         }

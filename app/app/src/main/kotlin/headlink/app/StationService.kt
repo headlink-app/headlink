@@ -25,7 +25,10 @@ import androidx.media3.common.Metadata
 import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
+import androidx.media3.datasource.DataSource
+import androidx.media3.datasource.DataSpec
 import androidx.media3.datasource.DefaultHttpDataSource
+import androidx.media3.datasource.TransferListener
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
 import androidx.media3.extractor.metadata.icy.IcyInfo
@@ -74,8 +77,19 @@ abstract class StationService(private val stations: StationList, private val app
         }
     }, handler).build()
 
+    /** Audio, video y listas HLS que bajan ([DataUsage]). */
+    private val meter = object : TransferListener {
+        override fun onTransferInitializing(source: DataSource, dataSpec: DataSpec, isNetwork: Boolean) {}
+        override fun onTransferStart(source: DataSource, dataSpec: DataSpec, isNetwork: Boolean) {}
+        override fun onBytesTransferred(source: DataSource, dataSpec: DataSpec, isNetwork: Boolean, bytesTransferred: Int) {
+            if (isNetwork) DataUsage.add(this@StationService, app, bytesTransferred.toLong())
+        }
+        override fun onTransferEnd(source: DataSource, dataSpec: DataSpec, isNetwork: Boolean) {}
+    }
+
     protected val player: ExoPlayer by lazy {
         val http = DefaultHttpDataSource.Factory().setUserAgent("Headlink") // sin el modelo del teléfono
+            .setTransferListener(meter)
         ExoPlayer.Builder(this).setMediaSourceFactory(DefaultMediaSourceFactory(http)).build().apply {
             setAudioAttributes(androidx.media3.common.AudioAttributes.Builder().setUsage(C.USAGE_MEDIA).setContentType(C.AUDIO_CONTENT_TYPE_MUSIC).build(), false)
             setWakeMode(C.WAKE_MODE_LOCAL)
@@ -363,7 +377,7 @@ abstract class StationService(private val stations: StationList, private val app
 
     private fun loadArt() {
         val s = station ?: return
-        ArtLoader.load(this, Uri.parse(s.logo ?: return), ART_PX, { station === s }) { image ->
+        ArtLoader.load(this, Uri.parse(s.logo ?: return), ART_PX, { station === s }, app) { image ->
             if (station === s && image is BitmapDrawable) { art = image.bitmap; publish() }
         }
     }

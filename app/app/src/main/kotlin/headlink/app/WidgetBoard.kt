@@ -294,6 +294,7 @@ class WidgetBoard(
         Kind.NOTIFICATIONS -> R.string.car_widget_notifications
         Kind.PLACES -> R.string.car_widget_places
         Kind.CONTACTS -> R.string.car_widget_contacts
+        Kind.MAP -> R.string.headapp_map
         Kind.HEADAPPS -> error("es marca: no se traduce")
     })
 
@@ -305,6 +306,7 @@ class WidgetBoard(
         Kind.PLACES -> R.drawable.ic_home
         Kind.CONTACTS -> R.drawable.ic_star
         Kind.HEADAPPS -> R.drawable.ic_headapps
+        Kind.MAP -> R.drawable.ic_map
     }
 
     // ---- Barra de edición y catálogo ----

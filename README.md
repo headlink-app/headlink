@@ -33,6 +33,8 @@ Spotify, anything you have installed. It works over **USB or Wi‑Fi**, while yo
     (Spotify and the official YouTube Music don't; those open as native apps).
   - **Radio**: live stations by country, tested every day.
   - **TV**: free channels by country, only those we can trace to the channel itself, tested every day.
+  - **Map** (new): follows the car in your theme's colors, with the street you are on, an approximate street number where
+    the map has them, one-way arrows, gas stations and parking. Maps or Waze still give the route.
 - **A home screen you arrange**: music, voice, notifications, shortcuts, next calendar event, favorite contacts and
   Headapps as widgets. Press and hold to move, resize, add or remove them. Themes included.
 - **One bar everywhere**: your apps, voice and Home on the left, on the right or at the bottom. Drag it to where you

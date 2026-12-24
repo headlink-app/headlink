@@ -39,6 +39,10 @@ enum class HeadApp(id: String, val label: Int, val about: Int, val glyph: Int) {
         override fun settings() = listOf(TvPanel.setting)
         override fun last(context: Context) = TvChannels.last(context)?.name
         override fun resume(context: Context) = StationService.resume(context, TvService::class.java, TvChannels)
+    },
+    MAP("map", R.string.headapp_map, R.string.phone_headapp_map_about, R.drawable.ic_map) {
+        override fun create(context: Context, host: HeadAppView.Host) = MapPanel(context, host)
+        override fun settings() = listOf(MapPanel.setting)
     };
 
     val pkg = "${HeadApps.PREFIX}$id"
@@ -79,6 +83,8 @@ abstract class HeadAppView(context: Context, protected val host: Host) : FrameLa
         val listen: (HeadApp) -> Unit,
         /** Abrir una app del teléfono en el auto. */
         val openApp: (pkg: String) -> Unit,
+        /** Ir a un destino con Maps o Waze: `nav:home`, `nav:work` o `navto:<dirección>\n<nombre>`. */
+        val navigate: (mode: String) -> Unit,
         /** Buscar en una app del teléfono, abriéndola en el auto; con `play`, reproduce el primer resultado. */
         val searchInApp: (pkg: String, query: String, play: Boolean) -> Unit,
         /** `null` = sin botón de cerrar (en la pantalla partida se cierra como cualquier app). */

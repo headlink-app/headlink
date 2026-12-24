@@ -322,6 +322,7 @@ class HomeView(
                 WidgetGrid.Kind.MUSIC to mediaView, WidgetGrid.Kind.PLACES to shortcutsView, WidgetGrid.Kind.VOICE to stage,
                 WidgetGrid.Kind.EVENT to eventView, WidgetGrid.Kind.NOTIFICATIONS to sideView,
                 WidgetGrid.Kind.CONTACTS to contactsView, WidgetGrid.Kind.HEADAPPS to headAppsView,
+                WidgetGrid.Kind.MAP to MapWidget(context, theme) { if (HeadApps.enabled(context, HeadApp.MAP)) onMode("bar:${HeadApp.MAP.component}") },
             ),
             adapt = ::adaptWidget,
             toast = ::showToast,
@@ -544,6 +545,7 @@ class HomeView(
             framed = false,
             listen = { onMode("voice:${it.pkg}") },
             openApp = { pkg -> launchable(pkg)?.let { closeHeadApp(); onMode("app:$it") } },
+            navigate = { onMode(it) },
             searchInApp = { pkg, query, play -> closeHeadApp(); onMode("search:$pkg\n${if (play) 1 else 0}\n$query") },
             close = { closeHeadApp() },
             cover = { view, leave -> cover(view, leave) },
@@ -1042,6 +1044,7 @@ class HomeView(
         WidgetGrid.Kind.EVENT -> { eventSize = w to h; shownEvents = null; refreshEvent() }
         WidgetGrid.Kind.CONTACTS -> { contactsSize = w to h; shownFavorites = null; refreshContacts() }
         WidgetGrid.Kind.HEADAPPS -> { headAppsSize = w to h; shownHeadApps = null; refreshHeadApps() }
+        WidgetGrid.Kind.MAP -> Unit // se adapta solo
     }
 
     /** Micrófono: grande y fácil de tocar; con alto, «Toca y habla» y, con más lugar, los ejemplos. */

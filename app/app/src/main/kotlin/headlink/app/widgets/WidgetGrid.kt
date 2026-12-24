@@ -34,7 +34,9 @@ object WidgetGrid {
         /** Contactos favoritos: no está en el diseño por defecto, se suma con «Agregar». */
         CONTACTS("contacts", sizes(1 to 1, 1 to 2, 1 to 3, 1 to 4, 2 to 1, 2 to 2, 2 to 3, 3 to 1, 3 to 2, 4 to 1, 4 to 2, 5 to 1, 5 to 2), initial = Size(2, 1)),
         /** Headapps a un toque: en el diseño por defecto solo donde no achica demasiado a los demás. */
-        HEADAPPS("headapps", sizes(1 to 1, 1 to 2, 1 to 3, 2 to 1, 2 to 2, 2 to 3, 3 to 1, 3 to 2, 4 to 1, 5 to 1), initial = Size(2, 1));
+        HEADAPPS("headapps", sizes(1 to 1, 1 to 2, 1 to 3, 2 to 1, 2 to 2, 2 to 3, 3 to 1, 3 to 2, 4 to 1, 5 to 1), initial = Size(2, 1)),
+        /** El mapa que sigue al auto: tampoco está en el diseño por defecto. */
+        MAP("map", sizes(1 to 1, 1 to 2, 1 to 3, 1 to 4, 2 to 1, 2 to 2, 2 to 3, 2 to 4, 2 to 5, 3 to 1, 3 to 2, 3 to 3, 3 to 4, 3 to 5, 4 to 2, 4 to 3, 4 to 4, 4 to 5, 5 to 2, 5 to 3, 5 to 4, 5 to 5), initial = Size(2, 2));
 
         companion object {
             fun of(key: String): Kind? = entries.firstOrNull { it.key == key }

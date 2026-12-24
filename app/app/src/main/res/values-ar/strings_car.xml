@@ -188,4 +188,22 @@
     <string name="tv_genre_kids">أطفال وعائلة</string>
     <string name="tv_genre_culture">ثقافة</string>
     <string name="tv_genre_religious">دينية</string>
+    <string name="headapp_map">الخريطة</string>
+    <string name="car_map_kmh">كم/س</string>
+    <string name="car_map_m">%1$s م</string>
+    <string name="car_map_km">%1$s كم</string>
+    <string name="car_map_fuel">محطات الوقود</string>
+    <string name="car_map_fuel_one">محطة وقود</string>
+    <string name="car_map_parking">مواقف السيارات</string>
+    <string name="car_map_parking_one">موقف سيارات</string>
+    <string name="car_map_event">الموعد التالي</string>
+    <string name="car_map_places">الوجهات</string>
+    <string name="car_map_none_near">لا يوجد شيء قريب على الخريطة</string>
+    <string name="car_map_searching">جارٍ تحديد موقعك…</string>
+    <string name="car_map_no_permission">اسمح بالوصول إلى الموقع من الهاتف: Headapps ← الخريطة</string>
+    <string name="car_map_center">العودة إلى السيارة</string>
+    <string name="car_map_north">الشمال للأعلى</string>
+    <string name="car_map_heading">اتباع اتجاه السير</string>
+    <string name="car_map_zoom_in">تكبير</string>
+    <string name="car_map_zoom_out">تصغير</string>
 </resources>

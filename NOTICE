@@ -7,6 +7,13 @@ https://github.com/google/material-design-icons
 This product includes AndroidX Media and Media3 by The Android Open Source Project (Apache License 2.0):
 https://github.com/androidx/media
 
+This product includes MapLibre Native (BSD 2-Clause License, see app/licenses/MapLibre-LICENSE.txt):
+https://github.com/maplibre/maplibre-native
+
+The map uses tiles served by OpenFreeMap, with data © OpenStreetMap contributors (Open Database License) and the
+OpenMapTiles schema (CC-BY 4.0): https://openfreemap.org · https://www.openstreetmap.org/copyright ·
+https://openmaptiles.org
+
 The lists of radio stations and TV channels are built from Radio Browser (public domain), iptv-org (public domain) and
 Wikidata (CC0): https://www.radio-browser.info · https://github.com/iptv-org · https://www.wikidata.org
 

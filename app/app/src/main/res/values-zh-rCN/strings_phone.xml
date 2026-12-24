@@ -278,6 +278,13 @@
     <string name="phone_home_dock_bottom">底部</string>
     <string name="phone_headapps_intro">Headlink 自带的车用应用：可全屏使用，也可与地图并排。关闭后不会在车上显示。</string>
     <string name="phone_headapps_none">全部已关闭</string>
+    <string name="phone_usage_title">移动数据用量</string>
+    <string name="phone_usage_intro">电视、电台和地图通过移动数据下载的流量，不含 Wi-Fi，仅保存在本手机上。不含音乐：由您的音乐应用下载。</string>
+    <string name="phone_usage_total">总计</string>
+    <string name="phone_usage_since">自 %1$s 起</string>
+    <string name="phone_usage_reset">重置</string>
+    <string name="phone_usage_reset_title">重置统计？</string>
+    <string name="phone_usage_reset_message">所有计数归零，并从现在开始重新统计。</string>
     <string name="phone_headapp_music_about">音乐应用的封面、播放列表、队列和语音搜索</string>
     <string name="phone_music_app">控制的应用</string>
     <string name="phone_music_app_ask">有多个应用时在车上询问</string>
@@ -309,4 +316,8 @@
     <string name="phone_safe_confirm_title">关闭安全驾驶？</string>
     <string name="phone_safe_confirm_message">行车时也会显示视频。驾驶时观看视频非常危险，在许多国家/地区属违法行为：仅供乘客观看，责任自负。</string>
     <string name="phone_safe_confirm_yes">关闭</string>
+    <string name="phone_headapp_map_about">显示您的位置、下一个转弯以及附近的加油站和停车场。导航仍由 Maps 或 Waze 提供。会消耗移动数据</string>
+    <string name="phone_map_location">位置</string>
+    <string name="phone_map_location_on">已允许：仅在显示地图时使用</string>
+    <string name="phone_map_location_off">未允许：点按以允许</string>
 </resources>

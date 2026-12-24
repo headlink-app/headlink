@@ -104,6 +104,10 @@
             android:exported="false"
             android:label="Headapps" />
         <activity
+            android:name=".DataUsageActivity"
+            android:exported="false"
+            android:label="@string/phone_usage_title" />
+        <activity
             android:name=".CarNetworkActivity"
             android:exported="false"
             android:label="@string/phone_net_title"

@@ -23,6 +23,7 @@ Significant design decisions are recorded here, one file per decision. Numbers a
 | [0019](0019-safe-driving.md) | Safe driving: one setting for the whole app | accepted |
 | [0020](0020-one-bar-three-places.md) | One bar, in three places | accepted |
 | [0021](0021-car-or-phone-hands-free.md) | Hands-free through the car or the phone | accepted |
+| [0022](0022-map.md) | Map Headapp: a co-pilot, not another navigator | accepted |
 
 ## Template
 

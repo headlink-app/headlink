@@ -22,7 +22,7 @@
 
 <main id="main" class="page">
   <h1>Privacy policy</h1>
-  <p class="updated">Effective December 22, 2026.</p>
+  <p class="updated">Effective December 24, 2026.</p>
 
   <p>Headlink is an open-source Android app that shows a car dashboard and your phone's apps on a CarbitLink /
     EasyConn head unit. It has no servers, no accounts, no ads, no analytics and no crash reporting. <strong>The
@@ -51,8 +51,9 @@
     <li><strong>Nearby devices and location</strong>: Android requires these to create or find the Wi‑Fi network for the
       car. Headlink also uses location for <strong>Safe driving</strong>: while the car is connected, it reads the speed
       reported by the phone's GPS (and the vibration measured by its motion sensor when there is no GPS) to tell whether
-      the car is moving, and hides video if it is. It does not use, save or send where you are. The technical log may
-      note the speed at the moment the car stops or starts moving. You can turn Safe driving off in the app.</li>
+      the car is moving, and hides video if it is. Safe driving does not use, save or send where you are. The technical
+      log may note the speed at the moment the car stops or starts moving. You can turn Safe driving off in the app.
+      The <strong>Map</strong> does use where you are, only while it is on the car's screen: see <a href="#map">Map</a>.</li>
     <li><strong>Camera</strong> (optional): to scan the QR code of a head unit that creates its own Wi‑Fi network. The
       image is read on the phone and is not saved.</li>
     <li><strong>Bluetooth</strong> (optional): to start by itself when your phone connects to the car you chose.</li>
@@ -84,7 +85,21 @@
   <p>When you use Radio or TV, the app downloads the list of stations or channels of the country you choose from this
     website, at most once a day. The country is suggested from your phone line or language, not from your location.
     Audio, video and logos come directly from each station or channel and its providers, which see your IP address and
-    have their own policies. Your favorites and the last station and channel you played are saved only on your phone, and its technical log may name them.</p>
+    have their own policies. Your favorites and the last station and channel you played are saved only on your phone, and its technical log may name them.
+    The app also counts how much mobile data these features and the Map download, to show it to you under <strong>Mobile data used</strong>; the
+    count stays on your phone and you can reset it.</p>
+
+  <h2 id="map">Map</h2>
+  <p>While the Map (the Headapp or its widget) is on the car's screen, the app reads your position from the phone's location
+    service to draw the car and to show the street and an approximate street number. Your exact position is not sent to
+    anyone or written to the technical log, and Headlink keeps no history of it.</p>
+  <p>To draw the map, the app downloads the pieces around you, or around where you move the map, from
+    <a href="https://openfreemap.org">OpenFreeMap</a>. So OpenFreeMap and its hosting providers can see your IP address,
+    which areas (about 2.4&nbsp;km wide or less) you look at, and technical details such as the app's and Android's
+    version; they have their own policies. The pieces already downloaded are kept in the app's storage on your phone so they
+    are not downloaded again: they show which areas were viewed, and are deleted when you uninstall the app or clear its data.
+    If you tap a destination, it opens in Maps or Waze. If you don't open the Map and don't add its widget, nothing is
+    downloaded.</p>
 
   <h2>Reports you choose to share</h2>
   <p>The app can prepare a compatibility report or let you share its log, to help support other head units. Nothing

@@ -280,6 +280,13 @@
     <string name="phone_home_dock_bottom">Abajo</string>
     <string name="phone_headapps_intro">Apps propias de Headlink, hechas para el auto: úsalas a pantalla completa o junto a Maps. Las que desactives no aparecen en el auto.</string>
     <string name="phone_headapps_none">Ninguna activada</string>
+    <string name="phone_usage_title">Datos móviles usados</string>
+    <string name="phone_usage_intro">Lo que bajaron TV, Radio y Mapa con datos móviles. El Wi-Fi no se cuenta. Se guarda solo en este teléfono. Música no se incluye: la baja tu app de música.</string>
+    <string name="phone_usage_total">Total</string>
+    <string name="phone_usage_since">Desde el %1$s</string>
+    <string name="phone_usage_reset">Restablecer</string>
+    <string name="phone_usage_reset_title">¿Restablecer el conteo?</string>
+    <string name="phone_usage_reset_message">Todos los contadores vuelven a cero y se cuenta desde ahora.</string>
     <string name="phone_headapp_music_about">Carátulas, playlists, cola y búsqueda por voz de tu app de música</string>
     <string name="phone_music_app">App que controla</string>
     <string name="phone_music_app_ask">Pregunta en el auto si hay varias</string>
@@ -311,4 +318,8 @@
     <string name="phone_safe_confirm_title">¿Apagar la conducción segura?</string>
     <string name="phone_safe_confirm_message">El video se verá también con el auto en marcha. Mirar video al conducir es peligroso y está prohibido en muchos países: es solo para los pasajeros, y bajo tu responsabilidad.</string>
     <string name="phone_safe_confirm_yes">Apagar</string>
+    <string name="phone_headapp_map_about">Dónde estás, el próximo giro, y grifos y cocheras cercanos. La guía la siguen dando Maps o Waze. Usa datos móviles</string>
+    <string name="phone_map_location">Ubicación</string>
+    <string name="phone_map_location_on">Permitida: solo se usa con el mapa a la vista</string>
+    <string name="phone_map_location_off">Sin permiso: toca para permitirla</string>
 </resources>

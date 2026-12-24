@@ -12,6 +12,8 @@
   list only includes streams with evidence that the channel itself publishes them
   ([ADR 0018](adr/0018-tv.md)). If you own a station or channel and want it corrected or removed,
   [open an issue](https://github.com/headlink-app/headlink/issues).
+- **Map.** Map data © OpenStreetMap contributors (ODbL), served by OpenFreeMap with the OpenMapTiles schema. It can be
+  wrong or out of date: street signs always win.
 - **Not affiliated.** Headlink is not affiliated with, endorsed by or sponsored by Carbit, EasyConn, Jetour, Google,
   Apple, Samsung or any other company mentioned. CarbitLink, EasyConn, Jetour, Android, Android Auto, CarPlay and all
   other trademarks belong to their respective owners and are used only to describe compatibility.

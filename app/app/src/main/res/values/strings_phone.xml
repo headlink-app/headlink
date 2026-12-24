@@ -280,6 +280,13 @@
     <string name="phone_home_dock_bottom">At the bottom</string>
     <string name="phone_headapps_intro">Headlink\'s own apps, made for the car: use them full screen or next to Maps. The ones you turn off don\'t show up in the car.</string>
     <string name="phone_headapps_none">None turned on</string>
+    <string name="phone_usage_title">Mobile data used</string>
+    <string name="phone_usage_intro">What TV, Radio and Map have downloaded over mobile data. Wi-Fi doesn\'t count. Kept only on this phone. Music isn\'t included: your music app downloads it.</string>
+    <string name="phone_usage_total">Total</string>
+    <string name="phone_usage_since">Since %1$s</string>
+    <string name="phone_usage_reset">Reset</string>
+    <string name="phone_usage_reset_title">Reset the count?</string>
+    <string name="phone_usage_reset_message">All counters go back to zero and counting starts from now.</string>
     <string name="phone_headapp_music_about">Covers, playlists, queue and voice search for your music app</string>
     <string name="phone_music_app">App it controls</string>
     <string name="phone_music_app_ask">Asks in the car if there are several</string>
@@ -311,4 +318,8 @@
     <string name="phone_safe_confirm_title">Turn off safe driving?</string>
     <string name="phone_safe_confirm_message">Video will also show while the car is moving. Watching video while driving is dangerous and illegal in many countries: it is only for passengers, and you are responsible.</string>
     <string name="phone_safe_confirm_yes">Turn off</string>
+    <string name="phone_headapp_map_about">Where you are, the next turn and nearby gas stations and parking. Maps or Waze still guide you. Uses mobile data</string>
+    <string name="phone_map_location">Location</string>
+    <string name="phone_map_location_on">Allowed: only used while the map is on screen</string>
+    <string name="phone_map_location_off">Not allowed: tap to allow it</string>
 </resources>

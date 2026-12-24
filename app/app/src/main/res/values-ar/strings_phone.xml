@@ -288,6 +288,13 @@
     <string name="phone_home_dock_bottom">في الأسفل</string>
     <string name="phone_headapps_intro">تطبيقات Headlink الخاصة المصممة للسيارة: استخدمها بملء الشاشة أو بجانب الخرائط. ما توقفه لا يظهر في السيارة.</string>
     <string name="phone_headapps_none">لا شيء مفعّل</string>
+    <string name="phone_usage_title">بيانات الهاتف المستخدمة</string>
+    <string name="phone_usage_intro">ما نزّله التلفاز والراديو والخريطة عبر بيانات الهاتف. لا تُحسب شبكة Wi-Fi. يُحفظ على هذا الهاتف فقط. الموسيقى غير مشمولة لأن تطبيق الموسيقى هو من ينزّلها.</string>
+    <string name="phone_usage_total">الإجمالي</string>
+    <string name="phone_usage_since">منذ %1$s</string>
+    <string name="phone_usage_reset">إعادة ضبط</string>
+    <string name="phone_usage_reset_title">إعادة ضبط العدّاد؟</string>
+    <string name="phone_usage_reset_message">تعود كل العدّادات إلى الصفر ويبدأ العدّ من الآن.</string>
     <string name="phone_headapp_music_about">الأغلفة وقوائم التشغيل وقائمة الانتظار والبحث الصوتي لتطبيق الموسيقى لديك</string>
     <string name="phone_music_app">التطبيق الذي تتحكم به</string>
     <string name="phone_music_app_ask">تسأل في السيارة إذا وُجد أكثر من تطبيق</string>
@@ -319,4 +326,8 @@
     <string name="phone_safe_confirm_title">إيقاف القيادة الآمنة؟</string>
     <string name="phone_safe_confirm_message">سيظهر الفيديو أيضًا أثناء سير السيارة. مشاهدة الفيديو أثناء القيادة خطرة وممنوعة في بلدان كثيرة: هذا للركاب فقط وعلى مسؤوليتك.</string>
     <string name="phone_safe_confirm_yes">إيقاف</string>
+    <string name="phone_headapp_map_about">موقعك والمنعطف التالي ومحطات الوقود والمواقف القريبة. يبقى الإرشاد من Maps أو Waze. تستهلك بيانات الجوال</string>
+    <string name="phone_map_location">الموقع</string>
+    <string name="phone_map_location_on">مسموح: يُستخدم فقط أثناء عرض الخريطة</string>
+    <string name="phone_map_location_off">غير مسموح: اضغط للسماح</string>
 </resources>

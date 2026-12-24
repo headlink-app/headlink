@@ -17,7 +17,7 @@ class Station(val id: String, val name: String, val url: String, val logo: Strin
 }
 
 /** Emisoras de la Headapp «Radio» (ADR 0016), que arma `tools/radio/build.py`. */
-object RadioStations : StationList("radio", "Radio", BuildConfig.RADIO_URL, setOf("radio", "la", "el", "emisora", "estacion", "fm", "am")) {
+object RadioStations : StationList("radio", "Radio", HeadApp.RADIO, BuildConfig.RADIO_URL, setOf("radio", "la", "el", "emisora", "estacion", "fm", "am")) {
     override val genres = linkedMapOf(
         "news" to R.string.radio_genre_news, "talk" to R.string.radio_genre_talk, "sports" to R.string.radio_genre_sports,
         "hits" to R.string.radio_genre_hits, "pop" to R.string.radio_genre_pop, "rock" to R.string.radio_genre_rock,
@@ -28,7 +28,7 @@ object RadioStations : StationList("radio", "Radio", BuildConfig.RADIO_URL, setO
 }
 
 /** Canales de la Headapp «TV» (ADR 0018), que arma `tools/tv/build.py`. */
-object TvChannels : StationList("tv", "TV", BuildConfig.TV_URL, setOf("canal", "tv", "tele", "television", "la", "el", "de", "en", "vivo")) {
+object TvChannels : StationList("tv", "TV", HeadApp.TV, BuildConfig.TV_URL, setOf("canal", "tv", "tele", "television", "la", "el", "de", "en", "vivo")) {
     override val genres = linkedMapOf(
         "general" to R.string.tv_genre_general, "news" to R.string.radio_genre_news, "public" to R.string.tv_genre_public,
         "sports" to R.string.radio_genre_sports, "movies" to R.string.tv_genre_movies, "entertainment" to R.string.tv_genre_entertainment,
@@ -46,6 +46,7 @@ abstract class StationList(
     private val key: String,
     /** Para el registro. */
     val tag: String,
+    private val app: HeadApp,
     private val url: String,
     /** Palabras que no cuentan al buscar por voz. */
     private val filler: Set<String>,
@@ -163,15 +164,15 @@ abstract class StationList(
 
     /** Lo guardado si es de hoy; si no, lo baja, y si no se puede, lo guardado aunque sea viejo. */
     private fun fetch(context: Context, name: String, onDone: (JSONObject?) -> Unit) {
-        val app = context.applicationContext
+        val base = context.applicationContext
         val main = android.os.Handler(android.os.Looper.getMainLooper())
         thread(name = "$key-list", isDaemon = true) {
-            val file = File(app.filesDir, "$key/$name.json")
+            val file = File(base.filesDir, "$key/$name.json")
             val age = System.currentTimeMillis() - file.lastModified()
             fun read() = runCatching { JSONObject(file.readText()) }.getOrNull()
             val fresh = if (age in 0 until DAY_MS) read() else null
             val json = fresh ?: runCatching {
-                val text = download("$url$name.json")
+                val text = download(base, "$url$name.json")
                 JSONObject(text).also { file.parentFile?.mkdirs(); file.writeText(text) }
             }.onSuccess { SessionLog.log("$tag: lista $name actualizada (${it.optString("updated")})") }
                 .onFailure { SessionLog.log("$tag: no se pudo bajar la lista $name (${it.javaClass.simpleName})") }.getOrNull() ?: read()
@@ -179,11 +180,11 @@ abstract class StationList(
         }
     }
 
-    private fun download(url: String): String = URL(url).openConnection().run {
+    private fun download(context: Context, url: String): String = URL(url).openConnection().run {
         connectTimeout = TIMEOUT_MS
         readTimeout = TIMEOUT_MS
         setRequestProperty("User-Agent", "Headlink") // sin el modelo del teléfono
-        getInputStream().use { it.readBytes() }.also { require(it.size < MAX_BYTES) }.toString(Charsets.UTF_8)
+        DataUsage.read(context, this@StationList.app, this).also { require(it.size < MAX_BYTES) }.toString(Charsets.UTF_8)
     }
 
     private fun prefs(context: Context) = context.getSharedPreferences(key, Context.MODE_PRIVATE)

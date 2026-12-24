@@ -184,4 +184,22 @@
     <string name="tv_genre_kids">Kids and family</string>
     <string name="tv_genre_culture">Culture</string>
     <string name="tv_genre_religious">Religious</string>
+    <string name="headapp_map">Map</string>
+    <string name="car_map_kmh">km/h</string>
+    <string name="car_map_m">%1$s m</string>
+    <string name="car_map_km">%1$s km</string>
+    <string name="car_map_fuel">Gas stations</string>
+    <string name="car_map_fuel_one">Gas station</string>
+    <string name="car_map_parking">Parking</string>
+    <string name="car_map_parking_one">Parking lot</string>
+    <string name="car_map_event">Next event</string>
+    <string name="car_map_places">Destinations</string>
+    <string name="car_map_none_near">None nearby on the map</string>
+    <string name="car_map_searching">Finding your location…</string>
+    <string name="car_map_no_permission">Allow location on the phone: Headapps → Map</string>
+    <string name="car_map_center">Back to the car</string>
+    <string name="car_map_north">North up</string>
+    <string name="car_map_heading">Follow the direction of travel</string>
+    <string name="car_map_zoom_in">Zoom in</string>
+    <string name="car_map_zoom_out">Zoom out</string>
 </resources>
