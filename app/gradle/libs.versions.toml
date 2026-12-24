@@ -2,7 +2,7 @@
 kotlin = "2.5.0"
 agp = "9.5.3"
 shizuku = "13.1.5"
-zxing = "3.5.4"
+zxing = "3.6.0"
 androidx-media = "1.7.1"
 media3 = "1.11.2"
 maplibre = "13.8.1"
