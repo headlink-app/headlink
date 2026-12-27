@@ -80,6 +80,16 @@ class AdbDaemonTest {
 
     private fun carReceive(): AdbMessage = checkNotNull(AdbMessage.read(carIn)) { "EOF inesperado" }
 
+    /**
+     * La confirmación (`OKAY`) de lo escrito y el mensaje `command`, que devuelve. Salen de hilos distintos: si el servicio
+     * responde muy rápido, la confirmación llega después.
+     */
+    private fun carReceiveWithAck(command: Int): AdbMessage {
+        val both = listOf(carReceive(), carReceive())
+        assertEquals(setOf(AdbMessage.A_OKAY, command), both.map { it.command }.toSet())
+        return both.first { it.command == command }
+    }
+
     private fun connect(version: Int = AdbMessage.VERSION_SKIP_CHECKSUM, maxData: Int = 256 * 1024): AdbMessage {
         carSend(AdbMessage(AdbMessage.A_CNXN, version, maxData, "host::CAR-UUID-1\u0000".toByteArray()))
         return carReceive()
@@ -116,11 +126,8 @@ class AdbDaemonTest {
         val localId = okay.arg0
 
         carSend(AdbMessage(AdbMessage.A_WRTE, 7, localId, "hola".toByteArray()))
-        // El daemon confirma la escritura y luego reenvía el eco del servicio.
-        val ack = carReceive()
-        assertEquals(AdbMessage.A_OKAY, ack.command)
-        val echo = carReceive()
-        assertEquals(AdbMessage.A_WRTE, echo.command)
+        // El daemon confirma la escritura y reenvía el eco del servicio.
+        val echo = carReceiveWithAck(AdbMessage.A_WRTE)
         assertEquals(localId, echo.arg0)
         assertEquals(7, echo.arg1)
         assertContentEquals("hola".toByteArray(), echo.payload)
@@ -150,9 +157,7 @@ class AdbDaemonTest {
         connect()
         val localId = open(remoteId = 3, service = "tcp:${echoServer.localPort}").arg0
         carSend(AdbMessage(AdbMessage.A_WRTE, 3, localId, "bye".toByteArray()))
-        assertEquals(AdbMessage.A_OKAY, carReceive().command)
-        val close = carReceive()
-        assertEquals(AdbMessage.A_CLSE, close.command)
+        val close = carReceiveWithAck(AdbMessage.A_CLSE)
         assertEquals(localId, close.arg0)
         assertEquals(3, close.arg1)
     }

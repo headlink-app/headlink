@@ -209,14 +209,15 @@ class CarBar(
         refresh()
     }
 
-    /** Sin Shizuku solo se abren las Headapps, que dibuja Headlink; el «Más» pasa a explicar por qué (`""` = con Shizuku). */
+    /**
+     * Sin Shizuku solo se abren las Headapps, que dibuja Headlink; el «Más» pasa a explicar por qué (`""` = con Shizuku),
+     * y si alguna no entra en la barra, también las lista.
+     */
     fun setBasic(text: String) {
         if (text == basic) return
         basic = text
         if (text.isNotEmpty()) closeMore()
-        val advanced = text.isEmpty()
-        moreButton.visibility = if (advanced) VISIBLE else GONE
-        basicButton.visibility = if (advanced) GONE else VISIBLE
+        shownApps = null
         basicButton.contentDescription = text
         refresh()
     }
@@ -252,6 +253,9 @@ class CarBar(
                 appButton(item)?.let { apps.addView(it, if (i > 0) spaced(BTN_DP) else square(BTN_DP)) }
             }
         }
+        val more = basic.isEmpty() || overflow().isNotEmpty()
+        moreButton.visibility = if (more) VISIBLE else GONE
+        basicButton.visibility = if (more) GONE else VISIBLE
         mark()
     }
 
@@ -281,9 +285,7 @@ class CarBar(
      * lo están, así las fijadas no se mueven.
      */
     private fun barApps(): List<DockApps.Item> {
-        if (basic.isNotEmpty()) return HeadApps.enabled(context).sortedByDescending { it == HeadApp.MAP } // sin Shizuku no hay otro mapa en el auto
-            .take(fit).map { DockApps.Item(it.pkg, pinned = true) }
-        val all = DockApps.items(context).filter { launcher(it.pkg) != null }
+        val all = allApps()
         val base = all.take(fit).toMutableList()
         for (pkg in onScreen + kept) if (base.none { it.pkg == pkg } && launcher(pkg) != null) {
             val item = all.firstOrNull { it.pkg == pkg } ?: DockApps.Item(pkg, pinned = false)
@@ -293,10 +295,15 @@ class CarBar(
         return base
     }
 
+    /** Las de la barra, entren o no; sin Shizuku, solo las Headapps (con el Mapa primero: no hay otro en el auto). */
+    private fun allApps(): List<DockApps.Item> =
+        if (basic.isNotEmpty()) HeadApps.enabled(context).sortedByDescending { it == HeadApp.MAP }.map { DockApps.Item(it.pkg, pinned = true) }
+        else DockApps.items(context).filter { launcher(it.pkg) != null }
+
     /** Las apps que no entraron (para el «Más»). */
     private fun overflow(): List<DockApps.Item> {
         val shown = shownApps.orEmpty().map { it.pkg }.toSet()
-        return DockApps.items(context).filter { it.pkg !in shown && launcher(it.pkg) != null }
+        return allApps().filter { it.pkg !in shown }
     }
 
     private fun appButton(item: DockApps.Item): View? {
@@ -308,7 +315,7 @@ class CarBar(
             contentDescription = HeadApps.label(context, pkg)
             // Raya del lado de las apps: llena = en pantalla, tenue = abierta detrás del inicio.
             addView(View(context).apply {
-                background = GradientDrawable().apply { setColor(theme.dockIcon); cornerRadius = dp(2).toFloat() }
+                background = GradientDrawable().apply { setColor(theme.barMarkKept); cornerRadius = dp(2).toFloat() }
                 if (inRow) scaleX = 0f else scaleY = 0f
             }, if (inRow) LayoutParams(dp(28), dp(4), Gravity.CENTER_HORIZONTAL or Gravity.TOP).apply { topMargin = -dp((ROW_DP - BTN_DP) / 2 - 1) }
             else LayoutParams(dp(4), dp(28), Gravity.CENTER_VERTICAL or if (onRight) Gravity.LEFT else Gravity.RIGHT).apply {
@@ -346,7 +353,11 @@ class CarBar(
             val target = if (pkg in onScreen || pkg in kept) 1f else 0f
             val alpha = if (pkg in onScreen) 1f else KEPT_ALPHA
             if (m.alpha != alpha) m.alpha = alpha
-            val color = if (pkg == active) theme.accent else theme.dockIcon
+            val color = when {
+                pkg !in onScreen -> theme.barMarkKept
+                active == null || pkg == active -> theme.barMark
+                else -> theme.barMarkQuiet
+            }
             if (m.tag != color) {
                 m.tag = color
                 (m.background as? GradientDrawable)?.setColor(color)
@@ -454,22 +465,16 @@ class CarBar(
             }
             appsCol.addView(moreRow(icon, label, theme.fg) { listener.onApp(item.pkg, component) }, rowParams())
         }
-        buildList {
+        if (basic.isNotEmpty()) actionsCol.addView(moreRow(actionIcon(R.drawable.ic_info), context.tr(R.string.car_basic_mode), theme.fg) { listener.onHint(basic) }, rowParams())
+        else buildList {
             add(Triple(R.drawable.ic_apps, R.string.car_all_apps, Action.ALL_APPS))
             // Con la barra no hace falta: tocar otra app ya parte la pantalla. Con la bolita (riel del inicio), sí.
             if (!AppMenu.rail(context)) add(Triple(R.drawable.ic_split, R.string.car_split, Action.SPLIT))
             add(Triple(R.drawable.ic_mirror, R.string.car_mirror, Action.MIRROR))
             add(Triple(R.drawable.ic_close_all, R.string.car_close_apps, Action.CLOSE_APPS))
         }.forEach { (icon, label, action) ->
-            val iconView = ImageView(context).apply {
-                setImageResource(icon)
-                setColorFilter(theme.dockIcon)
-                scaleType = ImageView.ScaleType.CENTER_INSIDE
-                background = GradientDrawable().apply { setColor(theme.menuButton); cornerRadius = dp(12).toFloat() * theme.cornerScale }
-                val p = dp(9); setPadding(p, p, p, p)
-            }
             val danger = action == Action.CLOSE_APPS
-            actionsCol.addView(moreRow(iconView, context.tr(label), if (!danger) theme.fg else if (Color.luminance(theme.menu) > 0.2f) DANGER_ON_LIGHT else DANGER) {
+            actionsCol.addView(moreRow(actionIcon(icon), context.tr(label), if (!danger) theme.fg else if (Color.luminance(theme.menu) > 0.2f) DANGER_ON_LIGHT else DANGER) {
                 if (danger) confirmCloseApps() else listener.onAction(action)
             }, rowParams())
         }
@@ -491,6 +496,14 @@ class CarBar(
             across()
         }
         m.addView(actionsCol, LinearLayout.LayoutParams(match, wrap))
+    }
+
+    private fun actionIcon(icon: Int) = ImageView(context).apply {
+        setImageResource(icon)
+        setColorFilter(theme.dockIcon)
+        scaleType = ImageView.ScaleType.CENTER_INSIDE
+        background = GradientDrawable().apply { setColor(theme.menuButton); cornerRadius = dp(12).toFloat() * theme.cornerScale }
+        val p = dp(9); setPadding(p, p, p, p)
     }
 
     /** Una Headapp arriba del «Más»: ícono y, debajo, su nombre. */
@@ -666,6 +679,13 @@ class CarBar(
          * tenue, y tocar una vuelve todo como estaba. Lo mantiene [CarDisplay].
          */
         @Volatile var kept: Set<String> = emptySet()
+
+        /** Por qué no hay apps del teléfono en el auto; `""` con Shizuku ([setBasic]). */
+        fun basicText(context: Context) = when {
+            ShizukuBridge.forcedBasic -> context.tr(R.string.car_basic_mode_notice)
+            !ShizukuBridge.granted() -> context.tr(R.string.car_shizuku_inactive_notice)
+            else -> ""
+        }
 
         /** Ancho de la barra (dp), igual en el inicio y en las apps. */
         const val BAR_DP = 96

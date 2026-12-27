@@ -28,6 +28,11 @@ but they could not be moved, resized or joined by others, and tall screens left 
 7. **MVP widgets:** Music, Voice, Notifications and Shortcuts, plus **Next event** from the phone's calendar
    (calendar permission granted on the phone) with *Go* to its address in the chosen navigation app. Added later:
    **Favorite contacts** (starred on the phone, two taps to call) and **Headapps** ([0014](0014-headapps.md)).
+   - The **Map** is in the default layout, where the microphone was (voice is already in the bar). If the Map Headapp is
+     off, the microphone takes its place. Layouts already edited are kept.
+   - The music widget is called **Media**: it also shows the radio and the TV picture. Without notification access it
+     controls what was started from the Headapps; the access is only needed for music started elsewhere.
+   - While an app covers the home screen, its widgets rest.
 8. The grid engine is pure Kotlin (`headlink.app.widgets`), unit tested on the JVM.
 
 ## Consequences

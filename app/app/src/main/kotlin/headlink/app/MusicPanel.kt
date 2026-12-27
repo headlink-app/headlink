@@ -12,7 +12,7 @@ import android.widget.ScrollView
 
 /**
  * Headapp «Música» (ADR 0013): conecta con la app elegida ([MusicApps]) y muestra [MusicScreen]; si hay varias y no se
- * eligió, pregunta cuál. Es un lado de la pantalla partida ([RailScreen]) o, sin barra lateral o sin Shizuku, va en el
+ * eligió, pregunta cuál. Es un lado de la pantalla partida ([RailScreen]) o, con la bolita, va en el
  * lugar de los widgets del inicio ([HomeView]). Conecta al aparecer y suelta la app al quitarse (la música sigue).
  */
 @SuppressLint("ViewConstructor")

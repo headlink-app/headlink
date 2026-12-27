@@ -269,7 +269,7 @@ class WidgetBoard(
     }
 
     private fun add(kind: Kind) {
-        val preferred = WidgetGrid.defaults(grid).firstOrNull { it.kind == kind }?.size ?: kind.initial ?: WidgetGrid.sizesIn(kind, grid).first()
+        val preferred = HomeLayout.defaults(context, grid).firstOrNull { it.kind == kind }?.size ?: kind.initial ?: WidgetGrid.sizesIn(kind, grid).first()
         val placed = WidgetGrid.add(items, grid, kind, preferred) ?: return toast(context.tr(R.string.car_edit_no_room))
         items = items + placed
         HomeLayout.save(context, grid, items)
@@ -280,7 +280,7 @@ class WidgetBoard(
 
     private fun resetDefaults() {
         HomeLayout.reset(context, grid)
-        items = WidgetGrid.defaults(grid)
+        items = HomeLayout.defaults(context, grid)
         frames.values.forEach { if (it.visibility != VISIBLE) { it.alpha = 0f; it.animate().alpha(1f).setDuration(ANIM_MS).start() } }
         apply(items.map { WidgetGrid.Placed(it) }, animate = true)
         HomeLayout.save(context, grid, items)

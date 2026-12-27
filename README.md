@@ -33,9 +33,9 @@ Spotify, anything you have installed. It works over **USB or Wi‑Fi**, while yo
     (Spotify and the official YouTube Music don't; those open as native apps).
   - **Radio**: live stations by country, tested every day.
   - **TV**: free channels by country, only those we can trace to the channel itself, tested every day.
-  - **Map** (new): follows the car in your theme's colors, with the street you are on, an approximate street number where
+  - **Map**: follows the car in your theme's colors, with the street you are on, an approximate street number where
     the map has them, one-way arrows, gas stations and parking. Maps or Waze still give the route.
-- **A home screen you arrange**: music, voice, notifications, shortcuts, next calendar event, favorite contacts and
+- **A home screen you arrange**: map, music, radio and TV, notifications, shortcuts, next calendar event, favorite contacts and
   Headapps as widgets. Press and hold to move, resize, add or remove them. Themes included.
 - **One bar everywhere**: your apps, voice and Home on the left, on the right or at the bottom. Drag it to where you
   want it, or use a floating bubble instead.
@@ -56,7 +56,7 @@ Spotify, anything you have installed. It works over **USB or Wi‑Fi**, while yo
 
 <img src="docs/media/split-screen.jpg" alt="Split screen on the car: the Radio Headapp on the left, a Google Maps route on the right" width="720">
 
-<img src="docs/media/home.jpg" alt="The Headlink home screen with its widgets: music, voice, notifications, shortcuts, Headapps, next event and favorite contacts (example data)" width="720">
+<img src="docs/media/home.jpg" alt="The Headlink home screen with its widgets: music, map, notifications, shortcuts, Headapps, next event and favorite contacts (example data)" width="720">
 
 ## How it works
 

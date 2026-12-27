@@ -13,7 +13,7 @@ Headlink is installed from an APK on GitHub, so users don't find out about new v
    `pages.yml` writes it on every deploy from the latest release, and `release.yml` starts that deploy.
 2. **The phone app reads it when opened**, at most once a day, without sending the installed version or phone model.
 3. **The notice shows only on the phone**, as a card: Download, What's new and Skip this version. It can be turned off.
-4. **Download opens the APK in the browser.** Android requires the same signature to install it over the current one.
+4. **Download opens the APK in the browser**, never in the GitHub app, whose download may not finish. Android requires the same signature to install it over the current one.
    Only links to this repository's releases are accepted.
 5. Development builds (`-dev`) don't show it: they have a different signature.
 

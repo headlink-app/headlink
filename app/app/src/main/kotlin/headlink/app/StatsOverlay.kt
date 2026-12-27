@@ -9,13 +9,13 @@ import android.widget.TextView
 
 /**
  * Recuadro con [StreamStats] en la pantalla del auto (arriba a la izquierda, semitransparente, no recibe toques).
- * Se activa o desactiva desde la pantalla del teléfono.
+ * Apagado de fábrica; se activa desde la pantalla del teléfono.
  */
 object StatsOverlay {
     private const val PREFS = "stats"
     private const val KEY = "overlay"
 
-    fun enabled(context: Context) = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getBoolean(KEY, true)
+    fun enabled(context: Context) = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getBoolean(KEY, false)
 
     fun setEnabled(context: Context, on: Boolean) =
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putBoolean(KEY, on).apply()

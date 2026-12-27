@@ -28,6 +28,7 @@
     <string name="car_map">地图</string>
     <string name="car_apps">应用</string>
     <string name="car_apps_phone">手机应用</string>
+    <string name="car_basic_mode">基础模式</string>
     <string name="car_basic_mode_notice">基础模式 · 音乐、消息、导航和语音 · 车机上的应用需要 Shizuku</string>
     <string name="car_shizuku_inactive_notice">Shizuku 未运行 · 车机上的应用不可用 · 音乐、消息和语音可用</string>
     <string name="car_split">分屏</string>
@@ -92,7 +93,7 @@
     <string name="car_edit_remove">移除</string>
     <string name="car_edit_open">编辑主屏幕</string>
     <string name="car_widget_voice">语音</string>
-    <string name="car_widget_music">音乐</string>
+    <string name="car_widget_music">多媒体</string>
     <string name="car_widget_event">下一个日程</string>
     <string name="car_widget_notifications">通知</string>
     <string name="car_widget_places">快捷方式</string>

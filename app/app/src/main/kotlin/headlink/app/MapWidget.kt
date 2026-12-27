@@ -6,6 +6,7 @@ import android.graphics.Outline
 import android.graphics.drawable.GradientDrawable
 import android.os.Handler
 import android.os.Looper
+import android.text.Layout
 import android.view.Gravity
 import android.view.View
 import android.view.ViewOutlineProvider
@@ -47,7 +48,7 @@ class MapWidget(context: Context, private val theme: HomeTheme, onOpen: () -> Un
             gravity = Gravity.CENTER_VERTICAL
             addView(speed)
             addView(doors, android.widget.LinearLayout.LayoutParams(WRAP, WRAP).apply { marginStart = dp(12) })
-        })
+        }, android.widget.LinearLayout.LayoutParams(WRAP, WRAP)) // con su propio ancho: el nombre de la calle puede ser más corto
         // El auto queda por encima del letrero; solo crece, para que el mapa no suba y baje con cada calle.
         addOnLayoutChangeListener { _, _, top, _, bottom, _, _, _, _ -> scene.bottomInset = maxOf(scene.bottomInset, bottom - top + dp(10)) }
         visibility = GONE
@@ -66,7 +67,12 @@ class MapWidget(context: Context, private val theme: HomeTheme, onOpen: () -> Un
             name?.let { street.text = it }
             val strip = scene.doors
             doors.visibility = if (strip == null) GONE else VISIBLE
-            strip?.let { doors.text = MapScene.doorsText(it, theme, around = width >= dp(300)) }
+            // Los números de atrás y de adelante, solo si entran enteros: depende de la letra del tema.
+            strip?.let {
+                val all = MapScene.doorsText(it, theme, around = true)
+                val room = width - dp(20 + 12) - chip.paddingLeft - chip.paddingRight - maxOf(speed.minWidth.toFloat(), Layout.getDesiredWidth(speed.text, speed.paint))
+                doors.text = if (Layout.getDesiredWidth(all, doors.paint) <= room) all else MapScene.doorsText(it, theme, around = false)
+            }
             handler.postDelayed(this, 1000)
         }
     }

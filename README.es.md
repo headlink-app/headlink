@@ -34,9 +34,9 @@ Waze, YouTube, Spotify, lo que tengas instalado. Funciona por **USB o Wi‑Fi**,
   - **Radio**: emisoras en vivo por país, probadas todos los días.
   - **TV**: canales gratuitos por país, solo los que podemos comprobar que publica el propio canal, probados todos los
     días.
-  - **Mapa** (nuevo): sigue al auto con los colores de tu tema, con la calle por la que vas, el número aproximado donde el
+  - **Mapa**: sigue al auto con los colores de tu tema, con la calle por la que vas, el número aproximado donde el
     mapa los tiene, flechas del sentido de las vías, grifos y cocheras. La ruta la siguen dando Maps o Waze.
-- **Un inicio que ordenas tú**: música, voz, notificaciones, accesos, próxima cita, contactos favoritos y Headapps como
+- **Un inicio que ordenas tú**: mapa, música, radio y TV, notificaciones, accesos, próxima cita, contactos favoritos y Headapps como
   widgets. Mantén presionado para moverlos, cambiar su tamaño, agregarlos o quitarlos. Con temas.
 - **Una sola barra en todas partes**: tus apps, la voz e Inicio, a la izquierda, a la derecha o abajo. Arrástrala a
   donde quieras, o usa una bolita flotante en su lugar.
@@ -59,7 +59,7 @@ Waze, YouTube, Spotify, lo que tengas instalado. Funciona por **USB o Wi‑Fi**,
 
 <img src="docs/media/split-screen.jpg" alt="Pantalla dividida en el auto: la Headapp Radio a la izquierda y una ruta de Google Maps a la derecha" width="720">
 
-<img src="docs/media/home.jpg" alt="El inicio de Headlink con sus widgets: música, voz, notificaciones, accesos, Headapps, próxima cita y contactos favoritos (datos de ejemplo)" width="720">
+<img src="docs/media/home.jpg" alt="El inicio de Headlink con sus widgets: música, mapa, notificaciones, accesos, Headapps, próxima cita y contactos favoritos (datos de ejemplo)" width="720">
 
 ## Cómo funciona
 

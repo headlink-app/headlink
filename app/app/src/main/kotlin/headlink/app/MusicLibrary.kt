@@ -37,6 +37,7 @@ class MusicLibrary private constructor(context: Context, val pkg: String, servic
         browser = MediaBrowserCompat(context.applicationContext, service, object : MediaBrowserCompat.ConnectionCallback() {
             override fun onConnected() {
                 val ready = runCatching { controller = MediaControllerCompat(context.applicationContext, browser.sessionToken) }.isSuccess
+                if (ready) (controller.mediaController as? android.media.session.MediaController)?.let(MediaControl::share)
                 remember(context, pkg, ready)
                 finish(ready)
             }

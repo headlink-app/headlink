@@ -20,11 +20,12 @@ class WidgetGridTest {
         assertTrue(!vertical.columnsFirst)
     }
 
-    @Test fun porDefectoComoElInicioDeSiempre() {
+    @Test fun porDefectoConElMapaAlCentro() {
         val d = WidgetGrid.defaults(jetour).associateBy { it.kind }
         assertEquals(Item(Kind.MUSIC, 0, 0, 2, 2), d[Kind.MUSIC])
         assertEquals(Item(Kind.PLACES, 0, 2, 2, 1), d[Kind.PLACES])
-        assertEquals(Item(Kind.VOICE, 2, 0, 2, 2), d[Kind.VOICE])
+        assertEquals(Item(Kind.MAP, 2, 0, 2, 2), d[Kind.MAP])
+        assertNull(d[Kind.VOICE]) // el micrófono ya está en la barra
         assertEquals(Item(Kind.EVENT, 2, 2, 2, 1), d[Kind.EVENT])
         assertEquals(Item(Kind.NOTIFICATIONS, 4, 0, 2, 3), d[Kind.NOTIFICATIONS])
     }
@@ -69,11 +70,21 @@ class WidgetGridTest {
         }
     }
 
-    @Test fun elMicrofonoBajaYLaCitaSube() {
+    /** Con la Headapp Mapa desactivada, el micrófono en el mismo lugar y tamaño. */
+    @Test fun sinMapaVaElMicrofono() {
+        for (c in 3..6) for (r in 3..14) for (columns in listOf(true, false)) {
+            val g = WidgetGrid.Grid(c, r, columns)
+            if (columns && (c < 4 || r > 5) || !columns && r < 7) continue
+            val map = WidgetGrid.defaults(g)
+            assertEquals(g.key, map.map { if (it.kind == Kind.MAP) it.copy(kind = Kind.VOICE) else it }, WidgetGrid.defaults(g, map = false))
+        }
+    }
+
+    @Test fun elMapaBajaYLaCitaSube() {
         val d = WidgetGrid.defaults(jetour)
-        val voice = d.first { it.kind == Kind.VOICE }
-        val r = WidgetGrid.settle(d, jetour, voice.copy(y = 1)).associateBy { it.item.kind }
-        assertEquals(1, r.getValue(Kind.VOICE).item.y)
+        val map = d.first { it.kind == Kind.MAP }
+        val r = WidgetGrid.settle(d, jetour, map.copy(y = 1)).associateBy { it.item.kind }
+        assertEquals(1, r.getValue(Kind.MAP).item.y)
         assertEquals(Item(Kind.EVENT, 2, 0, 2, 1), r.getValue(Kind.EVENT).item)
         assertEquals(Item(Kind.MUSIC, 0, 0, 2, 2), r.getValue(Kind.MUSIC).item) // no estorbaba: no se mueve
     }

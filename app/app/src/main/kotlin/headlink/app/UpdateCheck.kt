@@ -95,6 +95,17 @@ object UpdateCheck {
         return out.toByteArray()
     }
 
+    /**
+     * El APK, siempre en un navegador: con un `VIEW` a secas, la app de GitHub se queda con el enlace y su descarga no
+     * termina (visto en el S25). El selector elige quién lo abre; el enlace llega entero.
+     */
+    fun download(context: Context, release: Release) {
+        val browser = Intent(Intent.ACTION_VIEW, Uri.parse(release.apk)).apply {
+            selector = Intent(Intent.ACTION_VIEW, Uri.fromParts("https", "", null)).addCategory(Intent.CATEGORY_BROWSABLE)
+        }
+        runCatching { context.startActivity(browser) }.onFailure { open(context, release.apk) }
+    }
+
     fun open(context: Context, url: String) {
         runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url))) }
             .onFailure { SessionLog.log("Actualizaciones: no hay navegador para abrir $url") }

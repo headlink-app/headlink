@@ -10,7 +10,8 @@ import android.service.notification.NotificationListenerService
 
 /**
  * Lee y controla la sesión multimedia activa de cualquier app (Spotify, YouTube Music…).
- * Android exige que el usuario conceda "acceso a notificaciones" a [MediaListenerService] (una sola vez).
+ * Android exige que el usuario conceda "acceso a notificaciones" a [MediaListenerService] (una sola vez). Sin él se
+ * controla lo que se puso desde las Headapps, cuya app ya entregó su control ([share]).
  */
 object MediaControl {
 
@@ -32,14 +33,35 @@ object MediaControl {
         android.provider.Settings.Secure.getString(context.contentResolver, "enabled_notification_listeners")
             ?.contains(context.packageName) == true
 
+    /** Controles entregados por la app que suena, sin permisos: siguen sirviendo al cerrar la Headapp. */
+    private val shared = java.util.concurrent.CopyOnWriteArrayList<MediaController>()
+
+    /** Lo que se escucha desde una Headapp, para el widget del inicio. Se olvida cuando la app cierra su sesión. */
+    fun share(controller: MediaController) {
+        if (shared.any { it.sessionToken == controller.sessionToken }) return
+        shared += controller
+        controller.registerCallback(object : MediaController.Callback() {
+            override fun onSessionDestroyed() { shared.remove(controller) }
+        }, android.os.Handler(android.os.Looper.getMainLooper()))
+    }
+
+    /**
+     * La emisora o el canal de Headlink, si fue lo último en sonar. En pausa su servicio se cierra y con él su sesión: así el
+     * widget la sigue mostrando y puede continuarla.
+     */
+    @Volatile var station: NowPlaying? = null
+
+    private fun sessions(context: Context): List<MediaController> {
+        if (!hasAccess(context)) return shared
+            .filter { it.metadata?.getString(MediaMetadata.METADATA_KEY_TITLE) != null } // las que aún no tienen nada que tocar
+            .sortedByDescending { it.playbackState?.lastPositionUpdateTime ?: 0L }
+        return runCatching {
+            context.getSystemService(MediaSessionManager::class.java).getActiveSessions(ComponentName(context, MediaListenerService::class.java))
+        }.getOrDefault(emptyList())
+    }
+
     private fun controller(context: Context): MediaController? {
-        if (!hasAccess(context)) return null
-        val manager = context.getSystemService(MediaSessionManager::class.java) ?: return null
-        val sessions = try {
-            manager.getActiveSessions(ComponentName(context, MediaListenerService::class.java))
-        } catch (_: SecurityException) {
-            return null
-        }
+        val sessions = sessions(context)
         return sessions.firstOrNull { it.playbackState?.state == PlaybackState.STATE_PLAYING } ?: sessions.firstOrNull()
     }
 
@@ -48,7 +70,10 @@ object MediaControl {
 
     fun current(context: Context): NowPlaying? {
         demo?.let { return it }
-        val c = controller(context) ?: return null
+        val c = controller(context)
+        if (c != null && c.packageName != context.packageName && c.playbackState?.state == PlaybackState.STATE_PLAYING) station = null
+        station?.let { return it }
+        c ?: return null
         val meta = c.metadata
         val title = meta?.getString(MediaMetadata.METADATA_KEY_TITLE) ?: return null
         val appLabel = try {
@@ -87,8 +112,21 @@ object MediaControl {
     }
 
     fun playPause(context: Context) {
-        val c = controller(context) ?: return
+        station?.let { return if (it.playing) StationService.pause(StationService.latest) else StationService.latest.resume(context) }
+        val c = controller(context) ?: return connectChosen(context)
         if (c.playbackState?.state == PlaybackState.STATE_PLAYING) c.transportControls.pause() else c.transportControls.play()
+    }
+
+    /** Sin nada que controlar todavía (Headlink recién abierto y sin acceso): sigue con la app de la Headapp Música. */
+    private fun connectChosen(context: Context) {
+        if (hasAccess(context)) return
+        val pkg = MusicApps.chosen(context) ?: return
+        MusicLibrary.connect(context, pkg) { library ->
+            library ?: return@connect
+            library.controller.transportControls.play()
+            // Se suelta cuando ya suena: antes, Android podría cerrar la app.
+            android.os.Handler(android.os.Looper.getMainLooper()).postDelayed({ library.close() }, 10_000)
+        }
     }
 
     /** App de la sesión multimedia activa (la que suena o la última), si hay. */
@@ -97,17 +135,12 @@ object MediaControl {
     fun pause(context: Context) = controller(context)?.transportControls?.pause()
     /** Pausa a `pkg` si suena. `false` = no tiene sesión multimedia (o falta el acceso): no se sabe si suena. */
     fun pause(context: Context, pkg: String): Boolean {
-        if (!hasAccess(context)) return false
-        val sessions = runCatching {
-            context.getSystemService(MediaSessionManager::class.java).getActiveSessions(ComponentName(context, MediaListenerService::class.java))
-        }.getOrDefault(emptyList()).filter { it.packageName == pkg }
+        val sessions = sessions(context).filter { it.packageName == pkg }
         sessions.forEach { it.transportControls.pause() }
         return sessions.isNotEmpty()
     }
 
-    private fun session(context: Context, pkg: String): MediaController? = if (!hasAccess(context)) null else runCatching {
-        context.getSystemService(MediaSessionManager::class.java).getActiveSessions(ComponentName(context, MediaListenerService::class.java))
-    }.getOrNull()?.firstOrNull { it.packageName == pkg }
+    private fun session(context: Context, pkg: String): MediaController? = sessions(context).firstOrNull { it.packageName == pkg }
 
     /** Canción de `pkg`, suene o esté en pausa. */
     fun title(context: Context, pkg: String): String? =
@@ -117,10 +150,17 @@ object MediaControl {
     fun play(context: Context, pkg: String) = session(context, pkg)
         ?.takeIf { it.playbackState?.state != PlaybackState.STATE_PLAYING }?.transportControls?.play()
 
-    fun play(context: Context) = controller(context)?.transportControls?.play()
+    fun play(context: Context) {
+        if (station != null) StationService.latest.resume(context) else controller(context)?.transportControls?.play()
+    }
 
-    fun next(context: Context) = controller(context)?.transportControls?.skipToNext()
-    fun previous(context: Context) = controller(context)?.transportControls?.skipToPrevious()
+    fun next(context: Context) {
+        if (station != null) StationService.step(context, StationService.latest, 1) else controller(context)?.transportControls?.skipToNext()
+    }
+
+    fun previous(context: Context) {
+        if (station != null) StationService.step(context, StationService.latest, -1) else controller(context)?.transportControls?.skipToPrevious()
+    }
 }
 
 /** Permite leer las sesiones multimedia y las notificaciones recientes del dashboard ([CarNotifications]). */

@@ -18,7 +18,7 @@ import androidx.media3.exoplayer.ExoPlayer
 class TvPanel(context: Context, host: Host) :
     StationPanel(context, host, HeadApp.TV, TvChannels, TvService::class.java, R.string.car_tv_which_country) {
 
-    override val video: View = TvScreen(context, theme) { leaveFull() }
+    override val video: View = TvScreen(context, theme, onMoving = { leaveFull() })
 
     companion object {
         val setting = countrySetting(TvChannels, R.string.phone_tv_country)
@@ -71,6 +71,7 @@ class TvService : StationService(TvChannels, HeadApp.TV, StationTexts(
     private fun refresh() {
         val player = ready ?: return
         val view = screen
+        player.videoSize.let { if (it.height > 0) view?.ratio(it.width * it.pixelWidthHeightRatio / it.height) }
         handler.removeCallbacks(disableVideo)
         if (view != null) selectTracks(video = true) else handler.postDelayed(disableVideo, NO_SCREEN_MS)
         player.setVideoTextureView(view?.texture)
@@ -92,17 +93,20 @@ class TvService : StationService(TvChannels, HeadApp.TV, StationTexts(
         private const val MAX_BITRATE = 3_000_000
 
         private var instance: TvService? = null
-        private var screen: TvScreen? = null
+        /** Las que están a la vista. Pinta en una: la de la Headapp o, si no hay, la del widget del inicio. */
+        private val screens = mutableListOf<TvScreen>()
+        private val screen get() = screens.lastOrNull { !it.widget } ?: screens.lastOrNull()
 
-        fun show(view: TvScreen) {
-            if (screen === view) return
-            screen = view
-            instance?.refresh()
-        }
+        fun show(view: TvScreen) = change { if (view !in screens) screens += view }
 
-        fun hide(view: TvScreen) {
-            if (screen !== view) return
-            screen = null
+        fun hide(view: TvScreen) = change { screens -= view }
+
+        /** El canal pasa de una pantalla a otra sin recargarse. */
+        private fun change(edit: () -> Unit) {
+            val before = screen
+            edit()
+            if (screen === before) return
+            before?.live(false)
             instance?.refresh()
         }
     }
@@ -112,8 +116,10 @@ class TvService : StationService(TvChannels, HeadApp.TV, StationTexts(
 @SuppressLint("ViewConstructor")
 class TvScreen(
     context: Context, theme: HomeTheme,
+    /** Es la del inicio ([TvWidget]): cede la imagen a la de la Headapp y no lleva el aviso. */
+    val widget: Boolean = false,
     /** El auto se puso en marcha con el modo seguro: que vuelva a verse el resto de la pantalla. */
-    private val onMoving: () -> Unit,
+    private val onMoving: () -> Unit = {},
 ) : FrameLayout(context) {
 
     val texture = TextureView(context)
@@ -133,16 +139,16 @@ class TvScreen(
         live(false)
     }
 
-    override fun onAttachedToWindow() {
-        super.onAttachedToWindow()
-        allow(false)
-        parked.start()
-    }
+    private var working = false
 
-    override fun onDetachedFromWindow() {
-        parked.stop()
+    /** Al aparecer y desaparecer, también si solo quedó tapada: sin nadie mirando no se baja la imagen. */
+    override fun onVisibilityAggregated(isVisible: Boolean) {
+        super.onVisibilityAggregated(isVisible)
+        if (isVisible == working) return
+        working = isVisible
+        if (!isVisible) parked.stop()
         allow(false)
-        super.onDetachedFromWindow()
+        if (isVisible) parked.start()
     }
 
     override fun onMeasure(widthSpec: Int, heightSpec: Int) {
@@ -155,7 +161,7 @@ class TvScreen(
         super.onMeasure(widthSpec, heightSpec)
     }
 
-    fun ratio(new: Float) { ratio = new; requestLayout() }
+    fun ratio(new: Float) { if (new != ratio) { ratio = new; requestLayout() } }
 
     /** Sin imagen se ve el logo del canal, que está detrás. */
     fun live(on: Boolean) {
@@ -167,7 +173,7 @@ class TvScreen(
     private fun allow(on: Boolean) {
         allowed = on
         note.text = context.tr(R.string.car_parked_only)
-        note.visibility = if (on) GONE else VISIBLE
+        note.visibility = if (on || widget) GONE else VISIBLE
         live(false)
         if (on) TvService.show(this) else TvService.hide(this)
     }

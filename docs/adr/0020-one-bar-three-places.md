@@ -11,6 +11,7 @@ at the bottom.
 ## Decision
 
 1. **The same bar** (`CarBar`) on the home screen and with apps, on the left, on the right or at the bottom.
+   It is the default; the floating bubble can be chosen on the phone and stays for those who chose it.
 2. **Automatic** until the user chooses: on the side of wide screens (width/height ≥ 1.55), at the bottom of portrait and
    almost-square ones. Choosing on the phone or dragging the bar fixes it.
 3. **The main app is the one next to the bar** (at the bottom, the left one). The second app splits the screen; another

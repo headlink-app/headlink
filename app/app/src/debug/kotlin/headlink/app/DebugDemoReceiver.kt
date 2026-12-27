@@ -40,10 +40,10 @@ class DebugDemoReceiver : BroadcastReceiver() {
         fun item(pkg: String, title: String, text: String, ago: Long) =
             CarNotifications.Item("demo:$pkg", pkg, title, text, now - ago * min)
         CarNotifications.demo = listOf(
-            item("com.whatsapp", "Alex", "On my way, see you at 8", 2),
+            item("com.google.android.apps.messaging", "Alex", "On my way, see you at 8", 2),
             item("com.google.android.calendar", "Dentist", "Today 17:30 · Main St 120", 25),
             item("com.google.android.gm", "Weekly update", "Your trip summary is ready", 60),
-            item("com.spotify.music", "New release", "A new album from an artist you follow", 180),
+            item("com.google.android.apps.youtube.music", "New release", "A new album from an artist you follow", 180),
         )
         CarEvents.demo = listOf(
             CarEvents.Event("Dentist", now + 45 * min, now + 105 * min, "120 Main St"),

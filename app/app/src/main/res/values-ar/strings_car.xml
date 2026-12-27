@@ -28,6 +28,7 @@
     <string name="car_map">الخريطة</string>
     <string name="car_apps">التطبيقات</string>
     <string name="car_apps_phone">تطبيقات الهاتف</string>
+    <string name="car_basic_mode">الوضع الأساسي</string>
     <string name="car_basic_mode_notice">الوضع الأساسي · موسيقى ورسائل وتنقل وصوت · تطبيقات السيارة تحتاج Shizuku</string>
     <string name="car_shizuku_inactive_notice">Shizuku غير نشط · تطبيقات السيارة غير متاحة · الموسيقى والرسائل والصوت تعمل</string>
     <string name="car_split">تقسيم</string>
@@ -97,7 +98,7 @@
     <string name="car_edit_remove">إزالة</string>
     <string name="car_edit_open">تعديل الشاشة الرئيسية</string>
     <string name="car_widget_voice">الصوت</string>
-    <string name="car_widget_music">الموسيقى</string>
+    <string name="car_widget_music">الوسائط</string>
     <string name="car_widget_event">الموعد التالي</string>
     <string name="car_widget_notifications">الإشعارات</string>
     <string name="car_widget_places">الاختصارات</string>

@@ -107,7 +107,7 @@ class RailScreen(
      * perilla redonda del color de acento con flechas ‹ › (variante E), que dice que se mueve a los lados. La vista es
      * más grande que la cápsula: el dedo no tiene que acertarle justo.
      */
-    private val grip = GripView(context, theme.accent).apply {
+    private val grip = GripView(context, theme.accent, theme.dockIcon).apply {
         visibility = GONE
         setOnTouchListener { v, e -> dragDivider(v, e); true }
     }
@@ -480,6 +480,7 @@ class RailScreen(
             holders.getValue(slot).run { removeView(old); addView(inside(slot), 0, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT)) }
         }
         rail.setState(slots.mapNotNull { shown[it] }.toSet(), two = slots.size > 1, active = shown[activeSlot])
+        rail.setBasic(CarBar.basicText(context))
         rail.refresh()
     }
 
@@ -557,7 +558,8 @@ class RailScreen(
  * del color del tema; con [lit], perilla redonda (44 dp) del mismo color con flechas ‹ ›. Entre una y otra, todo se
  * interpola (tamaño, esquinas, colores, raya que se desvanece y flechas que aparecen) en [MORPH_MS].
  */
-private class GripView(context: Context, private val accent: Int) : View(context) {
+private class GripView(context: Context, private val accent: Int, ink: Int) : View(context) {
+    private val line = Contrast.toward(accent, ink, CAPSULE, 6f)
     private val density = resources.displayMetrics.density
     private val paint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG)
     private val rect = android.graphics.RectF()
@@ -601,7 +603,7 @@ private class GripView(context: Context, private val accent: Int) : View(context
         // Raya del color del tema, que se encoge y se desvanece.
         if (f < 1f) {
             paint.style = android.graphics.Paint.Style.FILL
-            paint.color = accent
+            paint.color = line
             paint.alpha = ((1f - f) * 255).toInt()
             val lw = 4f * d
             val lh = lerp(44f, 8f, f) * d

@@ -192,6 +192,7 @@ abstract class StationService(private val stations: StationList, private val app
             })
         }
         sessionToken = session.sessionToken
+        (session.controller.mediaController as? android.media.session.MediaController)?.let(MediaControl::share)
         station = stations.last(this)
         state = if (station != null) PlaybackStateCompat.STATE_PAUSED else PlaybackStateCompat.STATE_NONE
         loadArt()
@@ -201,6 +202,7 @@ abstract class StationService(private val stations: StationList, private val app
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         intent?.getStringExtra(EXTRA_ID)?.let(::playId)
+        intent?.getIntExtra(EXTRA_STEP, 0)?.takeIf { it != 0 }?.let(::step)
         return START_NOT_STICKY
     }
 
@@ -276,6 +278,7 @@ abstract class StationService(private val stations: StationList, private val app
     private fun play(s: Station) {
         SessionLog.log("${stations.tag}: ${s.name}")
         val changed = station?.id != s.id
+        played = true
         station = s
         latest = app
         tries = 0
@@ -348,6 +351,9 @@ abstract class StationService(private val stations: StationList, private val app
         onChanged(new == PlaybackStateCompat.STATE_PLAYING)
     }
 
+    /** Sonó desde que se abrió el servicio; abrir solo la vista no la pone en el widget. */
+    private var played = false
+
     private fun publish() {
         val s = station
         session.isActive = s != null
@@ -363,6 +369,14 @@ abstract class StationService(private val stations: StationList, private val app
             })
             art?.let { putBitmap(MediaMetadataCompat.METADATA_KEY_ALBUM_ART, it) }
         }.build())
+        if (s != null && played) MediaControl.station = MediaControl.NowPlaying(
+            title = s.name,
+            artist = song?.takeIf { stations.playing } ?: detail(s),
+            app = null,
+            playing = stations.playing,
+            art = art,
+            packageName = packageName,
+        )
         val favorite = s != null && stations.isFavorite(this, s.id)
         session.setPlaybackState(PlaybackStateCompat.Builder()
             .setState(state, PlaybackStateCompat.PLAYBACK_POSITION_UNKNOWN, 1f)
@@ -390,6 +404,7 @@ abstract class StationService(private val stations: StationList, private val app
         private const val GENRE = "genre:"
         private const val ACTION_FAVORITE = "favorite"
         private const val EXTRA_ID = "id"
+        private const val EXTRA_STEP = "step"
         private const val ANSWER_MS = 15_000L
         private const val RETRY_MS = 2_000L
         private const val MAX_TRIES = 4
@@ -415,6 +430,15 @@ abstract class StationService(private val stations: StationList, private val app
         /** La última en reproducir: la que se abre al tocar la música del inicio. */
         var latest = HeadApp.RADIO
             private set
+
+        /** Desde el inicio, sin la vista: se llaman en el hilo principal. */
+        fun pause(app: HeadApp) = running.filter { it.app == app }.forEach { SessionLog.log("${it.stations.tag}: pausa (${it.station?.name})"); it.halt() }
+        /** Por intent: en pausa el servicio está cerrado. */
+        fun step(context: Context, app: HeadApp, by: Int) {
+            val service = if (app == HeadApp.TV) TvService::class.java else RadioService::class.java
+            runCatching { context.startService(Intent(context, service).putExtra(EXTRA_STEP, by)) }
+                .onFailure { SessionLog.log("${service.simpleName}: no se pudo iniciar (${it.javaClass.simpleName})") }
+        }
 
         /** Desde la voz, sin abrir la vista. */
         fun play(context: Context, service: Class<out StationService>, s: Station) {

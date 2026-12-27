@@ -119,6 +119,16 @@ data class HomeTheme(
     /** Botones con ícono claro ([dockIcon]) dentro de ese menú, también sin transparencia. */
     val menuButton: Int get() = over(dockButton, over(dock, bgBottom))
 
+    private val bar get() = over(dock, bgBottom)
+    /** Lo que se lee directamente sobre la barra: en las claras, [dockIcon] solo sirve dentro de los botones. */
+    private val barInk get() = if (Contrast.ratio(dockIcon, bar) >= 2f) dockIcon else fg
+    /** Raya de la app principal en la barra: el color del tema, aclarado hasta que resalte ([accent] es para fondos). */
+    val barMark by lazy { Contrast.mark(accent, barInk, bar) }
+    /** Raya de la otra app en pantalla. */
+    val barMarkQuiet by lazy { Contrast.quietMark(barInk, bar) }
+    /** Raya de las apps abiertas detrás del inicio (se dibuja tenue). */
+    val barMarkKept get() = barInk
+
     /** `top` pintado sobre `bottom` (que se toma como opaco). */
     private fun over(top: Int, bottom: Int): Int {
         val a = Color.alpha(top)

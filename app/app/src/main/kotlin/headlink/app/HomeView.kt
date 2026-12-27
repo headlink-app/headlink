@@ -116,6 +116,7 @@ class HomeView(
     private lateinit var micExamples: View
     private lateinit var eventView: LinearLayout
     private lateinit var board: WidgetBoard
+    private lateinit var tvWidget: TvWidget
     /** Encabezado de las notificaciones («NOTIFICACIONES» y «Leer al llegar»), oculto en el widget bajo. */
     private lateinit var notifHeader: View
     /** Fila de carátula y título de la música, y los controles (en el widget bajo, solo el play chico). */
@@ -307,10 +308,11 @@ class HomeView(
         railView = railDock()
         addView(railView, LayoutParams(dp(RAIL_DP), LayoutParams.MATCH_PARENT, Gravity.START))
         addView(dropZone, LayoutParams(0, 0, Gravity.TOP or Gravity.START))
-        // Widgets (ADR 0012): micrófono, música, accesos, notificaciones y próxima cita en una cuadrícula editable.
+        // Widgets (ADR 0012): música, mapa, accesos, notificaciones y próxima cita en una cuadrícula editable.
         // Encima de la barra y el dock (su barra de edición tapa la de arriba), pero solo toma los toques de los widgets.
         stage = micStage()
         mediaView = mediaCard()
+        tvWidget = TvWidget(context, theme) { openDockApp(HeadApp.TV.component) }
         shortcutsView = shortcutsCard()
         sideView = sideCard()
         eventView = eventCard()
@@ -319,7 +321,8 @@ class HomeView(
         board = WidgetBoard(
             context, theme,
             contents = mapOf(
-                WidgetGrid.Kind.MUSIC to mediaView, WidgetGrid.Kind.PLACES to shortcutsView, WidgetGrid.Kind.VOICE to stage,
+                WidgetGrid.Kind.MUSIC to FrameLayout(context).apply { addView(mediaView, LayoutParams(-1, -1)); addView(tvWidget, LayoutParams(-1, -1)) },
+                WidgetGrid.Kind.PLACES to shortcutsView, WidgetGrid.Kind.VOICE to stage,
                 WidgetGrid.Kind.EVENT to eventView, WidgetGrid.Kind.NOTIFICATIONS to sideView,
                 WidgetGrid.Kind.CONTACTS to contactsView, WidgetGrid.Kind.HEADAPPS to headAppsView,
                 WidgetGrid.Kind.MAP to MapWidget(context, theme) { if (HeadApps.enabled(context, HeadApp.MAP)) onMode("bar:${HeadApp.MAP.component}") },
@@ -537,7 +540,7 @@ class HomeView(
 
     // ---- Headapps en el lugar de los widgets (ADR 0014) ----
 
-    /** Sin barra lateral o sin Shizuku no hay pantalla partida: las Headapps van aquí ([CarDisplay] lo decide). */
+    /** Con la bolita no hay lados para las Headapps: van aquí ([CarDisplay] lo decide). */
     fun openHeadApp(app: HeadApp) {
         if (headApp?.tag == app) return
         closeHeadApp()
@@ -552,7 +555,7 @@ class HomeView(
         ))
         panel.tag = app
         headApp = panel
-        board.visibility = GONE
+        showBoard()
         addView(panel, indexOfChild(board) + 1, LayoutParams(0, 0, Gravity.TOP or Gravity.LEFT))
         placeHeadApp()
     }
@@ -567,7 +570,22 @@ class HomeView(
         val panel = headApp ?: return
         headApp = null
         removeView(panel)
-        board.visibility = VISIBLE
+        showBoard()
+    }
+
+    // ---- Descanso ----
+
+    private var covered = false
+    private val rest = Runnable { covered = true; showBoard() }
+
+    /** Hay una app encima: tapados, los widgets no trabajan (el mapa, la TV). Espera a que termine de aparecer. */
+    fun setCovered(on: Boolean) {
+        handler.removeCallbacks(rest)
+        if (on) handler.postDelayed(rest, REST_MS) else { covered = false; showBoard() }
+    }
+
+    private fun showBoard() {
+        board.visibility = if (headApp != null) GONE else if (covered) INVISIBLE else VISIBLE
     }
 
     /** Lo dicho, para la Headapp abierta; `false` si no hay o no es para ella. */
@@ -784,7 +802,7 @@ class HomeView(
      * Headapps (las dibuja Headlink) y un botón que explica qué hay.
      */
     private fun refreshDock() {
-        val basic = basicText()
+        val basic = CarBar.basicText(context)
         val strip = shownTurn != null && stripFits()
         if (railNavLaid != strip) relayout()
         val key = "$basic|$strip"
@@ -896,12 +914,6 @@ class HomeView(
     private fun dockTargetAt(rawX: Float, rawY: Float): HomeDock.Position {
         val loc = IntArray(2).also { getLocationOnScreen(it) }
         return HomeDock.targetAt((rawX - loc[0]) / width.coerceAtLeast(1), (rawY - loc[1]) / height.coerceAtLeast(1), HomeDock.position(context))
-    }
-
-    private fun basicText() = when {
-        ShizukuBridge.forcedBasic -> context.tr(R.string.car_basic_mode_notice)
-        !ShizukuBridge.granted() -> context.tr(R.string.car_shizuku_inactive_notice)
-        else -> ""
     }
 
     /**
@@ -1697,7 +1709,7 @@ class HomeView(
 
         val media = MediaControl.current(context)
         when {
-            media == null && !MediaControl.hasAccess(context) -> {
+            media == null && !MediaControl.hasAccess(context) && MusicApps.chosen(context) == null -> {
                 mediaTitle.text = context.tr(R.string.car_no_media_access)
                 mediaArtist.text = context.tr(R.string.car_media_access_hint)
             }
@@ -1717,6 +1729,7 @@ class HomeView(
             art.setImageDrawable(null)
         }
         setPlaying(media?.playing == true)
+        mediaView.visibility = if (tvWidget.tick(other = media?.playing == true || RadioStations.playing)) INVISIBLE else VISIBLE
         progress.progress = ((media?.progress ?: 0f) * 1000).toInt()
         val bmp = media?.art
         if (bmp !== lastArt || (bmp == null && art.drawable == null && pkg != null)) {
@@ -1792,6 +1805,8 @@ class HomeView(
     private fun dp(v: Int): Int = (v * resources.displayMetrics.density).toInt()
 
     companion object {
+        /** Lo que tarda en aparecer una app encima. */
+        private const val REST_MS = 700L
         const val DOCK_DP = 88
         const val BIG_MIC_DP = 150
         const val ART_DP = 84

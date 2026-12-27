@@ -90,5 +90,5 @@ dependencies {
 
     testImplementation(libs.kotlin.test)
     testImplementation("junit:junit:4.13.2")
-    testImplementation("org.json:json:20250517") // el android.jar de los tests solo trae la firma
+    testImplementation("org.json:json:20261213") // el android.jar de los tests solo trae la firma
 }

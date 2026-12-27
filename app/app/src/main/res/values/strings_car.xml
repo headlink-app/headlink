@@ -28,6 +28,7 @@
     <string name="car_map">Map</string>
     <string name="car_apps">Apps</string>
     <string name="car_apps_phone">Phone apps</string>
+    <string name="car_basic_mode">Basic mode</string>
     <string name="car_basic_mode_notice">Basic mode · music, messages, navigation and voice · apps on the car use Shizuku</string>
     <string name="car_shizuku_inactive_notice">Shizuku isn\'t running · apps on the car unavailable · music, messages and voice work</string>
     <string name="car_split">Split</string>
@@ -93,7 +94,7 @@
     <string name="car_edit_remove">Remove</string>
     <string name="car_edit_open">Edit the home screen</string>
     <string name="car_widget_voice">Voice</string>
-    <string name="car_widget_music">Music</string>
+    <string name="car_widget_music">Media</string>
     <string name="car_widget_event">Next event</string>
     <string name="car_widget_notifications">Notifications</string>
     <string name="car_widget_places">Shortcuts</string>

@@ -26,7 +26,7 @@ object WidgetGrid {
         /** Tamaño al agregarlo, para los que no están en el diseño por defecto. */
         val initial: Size? = null,
     ) {
-        VOICE("voice", sizes(1 to 1, 1 to 2, 1 to 3, 1 to 4, 1 to 5, 2 to 2, 2 to 3, 2 to 4, 2 to 5, 3 to 3)),
+        VOICE("voice", sizes(1 to 1, 1 to 2, 1 to 3, 1 to 4, 1 to 5, 2 to 2, 2 to 3, 2 to 4, 2 to 5, 3 to 3), initial = Size(2, 2)),
         MUSIC("music", sizes(2 to 1, 2 to 2, 2 to 3, 3 to 2, 3 to 3, 3 to 4, 4 to 2, 4 to 3, 4 to 4, 5 to 2, 5 to 3, 5 to 4)),
         EVENT("event", sizes(1 to 1, 1 to 2, 1 to 3, 2 to 1, 2 to 2, 2 to 3, 2 to 4, 2 to 5, 3 to 2, 3 to 3, 3 to 4, 3 to 5)),
         NOTIFICATIONS("notifs", sizes(2 to 1, 2 to 2, 2 to 3, 2 to 4, 3 to 2, 3 to 3, 3 to 4, 3 to 5, 4 to 2, 4 to 3, 4 to 4, 4 to 5, 5 to 2, 5 to 3, 5 to 4, 5 to 5)),
@@ -35,8 +35,8 @@ object WidgetGrid {
         CONTACTS("contacts", sizes(1 to 1, 1 to 2, 1 to 3, 1 to 4, 2 to 1, 2 to 2, 2 to 3, 3 to 1, 3 to 2, 4 to 1, 4 to 2, 5 to 1, 5 to 2), initial = Size(2, 1)),
         /** Headapps a un toque: en el diseño por defecto solo donde no achica demasiado a los demás. */
         HEADAPPS("headapps", sizes(1 to 1, 1 to 2, 1 to 3, 2 to 1, 2 to 2, 2 to 3, 3 to 1, 3 to 2, 4 to 1, 5 to 1), initial = Size(2, 1)),
-        /** El mapa que sigue al auto: tampoco está en el diseño por defecto. */
-        MAP("map", sizes(1 to 1, 1 to 2, 1 to 3, 1 to 4, 2 to 1, 2 to 2, 2 to 3, 2 to 4, 2 to 5, 3 to 1, 3 to 2, 3 to 3, 3 to 4, 3 to 5, 4 to 2, 4 to 3, 4 to 4, 4 to 5, 5 to 2, 5 to 3, 5 to 4, 5 to 5), initial = Size(2, 2));
+        /** El mapa que sigue al auto: en el diseño por defecto, al centro (el micrófono ya está en la barra). */
+        MAP("map", sizes(1 to 1, 1 to 2, 1 to 3, 1 to 4, 1 to 5, 2 to 1, 2 to 2, 2 to 3, 2 to 4, 2 to 5, 3 to 1, 3 to 2, 3 to 3, 3 to 4, 3 to 5, 4 to 2, 4 to 3, 4 to 4, 4 to 5, 5 to 2, 5 to 3, 5 to 4, 5 to 5), initial = Size(2, 2));
 
         companion object {
             fun of(key: String): Kind? = entries.firstOrNull { it.key == key }
@@ -159,14 +159,16 @@ object WidgetGrid {
     }
 
     /**
-     * Diseño por defecto: en la Jetour (6×3) reproduce el inicio de siempre (música y accesos | voz y próxima cita |
-     * notificaciones). Se ubica en orden: por columnas en pantallas anchas, por filas en las verticales.
+     * Diseño por defecto: en la Jetour (6×3), música y accesos | mapa y próxima cita | notificaciones. Se ubica en orden:
+     * por columnas en pantallas anchas, por filas en las verticales. Sin [map] (Headapp desactivada), en su lugar va el
+     * micrófono.
      */
-    fun defaults(g: Grid): List<Item> {
+    fun defaults(g: Grid, map: Boolean = true): List<Item> {
+        val center = if (map) Kind.MAP else Kind.VOICE
         val c = g.cols
         val r = g.rows
         val wanted: List<Item> = when {
-            // Verticales: accesos abajo y el resto en tres franjas parecidas (música; micrófono y cita; notificaciones).
+            // Verticales: accesos abajo y el resto en tres franjas parecidas (música; mapa y cita; notificaciones).
             !g.columnsFirst -> {
                 val own = if (r >= HEADAPPS_FROM_ROWS) 1 else 0 // Headapps, encima de los accesos
                 val free = r - 1 - own
@@ -174,49 +176,49 @@ object WidgetGrid {
                 val rest = free % 3
                 val notifs = band + (if (rest > 0) 1 else 0)
                 val middle = band + (if (rest > 1) 1 else 0)
-                val voiceW = if (c >= 4) 2 else 1
+                val centerW = if (c >= 4) 2 else 1
                 listOfNotNull(
                     Item(Kind.MUSIC, 0, 0, c, band),
-                    Item(Kind.VOICE, 0, band, voiceW, middle),
-                    Item(Kind.EVENT, voiceW, band, c - voiceW, middle),
+                    Item(center, 0, band, centerW, middle),
+                    Item(Kind.EVENT, centerW, band, c - centerW, middle),
                     Item(Kind.NOTIFICATIONS, 0, band + middle, c, notifs),
                     Item(Kind.HEADAPPS, 0, r - 2, c, 1).takeIf { own > 0 },
                     Item(Kind.PLACES, 0, r - 1, c, 1),
                 )
             }
-            // Jetour (6×3) y otras 8:3: como el inicio de antes, con la cita bajo el micrófono.
+            // Jetour (6×3) y otras 8:3: como el inicio de antes, con la cita bajo el mapa.
             c >= 6 && r == 3 -> listOf(
                 Item(Kind.MUSIC, 0, 0, 2, 2), Item(Kind.PLACES, 0, 2, 2, 1),
-                Item(Kind.VOICE, 2, 0, c - 4, 2), Item(Kind.EVENT, 2, 2, c - 4, 1),
+                Item(center, 2, 0, c - 4, 2), Item(Kind.EVENT, 2, 2, c - 4, 1),
                 Item(Kind.NOTIFICATIONS, c - 2, 0, 2, 3),
             )
-            // Cuatro columnas (el riel se lleva una): música y micrófono a la izquierda; notificaciones, cita y accesos
-            // a la derecha. Con tres filas no entra todo a lo ancho: micrófono y accesos de una columna.
+            // Cuatro columnas (el riel se lleva una): música y mapa a la izquierda; notificaciones, cita y accesos
+            // a la derecha. Con tres filas no entra todo a lo ancho: mapa y accesos de una columna.
             c == 4 && r == 3 -> listOf(
-                Item(Kind.MUSIC, 0, 0, 2, 1), Item(Kind.VOICE, 0, 1, 1, 2), Item(Kind.PLACES, 1, 1, 1, 2),
+                Item(Kind.MUSIC, 0, 0, 2, 1), Item(center, 0, 1, 1, 2), Item(Kind.PLACES, 1, 1, 1, 2),
                 Item(Kind.NOTIFICATIONS, 2, 0, 2, 2), Item(Kind.EVENT, 2, 2, 2, 1),
             )
             c == 4 -> {
-                val voice = r / 2
+                val low = r / 2
                 listOf(
-                    Item(Kind.MUSIC, 0, 0, 2, r - voice), Item(Kind.VOICE, 0, r - voice, 2, voice),
+                    Item(Kind.MUSIC, 0, 0, 2, r - low), Item(center, 0, r - low, 2, low),
                     Item(Kind.NOTIFICATIONS, 2, 0, 2, r - 2), Item(Kind.EVENT, 2, r - 2, 2, 1), Item(Kind.PLACES, 2, r - 1, 2, 1),
                 )
             }
             // 16:9 de tres filas: la cita bajo la música y los accesos bajo las notificaciones.
             r == 3 -> listOf(
                 Item(Kind.MUSIC, 0, 0, 2, 2), Item(Kind.EVENT, 0, 2, 2, 1),
-                Item(Kind.VOICE, 2, 0, c - 4, 3),
+                Item(center, 2, 0, c - 4, 3),
                 Item(Kind.NOTIFICATIONS, c - 2, 0, 2, 2), Item(Kind.PLACES, c - 2, 2, 2, 1),
             )
             // Más filas (1024×600, 4:3, casi cuadradas): tres columnas que llegan hasta abajo.
             else -> {
                 val event = r / 2
-                // Con dos columnas al centro, las Headapps van bajo el micrófono.
+                // Con dos columnas al centro, las Headapps van bajo el mapa.
                 val own = if (c >= 6) 1 else 0
                 listOfNotNull(
                     Item(Kind.MUSIC, 0, 0, 2, r - event), Item(Kind.EVENT, 0, r - event, 2, event),
-                    Item(Kind.VOICE, 2, 0, c - 4, r - own),
+                    Item(center, 2, 0, c - 4, r - own),
                     Item(Kind.HEADAPPS, 2, r - 1, c - 4, 1).takeIf { own > 0 },
                     Item(Kind.NOTIFICATIONS, c - 2, 0, 2, r - 1), Item(Kind.PLACES, c - 2, r - 1, 2, 1),
                 )

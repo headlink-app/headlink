@@ -341,7 +341,7 @@ class MainActivity : Activity() {
         background = PhoneUi.rounded(PhoneUi.CARD, dp(22).toFloat(), PhoneUi.BLUE, dp(1))
         addView(text(tr(R.string.phone_update_title, release.version), 18f, bold = true))
         addView(text(tr(R.string.phone_update_detail, current), 14f, PhoneUi.MUTED).apply { setPadding(0, dp(6), 0, dp(14)) })
-        addView(button(tr(R.string.phone_update_download)) { UpdateCheck.open(this@MainActivity, release.apk) }, PhoneUi.matchWidth())
+        addView(button(tr(R.string.phone_update_download)) { UpdateCheck.download(this@MainActivity, release) }, PhoneUi.matchWidth())
         addView(LinearLayout(context).apply {
             fun half(start: Int) = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.MATCH_PARENT, 1f).apply { marginStart = start }
             addView(button(tr(R.string.phone_update_news), primary = false) { UpdateCheck.open(this@MainActivity, release.page) }, half(0))

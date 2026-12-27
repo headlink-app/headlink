@@ -26,8 +26,9 @@ To add one: an entry in `HeadApp`, its `HeadAppView` and, if needed, its `HeadAp
 
 ## Consequences
 
-- Split screen needs Shizuku and the bar (the other app is a real one). With the bubble or without Shizuku, a Headapp
-  opens in place of the widgets.
+- Next to a phone app, split screen needs Shizuku and the bar. With the bubble, a Headapp opens in place of the widgets.
+- Without Shizuku, Headapps always open next to the bar, even if the bubble is selected, and share the screen with each
+  other under the same rules. Those that don't fit in the bar are under More. If Shizuku stops, the ones on screen stay.
 
 ## Alternatives considered
 

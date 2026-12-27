@@ -28,6 +28,7 @@
     <string name="car_map">Карта</string>
     <string name="car_apps">Приложения</string>
     <string name="car_apps_phone">Приложения телефона</string>
+    <string name="car_basic_mode">Базовый режим</string>
     <string name="car_basic_mode_notice">Базовый режим · музыка, сообщения, навигация и голос · приложениям в машине нужен Shizuku</string>
     <string name="car_shizuku_inactive_notice">Shizuku не запущен · приложения в машине недоступны · музыка, сообщения и голос работают</string>
     <string name="car_split">Разделить</string>
@@ -95,7 +96,7 @@
     <string name="car_edit_remove">Удалить</string>
     <string name="car_edit_open">Изменить главный экран</string>
     <string name="car_widget_voice">Голос</string>
-    <string name="car_widget_music">Музыка</string>
+    <string name="car_widget_music">Медиа</string>
     <string name="car_widget_event">Ближайшее событие</string>
     <string name="car_widget_notifications">Уведомления</string>
     <string name="car_widget_places">Ярлыки</string>

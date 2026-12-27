@@ -1076,7 +1076,7 @@ class CarDisplay(
         start: ((IAppDisplay) -> String)? = null,
         after: ((IAppDisplay) -> Unit)? = null,
     ) {
-        if (HeadApps.of(component) != null && !(AppMenu.rail(context) && ShizukuBridge.advanced())) return presentation.openHeadApp(component)
+        if (HeadApps.of(component) != null && !AppMenu.rail(context)) return presentation.openHeadApp(component)
         if (videoBlocked(component)) return
         if (AppMenu.rail(context) && start == null) {
             return railFull(
@@ -1238,6 +1238,12 @@ class CarDisplay(
 
     /** Última pareja usada (o Maps/Waze a la izquierda y YouTube/música a la derecha), solo si siguen instaladas. */
     private fun savedSplit(): Pair<String, String>? {
+        if (!ShizukuBridge.advanced()) { // solo Headapps
+            val own = HeadApps.enabled(context).sortedByDescending { it == HeadApp.MAP }.map { it.component }
+            val left = splitPrefs.getString("left", null)?.takeIf { it in own } ?: own.firstOrNull() ?: return null
+            val right = splitPrefs.getString("right", null)?.takeIf { it in own && it != left } ?: own.firstOrNull { it != left } ?: return null
+            return left to right
+        }
         val pm = context.packageManager
         fun installed(component: String?) = component?.takeIf {
             if (HeadApps.of(it) != null) return@takeIf AppMenu.rail(context) && HeadApps.launcher(context, it.substringBefore('/')) != null // la bolita solo parte apps de verdad
@@ -1500,7 +1506,7 @@ class CarDisplay(
     ) {
         if (videoBlocked(component)) return
         ShizukuBridge.withService { svc ->
-            if (svc == null) return@withService appsUnavailable()
+            if (svc == null && HeadApps.of(component) == null) return@withService appsUnavailable()
             val pkg = pkgOf(component)
             DockApps.noteOpened(context, pkg)
             railKept = null
@@ -1544,7 +1550,7 @@ class CarDisplay(
     /** Dos apps junto a la barra (la pareja guardada, «Dividir» del dock…). */
     private fun railPair(left: String, right: String) {
         ShizukuBridge.withService { svc ->
-            if (svc == null) return@withService appsUnavailable()
+            if (svc == null && listOf(left, right).any { HeadApps.of(it) == null }) return@withService appsUnavailable()
             ensureAwake()
             leaveMirror()
             leaveAppMode()
@@ -1586,13 +1592,14 @@ class CarDisplay(
         }
     }
 
-    /** No es una Headapp desactivada en el teléfono. */
-    private fun available(component: String) = HeadApps.of(component) == null || HeadApps.launcher(context, pkgOf(component)) != null
+    /** Se puede abrir: una app del teléfono pide Shizuku; una Headapp, que no la hayan desactivado en el teléfono. */
+    private fun available(component: String) =
+        if (HeadApps.of(component) == null) ShizukuBridge.advanced() else HeadApps.launcher(context, pkgOf(component)) != null
 
     /** Vuelve la barra como estaba al tocar Inicio ([railKept]); `component`, si no estaba, reemplaza a la del lado activo. */
     private fun railRestore(kept: RailKept, component: String) {
         ShizukuBridge.withService { svc ->
-            if (svc == null) return@withService appsUnavailable()
+            if (svc == null && (kept.apps.values + component).any { HeadApps.of(it) == null }) return@withService appsUnavailable()
             ensureAwake()
             leaveMirror()
             leaveAppMode()
@@ -1642,6 +1649,7 @@ class CarDisplay(
      * - la del otro lado se invierte con ella: pasa a estar junto a la barra.
      */
     private fun railTap(component: String) {
+        if (HeadApps.of(component) == null && !ShizukuBridge.advanced()) return appsUnavailable()
         if (videoBlocked(component)) return
         val pkg = pkgOf(component)
         val onScreen = railSlots.firstOrNull { splitApps[it]?.let(::pkgOf) == pkg }
@@ -1805,7 +1813,7 @@ class CarDisplay(
             if (svc == null) {
                 shizukuLost = true
                 panelOffPending = true
-                exitSplit()
+                keepHeadApps()
                 if (mirrorMode) {
                     mirrorMode = false
                     presentation.hideMirror()
@@ -1814,15 +1822,29 @@ class CarDisplay(
                     leaveAppMode()
                     presentation.showHome()
                 }
-                presentation.toast(context.tr(if (ShizukuBridge.forcedBasic) R.string.session_basic_mode_apps_off else R.string.session_shizuku_stopped))
+                notice(context.tr(if (ShizukuBridge.forcedBasic) R.string.session_basic_mode_apps_off else R.string.session_shizuku_stopped))
             } else {
-                if (shizukuLost) presentation.toast(context.tr(R.string.session_advanced_mode))
+                // Con la bolita, la barra junto a las Headapps era solo por el modo básico.
+                if (railOn && !AppMenu.rail(context)) { showDashboard(); railKept = null }
+                if (shizukuLost) notice(context.tr(R.string.session_advanced_mode))
                 shizukuLost = false
                 ShizukuBridge.clearNotRunning(context)
                 applyCarAppOps(carHere = true)
                 if (panelOffPending && awake.isHeld) panelOff(svc)
             }
         }
+    }
+
+    /** Sin Shizuku se van las apps del teléfono; las Headapps que estaban a la vista siguen. */
+    private fun keepHeadApps() {
+        fun own(component: String?) = HeadApps.of(component) != null
+        railKept = railKept?.takeIf { k -> k.apps.values.all(::own) && k.partner?.component.let { it == null || own(it) } }
+        railPartner = railPartner?.takeIf { own(it.component) }
+        val (stay, gone) = railSlots.partition { own(splitApps[it]) }
+        if (stay.isEmpty()) return exitSplit()
+        if (gone.isEmpty()) return
+        gone.forEach(splitApps::remove)
+        railShow(stay)
     }
 
     private fun releaseAwake() {
@@ -2194,6 +2216,7 @@ class DashboardPresentation(
             dashboard = buildHome().apply { visibility = visible }
             root.addView(dashboard, root.indexOfChild(old))
             root.removeView(old)
+            restHome()
             // El lanzador de apps también lleva el tema: se rehace la próxima vez que se abra.
             apps?.let { root.removeView(it) }
             apps = null
@@ -2254,6 +2277,7 @@ class DashboardPresentation(
         hideSplit()
         split = view
         root.addView(view)
+        restHome()
     }
 
     private var mirror: MirrorScreen? = null
@@ -2264,6 +2288,7 @@ class DashboardPresentation(
         hideMirror()
         mirror = view
         root.addView(view)
+        restHome()
     }
 
     /** Una app a pantalla completa ([AppScreen]) encima de todo; al quitarla suelta la superficie de su display. */
@@ -2275,6 +2300,7 @@ class DashboardPresentation(
         hideApp()
         app = view
         root.addView(view)
+        restHome()
     }
 
     fun appVoice(text: String?) = app?.voice(text)
@@ -2283,6 +2309,7 @@ class DashboardPresentation(
     fun hideApp() {
         app?.let { root.removeView(it) }
         app = null
+        restHome()
     }
 
     fun mirrorVoice(text: String?) = mirror?.voice(text)
@@ -2291,6 +2318,7 @@ class DashboardPresentation(
     fun hideMirror() {
         mirror?.let { root.removeView(it) }
         mirror = null
+        restHome()
     }
 
     private var calendarPicker: AppsScreen? = null
@@ -2318,6 +2346,7 @@ class DashboardPresentation(
         split = null
         rail?.let { root.removeView(it) }
         rail = null
+        restHome()
     }
 
     /** Apps con la barra lateral ([RailScreen]) encima de todo; al quitarla, sus paneles sueltan sus superficies. */
@@ -2328,7 +2357,11 @@ class DashboardPresentation(
         hideSplit()
         rail = view
         root.addView(view)
+        restHome()
     }
+
+    /** Tapado, el inicio descansa. */
+    private fun restHome() = dashboard.setCovered(split != null || rail != null || app != null || mirror != null)
 
     /** Las Headapps a la vista, en un lado o en el inicio; «Radio» y «TV» antes, que solo toman lo que es suyo. */
     fun headAppsInView(): List<HeadApp> = listOf(HeadApp.RADIO, HeadApp.TV, HeadApp.MUSIC).filter { app ->
@@ -2339,7 +2372,7 @@ class DashboardPresentation(
     fun say(app: HeadApp, query: String, play: Boolean): Boolean =
         if (rail != null) rail?.headApp(app)?.say(query, play) == true else app in headAppsInView() && dashboard.say(query, play)
 
-    /** Sin barra lateral o sin Shizuku no hay lados: la Headapp va en el lugar de los widgets. */
+    /** Con la bolita no hay lados para las Headapps: va en el lugar de los widgets. */
     fun openHeadApp(component: String) {
         showHome()
         HeadApps.of(component)?.let(dashboard::openHeadApp)
